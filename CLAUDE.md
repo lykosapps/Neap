@@ -62,7 +62,12 @@ preparing code for experienced reviewers.
 - **Nothing fails silently.** A refused write, a missing resource or an
   unavailable device either leaves a line in the app log or says so on
   screen. A parser that only matches what it expects turns "cannot read" into
-  "does not exist"; treat anything unparsed as a failure.
+  "does not exist"; treat anything unparsed as a failure. A read that can come
+  back with nothing (a settings group that gives no answer, a silent slot, a
+  reply that cannot be parsed) logs it, and notes it in a recording if one is
+  running, from the change that adds the read, with a test. Never add it later
+  after a tester reports the symptom. Before adding a headset, check every read
+  it uses against this.
 - **Look before building or investigating.** Search `FINDINGS.md`,
   `DECISIONS.md` and `BACKLOG.md` first. Bugs and things for later go in
   `BACKLOG.md` when reported; a line is removed in the commit that does it.
