@@ -31,8 +31,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$exeName = 'Neap.Desktop.exe'
 $Target = (Resolve-Path $Target).Path
+# A folder unzipped from a release runs Neap.exe, the name the release gives
+# the program, and the Startup shortcut points at it, so it keeps that name.
+$exeName = if (Test-Path (Join-Path $Target 'Neap.exe')) { 'Neap.exe' } else { 'Neap.Desktop.exe' }
 
 if (@(git -C $root status --porcelain).Count -gt 0) { Write-Host 'FAIL  this checkout has uncommitted changes; commit first'; exit 1 }
 git -C $root merge-base --is-ancestor main HEAD
@@ -45,7 +47,7 @@ $publish = Join-Path $root 'src\Neap.Desktop\bin\Release\net10.0-windows10.0.190
 
 # Only the copy in the try-it folder: other sessions' copies and practice runs are left alone.
 $running = @(Get-CimInstance Win32_Process -Filter "Name='$exeName'" |
-    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase) })
+    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith("$Target\", [StringComparison]::OrdinalIgnoreCase) })
 # Started as at sign-in, into the notification area, so no window takes the screen.
 $command = "`"$(Join-Path $Target $exeName)`" --startup"
 foreach ($p in $running) { Stop-Process -Id $p.ProcessId -Force }
@@ -53,6 +55,7 @@ foreach ($p in $running) { Wait-Process -Id $p.ProcessId -Timeout 15 -ErrorActio
 
 robocopy $publish $Target /E /NFL /NDL /NJH /NJS /NP /R:3 /W:1 | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host "FAIL  copying into $Target failed (robocopy $LASTEXITCODE)"; exit 1 }
+if ($exeName -eq 'Neap.exe') { Move-Item (Join-Path $Target 'Neap.Desktop.exe') (Join-Path $Target 'Neap.exe') -Force }
 
 $restarted = Get-Date
 $started = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $command; CurrentDirectory = $Target }
