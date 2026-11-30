@@ -362,8 +362,12 @@ public sealed class HeadsetService : IDisposable
             : $"battery: headset {percent}%");
     }
 
-    /// <summary>Logs a change in the Charging Dock's spare battery reading.</summary>
-    private static void NoteSpare(IReadOnlyList<Transmitter> before, IReadOnlyList<Transmitter> after)
+    /// <summary>Logs a change in the Charging Dock's spare battery reading, and how it arrived.</summary>
+    /// <remarks>
+    /// Whether the headset sent the change or a timed read of the slots found
+    /// it says how long the screen lagged behind the slot.
+    /// </remarks>
+    private static void NoteSpare(IReadOnlyList<Transmitter> before, IReadOnlyList<Transmitter> after, bool pushed)
     {
         var was = before.FirstOrDefault(t => t.Spare is not null)?.Spare;
         if (after.FirstOrDefault(t => t.Spare is not null)?.Spare is not { } now || now == was) return;
@@ -373,9 +377,10 @@ public sealed class HeadsetService : IDisposable
             SpareState.Empty => "empty",
             _ => "unreadable",
         };
+        string how = pushed ? "sent by the headset" : "found reading the slots";
         AppLog.Write(was is { } previous
-            ? $"battery: dock spare {Say(now)} (was {Say(previous)})"
-            : $"battery: dock spare {Say(now)}");
+            ? $"battery: dock spare {Say(now)} (was {Say(previous)}), {how}"
+            : $"battery: dock spare {Say(now)}, {how}");
     }
 
     private void NoteSoundLink(JsonElement? was, JsonElement now)
@@ -1304,7 +1309,7 @@ public sealed class HeadsetService : IDisposable
             return;
         }
         var known = Transmitters.With(_known, slot);
-        NoteSpare(_known, known);
+        NoteSpare(_known, known, pushed: true);
         _known = known;
         _ui.Post(() => TransmittersChanged?.Invoke());
     }
@@ -1328,7 +1333,7 @@ public sealed class HeadsetService : IDisposable
         if (all.Any(t => t.Paired))
         {
             var known = Transmitters.AfterRead(_known, all);
-            NoteSpare(_known, known);
+            NoteSpare(_known, known, pushed: false);
             _known = known;
             _ui.Post(() => TransmittersChanged?.Invoke());
         }
