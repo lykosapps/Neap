@@ -95,6 +95,21 @@
                     x:Name="MiniTilesCard"
                     loc:Uid.Value="Settings_MiniTiles"
                     Icon="{StaticResource IconControls}" />
+                <!-- What the icon by the clock shows while the headset has a battery reading. -->
+                <c:SettingsCard
+                    x:Name="TrayIconCard"
+                    loc:Uid.Value="Settings_TrayIcon"
+                    Icon="{StaticResource IconBattery}" />
+                <c:SettingsCard
+                    x:Name="TrayBatteryLowCard"
+                    loc:Uid.Value="Settings_TrayBatteryOnlyBelow"
+                    Icon="{StaticResource IconBattery}">
+                    <ToggleSwitch x:Name="TrayBatteryOnlyBelowSwitch" />
+                </c:SettingsCard>
+                <c:SettingsCard
+                    x:Name="TrayBatteryThresholdCard"
+                    loc:Uid.Value="Settings_TrayBatteryThreshold"
+                    Icon="{StaticResource IconBattery}" />
             </StackPanel>
 
             <TextBlock loc:Uid.Value="Settings_DiagnosticsHeading" Classes="sectionheader" />

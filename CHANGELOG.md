@@ -10,6 +10,15 @@ section it belongs to. At a release, those lines are bundled by theme
 into a short summary under the version number and date, and the detail
 stays in the commit history.
 
+## Unreleased
+
+### Added
+
+- **Battery in the notification area.** Choose in Settings to show the
+  headset's battery as an icon or as a percentage in place of Neap's icon
+  while connected, with an option to switch only at or below a chosen
+  charge level. ([#14](https://github.com/lykosapps/Neap/issues/14))
+
 ## 0.5.1 — 2026-11-13
 
 **A fix for the Charging Dock's spare battery.**

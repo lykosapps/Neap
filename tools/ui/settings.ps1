@@ -127,6 +127,29 @@ if ($Parts.Contains('B')) {
         Check ($null -ne (Find-Named 'Check now')) 'Check now is offered'
         Check ($null -eq (Find-All $offer | Select-Object -First 1)) 'no banner is showing'
         Save-Shot 'settings-uptodate' -Top 700 | ForEach-Object { $_.Dispose() }
+
+        # Notification area icon: Default hides the threshold rows; Battery and
+        # Percentage reveal Only below a level, which reveals the threshold slider.
+        Resize 1536 1000
+        foreach ($option in 'Default', 'Battery', 'Percentage') { Check ($null -ne (Find-Named $option)) "notification area icon offers $option" }
+        Check ($null -eq (Find-Named 'Only below a level')) 'Only below a level is hidden on Default'
+
+        Press (Find-Named 'Battery')
+        Wait-Until { $null -ne (Find-Named 'Only below a level') } 5 | Out-Null
+        Check ($null -ne (Find-Named 'Only below a level')) 'choosing Battery shows Only below a level'
+        Check ($null -eq (Find-Named 'Show battery at or below')) 'threshold slider stays hidden while Only below a level is off'
+
+        Press (Find-Named 'Only below a level')
+        Wait-Until { $null -ne (Find-Named 'Show battery at or below') } 5 | Out-Null
+        Check ($null -ne (Find-Named 'Show battery at or below')) 'turning on Only below a level shows the threshold slider'
+        Save-Shot 'settings-tray-battery' -Whole | ForEach-Object { $_.Dispose() }
+
+        Press (Find-Named 'Percentage')
+        Check ($null -ne (Find-Named 'Show battery at or below')) 'choosing Percentage keeps the threshold slider visible'
+
+        Press (Find-Named 'Default')
+        Wait-Until { $null -eq (Find-Named 'Only below a level') } 5 | Out-Null
+        Check ($null -eq (Find-Named 'Only below a level')) 'choosing Default hides Only below a level again'
     }
     finally { Stop-NeapPretend }
 }

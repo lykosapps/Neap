@@ -2,7 +2,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Neap.Core;
 using Neap.Core.Updates;
 using Neap.Desktop.Controls;
 
@@ -16,10 +18,85 @@ public partial class SettingsPage : UserControl
     /// <summary>How wide Neap's card has to be for its buttons to sit beside its name rather than under it.</summary>
     private const double CardBesideWidth = 680;
 
+    /// <summary>Preferred width of the threshold slider, matching SettingRow.</summary>
+    private const int ThresholdSliderWidth = 220;
+
     private readonly DispatcherTimer _ticking = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _painting;
     private double _stackedGap;
     private bool _beside;
+
+    /// <summary>The three icon styles for the notification area as a segmented control.</summary>
+    private Border BuildTrayIconChoices(TrayIconStyle current)
+    {
+        var segments = new StackPanel();
+        AutomationProperties.SetName(segments, TrayIconCard.Header ?? "");
+        NeapControls.AsGroup(segments);
+        foreach (var (style, word) in new[]
+        {
+            (TrayIconStyle.Mark, "Settings_TrayIconMark"),
+            (TrayIconStyle.Icon, "Settings_TrayIconBattery"),
+            (TrayIconStyle.Percentage, "Settings_TrayIconPercentage"),
+        })
+        {
+            var button = NeapControls.Segment(Strings.Get(word), "tray_icon");
+            button.IsChecked = style == current;
+            button.IsCheckedChanged += (_, _) =>
+            {
+                if (_painting || button.IsChecked != true) return;
+                string name = TrayBattery.NameOf(style);
+                AppSettings.Update(s => s.TrayIcon = name);
+                UpdateTrayThresholdVisibility();
+                AppLog.Write($"notification area icon: {name}");
+                (TopLevel.GetTopLevel(this) as MainWindow)?.TrayIconSettingChanged();
+            };
+            segments.Children.Add(button);
+        }
+        return NeapControls.Pill(segments);
+    }
+
+    /// <summary>The battery threshold slider and its percentage readout.</summary>
+    private SliderLine BuildTrayThresholdSlider(int current)
+    {
+        var slider = NeapControls.Slider();
+        slider.Minimum = TrayBattery.MinimumThreshold;
+        slider.Maximum = TrayBattery.MaximumThreshold;
+        slider.TickFrequency = TrayBattery.ThresholdStep;
+        slider.SmallChange = TrayBattery.ThresholdStep;
+        slider.LargeChange = TrayBattery.ThresholdStep * 2;
+        slider.IsSnapToTickEnabled = true;
+        slider.Value = current;
+        AutomationProperties.SetName(slider, TrayBatteryThresholdCard.Header ?? "");
+
+        var readout = new TextBlock
+        {
+            Text = Strings.Format("Level_Percent", current),
+            Classes = { "secondary" },
+            MinWidth = 52,
+            TextAlignment = TextAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            FontFeatures = FontFeatureCollection.Parse("tnum"),
+        };
+
+        slider.ValueChanged += (_, args) =>
+        {
+            int level = TrayBattery.ClampThreshold((int)Math.Round(args.NewValue));
+            readout.Text = Strings.Format("Level_Percent", level);
+            if (_painting || AppSettings.Current.TrayBatteryThreshold == level) return;
+            AppSettings.Update(s => s.TrayBatteryThreshold = level);
+            AppLog.Write($"notification area icon: show battery at or below {level}%");
+            (TopLevel.GetTopLevel(this) as MainWindow)?.TrayIconSettingChanged();
+        };
+
+        return new SliderLine { Preferred = ThresholdSliderWidth, Flexible = slider, Children = { slider, readout } };
+    }
+
+    private void UpdateTrayThresholdVisibility()
+    {
+        bool batteryShown = TrayAvailability.Exists && TrayBattery.Parse(AppSettings.Current.TrayIcon) != TrayIconStyle.Mark;
+        TrayBatteryLowCard.IsVisible = batteryShown;
+        TrayBatteryThresholdCard.IsVisible = batteryShown && AppSettings.Current.TrayBatteryOnlyBelow;
+    }
 
     /// <summary>A box for each control the mini panel can show, ticked for those it does.</summary>
     private static StackPanel MiniTileChoices()
@@ -66,12 +143,20 @@ public partial class SettingsPage : UserControl
         MiniTilesCard.Below = MiniTileChoices();
         MiniTilesCard.IsVisible = TrayAvailability.Exists && AppSettings.Current.MiniPanel;
 
+        var trayStyle = TrayBattery.Parse(AppSettings.Current.TrayIcon);
+        int trayThreshold = TrayBattery.ClampThreshold(AppSettings.Current.TrayBatteryThreshold);
+        TrayIconCard.IsVisible = TrayAvailability.Exists;
+
         _painting = true;
+        TrayIconCard.Content = BuildTrayIconChoices(trayStyle);
+        TrayBatteryThresholdCard.Content = BuildTrayThresholdSlider(trayThreshold);
+        TrayBatteryOnlyBelowSwitch.IsChecked = AppSettings.Current.TrayBatteryOnlyBelow;
         MiniPanelSwitch.IsChecked = AppSettings.Current.MiniPanel;
         FirmwareSwitch.IsChecked = AppSettings.Current.ShowFirmwareEdits;
         StartWhenSignedIn.IsChecked = Startup.Enabled;
         CheckForUpdates.IsChecked = AppServices.Updates.Automatic;
         _painting = false;
+        UpdateTrayThresholdVisibility();
 
         // The sign-in entry belongs to the real copy of the app.
         StartWhenSignedIn.IsEnabled = !Pretend.Active;
@@ -95,6 +180,18 @@ public partial class SettingsPage : UserControl
             MiniTilesCard.IsVisible = on;
             AppLog.Write(on ? "mini panel: on, a click on the icon opens it" : "mini panel: off, a click on the icon opens the window");
             (TopLevel.GetTopLevel(this) as MainWindow)?.MiniPanelSettingChanged();
+        };
+
+        TrayBatteryOnlyBelowSwitch.IsCheckedChanged += (_, _) =>
+        {
+            if (_painting) return;
+            bool on = TrayBatteryOnlyBelowSwitch.IsChecked == true;
+            AppSettings.Update(s => s.TrayBatteryOnlyBelow = on);
+            UpdateTrayThresholdVisibility();
+            AppLog.Write(on
+                ? $"notification area icon: only at or below {TrayBattery.ClampThreshold(AppSettings.Current.TrayBatteryThreshold)}%"
+                : "notification area icon: shown at any charge");
+            (TopLevel.GetTopLevel(this) as MainWindow)?.TrayIconSettingChanged();
         };
 
         FirmwareSwitch.IsCheckedChanged += (_, _) =>

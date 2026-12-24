@@ -1,12 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using Microsoft.Win32;
 using Neap.Core;
 using Neap.Core.Connection;
 using Neap.Core.Updates;
@@ -27,6 +25,7 @@ namespace Neap.Desktop;
 public partial class MainWindow : IDisposable
 {
     private TrayIcon? _tray;
+    private (TrayIconLook Look, bool Light, int Size)? _trayDrawn;
     private bool _quitting;
     private MiniPanelWindow? _mini;
     private NativeMenuItem? _miniItem;
@@ -63,9 +62,13 @@ public partial class MainWindow : IDisposable
         _miniItem = mini;
         var quit = new NativeMenuItem(Strings.Get("Main_TrayQuit"));
         quit.Click += (_, _) => Quit();
+        var initial = CurrentTrayLook();
+        bool light = TrayPicture.IsLightTaskbar();
+        int size = TrayPicture.IconSize();
+        _trayDrawn = (initial, light, size);
         _tray = new TrayIcon
         {
-            Icon = TrayPicture(),
+            Icon = TrayPicture.Draw(initial, light, size),
             Menu = new NativeMenu { open, mini, new NativeMenuItemSeparator(), quit },
         };
         if (Application.Current?.PlatformSettings is { } settings) settings.ColorValuesChanged += RepaintTrayPicture;
@@ -100,6 +103,9 @@ public partial class MainWindow : IDisposable
         if (_miniItem is not null) _miniItem.IsVisible = on;
         if (!on) _mini?.Close();
     }
+
+    /// <summary>Repaints the notification-area icon after the person changes its style or threshold.</summary>
+    public void TrayIconSettingChanged() => PaintTray();
 
     /// <summary>Opens the mini panel, or closes it when it is open.</summary>
     /// <remarks>
@@ -138,33 +144,18 @@ public partial class MainWindow : IDisposable
         panel.Activate();
     }
 
-    /// <summary>The notification-area glyph: light on a dark taskbar, dark on a light one.</summary>
-    /// <remarks>
-    /// Windows has a taskbar shade, set apart from the app's own theme. A Linux
-    /// panel gives no such answer, so Core judges it from the desktop and its theme.
-    /// </remarks>
-    private static WindowIcon TrayPicture()
-    {
-        bool light = OperatingSystem.IsWindows()
-            ? TaskbarIsLight()
-            : PanelShade.IsLight(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"),
-                Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Light);
-        string shade = light ? "light" : "dark";
-        return new WindowIcon(AssetLoader.Open(new Uri($"avares://Neap.Desktop/Assets/tray-{shade}.ico")));
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static bool TaskbarIsLight() =>
-        Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) is 1;
-
     /// <summary>Swaps the glyph when the system reports a colour change, such as the taskbar's shade or the desktop's theme.</summary>
     private void RepaintTrayPicture(object? sender, PlatformColorValues colours) =>
-        Dispatcher.UIThread.Post(() => _tray?.Icon = TrayPicture());
+        Dispatcher.UIThread.Post(() =>
+        {
+            _trayDrawn = null;
+            PaintTray();
+        });
 
     /// <summary>
     /// Says the headset's state and battery on the notification-area icon, so
     /// a glance at it answers "is it on, and how much is left?" without
-    /// opening the window.
+    /// opening the window, and updates the icon picture when showing the battery.
     /// </summary>
     /// <remarks>The state is worded as the title bar words it.</remarks>
     private void PaintTray()
@@ -177,6 +168,23 @@ public partial class MainWindow : IDisposable
             ? Strings.Format(battery.Charging ? "Tray_StateCharging" : "Tray_StateBattery", Title ?? AppInfo.Name, state, battery.Percent)
             : Strings.Format("Tray_State", Title ?? AppInfo.Name, state);
         if (_tray.ToolTipText != text) _tray.ToolTipText = text;
+
+        var key = (Look: CurrentTrayLook(), Light: TrayPicture.IsLightTaskbar(), Size: TrayPicture.IconSize());
+        if (_trayDrawn != key)
+        {
+            _trayDrawn = key;
+            _tray.Icon = TrayPicture.Draw(key.Look, key.Light, key.Size);
+        }
+    }
+
+    private static TrayIconLook CurrentTrayLook()
+    {
+        var saved = AppSettings.Current;
+        return TrayBattery.Look(
+            TrayBattery.Parse(saved.TrayIcon),
+            saved.TrayBatteryOnlyBelow,
+            saved.TrayBatteryThreshold,
+            AppServices.Headset.Battery);
     }
 
     /// <summary>Says a newer version is out, for someone whose window is closed; one with the window open has the banner.</summary>

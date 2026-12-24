@@ -134,6 +134,15 @@ public sealed class AppSettings
     /// <summary>The names of the controls the mini panel shows, or null while the person has not chosen; see <see cref="Core.MiniTiles"/>.</summary>
     [JsonPropertyName("mini_tiles")] public List<string>? MiniTiles { get; set; }
 
+    /// <summary>What the notification-area icon shows while a battery reading is known, by name, or null for Neap's mark; see <see cref="TrayBattery"/>.</summary>
+    [JsonPropertyName("tray_icon")] public string? TrayIcon { get; set; }
+
+    /// <summary>Whether the notification-area icon shows the battery only at or below <see cref="TrayBatteryThreshold"/>.</summary>
+    [JsonPropertyName("tray_battery_only_below")] public bool TrayBatteryOnlyBelow { get; set; }
+
+    /// <summary>The charge percentage at or below which the battery shows when <see cref="TrayBatteryOnlyBelow"/> is on.</summary>
+    [JsonPropertyName("tray_battery_threshold")] public int TrayBatteryThreshold { get; set; } = TrayBattery.DefaultThreshold;
+
     /// <summary>Whether Neap asks GitHub once a day for a newer version.</summary>
     /// <remarks>
     /// On by default: an app that never says it is out of date leaves people

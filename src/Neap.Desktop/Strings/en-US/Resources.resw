@@ -504,6 +504,30 @@
   <data name="Settings_MiniTiles.Description" xml:space="preserve">
     <value>The mix is always there. Choose which of the others to show.</value>
   </data>
+  <data name="Settings_TrayIcon.Header" xml:space="preserve">
+    <value>Notification area icon</value>
+  </data>
+  <data name="Settings_TrayIcon.Description" xml:space="preserve">
+    <value>Show the headset's battery by the clock while connected.</value>
+  </data>
+  <data name="Settings_TrayIconMark" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Settings_TrayIconBattery" xml:space="preserve">
+    <value>Battery</value>
+  </data>
+  <data name="Settings_TrayIconPercentage" xml:space="preserve">
+    <value>Percentage</value>
+  </data>
+  <data name="Settings_TrayBatteryOnlyBelow.Header" xml:space="preserve">
+    <value>Only below a level</value>
+  </data>
+  <data name="Settings_TrayBatteryOnlyBelow.Description" xml:space="preserve">
+    <value>Keep Neap's icon until the battery drops to this level.</value>
+  </data>
+  <data name="Settings_TrayBatteryThreshold.Header" xml:space="preserve">
+    <value>Show battery at or below</value>
+  </data>
   <data name="Settings_StartMinimised" xml:space="preserve">
     <value>Starts minimised, as this desktop has no notification area.</value>
   </data>
