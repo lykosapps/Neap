@@ -42,7 +42,8 @@ public static class IssueForm
     /// <param name="app">The app's name and version.</param>
     /// <param name="system">The operating system and its version.</param>
     /// <param name="found">What Neap found on another headset, or null for none to fill in.</param>
-    public static Uri For(IReadOnlyCollection<string> plugged, string app, string system, string? found = null)
+    /// <param name="skipped">Steps skipped during a guided headset capture, or null for none.</param>
+    public static Uri For(IReadOnlyCollection<string> plugged, string app, string system, string? found = null, string? skipped = null)
     {
         var products = plugged.Select(p => p.ToUpperInvariant()).Distinct().ToList();
 
@@ -55,6 +56,7 @@ public static class IssueForm
         };
         if (products.Count > 0) fields.Add(("hardware", string.Join(", ", products.Select(Named))));
         if (found is not null) fields.Add(("found", found));
+        if (!string.IsNullOrWhiteSpace(skipped) && SupportRequest(products)) fields.Add(("skipped", skipped));
 
         return new Uri(NewIssue + "?" + string.Join("&",
             fields.Select(f => $"{f.Id}={Uri.EscapeDataString(f.Value)}")));

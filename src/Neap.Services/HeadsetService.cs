@@ -96,6 +96,9 @@ public sealed class HeadsetService : IDisposable
     private readonly IUiThread _ui;
     private readonly BlockingCollection<Job> _jobs = new(new ConcurrentQueue<Job>());
     private readonly CancellationTokenSource _stopping = new();
+    private readonly ManualResetEventSlim _resumed = new(initialState: true);
+    private volatile bool _suspended;
+    private TaskCompletionSource? _suspendDone;
     private readonly ConcurrentDictionary<string, JsonElement> _values = new();
     private readonly WriteHold _owned = new((long)(OwnershipWindow.TotalSeconds * Stopwatch.Frequency));
     private readonly ConcurrentDictionary<int, int> _pending = new();
@@ -717,6 +720,16 @@ public sealed class HeadsetService : IDisposable
 
         while (!_stopping.IsCancellationRequested)
         {
+            if (_suspended)
+            {
+                LetGo(ref client);
+                primed = false;
+                Interlocked.Exchange(ref _suspendDone, null)?.TrySetResult();
+                try { _resumed.Wait(_stopping.Token); }
+                catch (OperationCanceledException) { break; }
+                continue;
+            }
+
             try
             {
                 if (client is null)
@@ -1486,9 +1499,32 @@ public sealed class HeadsetService : IDisposable
         else _ = Task.Delay(delay).ContinueWith(_ => _ui.Post(Fire));
     }
 
+    /// <summary>Releases the headset's control collection temporarily so Swarm II can talk to it during a comparison.</summary>
+    public async Task Suspend(TimeSpan? timeout = null)
+    {
+        if (_suspended) return;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _suspendDone = done;
+        _suspended = true;
+        _resumed.Reset();
+        try { await done.Task.WaitAsync(timeout ?? TimeSpan.FromSeconds(5)); }
+        catch (TimeoutException) { AppLog.Write("headset: timed out waiting to pause the connection for Swarm II comparison"); }
+        AppLog.Write("headset: paused connection for Swarm II comparison");
+    }
+
+    /// <summary>Resumes talking to the headset after a Swarm II comparison.</summary>
+    public void Resume()
+    {
+        if (!_suspended) return;
+        _suspended = false;
+        _resumed.Set();
+        AppLog.Write("headset: resumed connection after Swarm II comparison");
+    }
+
     public void Dispose()
     {
         _stopping.Cancel();
+        _resumed.Set();
         _jobs.CompleteAdding();
 
         // Only once the thread has stopped using them. It can be in the
@@ -1498,6 +1534,7 @@ public sealed class HeadsetService : IDisposable
         // process exit takes it and them together.
         if (!_worker.Join(TimeSpan.FromSeconds(2))) return;
         _stopping.Dispose();
+        _resumed.Dispose();
         _jobs.Dispose();
     }
 }

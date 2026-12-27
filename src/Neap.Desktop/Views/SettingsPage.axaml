@@ -123,6 +123,9 @@
                             <PathIcon Width="{StaticResource NeapIconRow}" Height="{StaticResource NeapIconRow}" Data="{StaticResource IconHelp}" />
                         </Button>
                         <Button
+                            x:Name="RecordGuided"
+                            loc:Uid.Value="Settings_RecordGuided" />
+                        <Button
                             x:Name="ReportRecording"
                             loc:Uid.Value="Settings_RecordReport"
                             IsVisible="False" />

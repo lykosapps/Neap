@@ -226,6 +226,7 @@ public partial class SettingsPage : UserControl
             if (AppServices.Recorder.Since is null) AppServices.Recorder.Start();
             else await AppServices.Recorder.Stop();
         };
+        RecordGuided.Click += async (_, _) => await RecordingDialogs.RunGuided(this);
         ReportRecording.Click += async (_, _) =>
         {
             // Someone with another headset sees what Neap found before sending.
@@ -315,6 +316,7 @@ public partial class SettingsPage : UserControl
         // Left enabled while saving, where a press does nothing: disabling it
         // would throw keyboard focus on to the next card.
         RecordButton.Content = Strings.Get(recording ? "Settings_RecordStop" : "Settings_RecordStart");
+        RecordGuided.IsEnabled = !recording && !recorder.Saving;
 
         // Once a recording is saved, reporting it is the next step, so that
         // button leads instead of starting another.

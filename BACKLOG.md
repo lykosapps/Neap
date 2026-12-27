@@ -275,10 +275,6 @@ Needs the testers' replies on GitHub issue 1, not the owner's headset.
   Each needs an owner to capture its settings and run the checks, so ask for
   help once public. The 600 Gen 3 first. Screens need to show only what a
   headset has.
-- **Help add this headset, guided.** Neap already records a headset it
-  does not support, shows what it found and opens a filled-in GitHub issue
-  (0.3.0). Still wanted: a version that watches while the owner changes
-  settings in Swarm II, to match each value to its control.
 
 ## 7. Release and distribution
 

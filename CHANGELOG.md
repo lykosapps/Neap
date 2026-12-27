@@ -23,6 +23,11 @@ stays in the commit history.
 - **Profile keyboard shortcuts.** Give any profile a global keyboard
   shortcut on the Profiles page to switch to it from anywhere, including
   mid-game.
+- **Guided headset capture.** Record an unrecognised headset step by step
+  from Settings, with skipped steps filled into the GitHub form and an
+  optional before-and-after Swarm II comparison on Windows. Recordings now
+  also probe every known setting group and include USB product names and
+  Linux audio device names.
 
 ### Fixed
 

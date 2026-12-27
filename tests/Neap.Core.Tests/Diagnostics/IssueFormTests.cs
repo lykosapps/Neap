@@ -74,4 +74,15 @@ public class IssueFormTests
         Assert.Contains("id: found", definition, StringComparison.Ordinal);
         Assert.Equal("Found: Battery", Fields(IssueForm.For(["2201"], "Neap", "10", "Found: Battery"))["found"]);
     }
+
+    [Fact]
+    public void TheHeadsetFormHasAPlaceForSkippedSteps()
+    {
+        string definition = File.ReadAllText(Path.Combine(
+            Resources.AppSource.Folder, "..", "..", ".github", "ISSUE_TEMPLATE", IssueForm.Headset));
+
+        Assert.Contains("id: skipped", definition, StringComparison.Ordinal);
+        Assert.Equal("Mode button", Fields(IssueForm.For(["2201"], "Neap", "10", "Found: Battery", "Mode button"))["skipped"]);
+        Assert.False(Fields(IssueForm.For(["229B"], "Neap", "10", skipped: "Mode button")).ContainsKey("skipped"));
+    }
 }

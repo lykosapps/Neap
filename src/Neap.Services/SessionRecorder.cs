@@ -67,6 +67,34 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
     /// <summary>A recording started, began saving, or finished. Raised on the UI thread.</summary>
     public event Action? Changed;
 
+    /// <summary>The headset reported an event while a recording is running. Raised on the UI thread.</summary>
+    public event Action<DeviceEvent>? StepEvent;
+
+    /// <summary>Marks the start of a guided capture step in the current recording.</summary>
+    public void MarkStep(string name) => _recording?.MarkStep(DateTime.Now, name);
+
+    /// <summary>Marks a guided capture step as skipped in the current recording.</summary>
+    public void SkipStep(string name) => _recording?.SkipStep(DateTime.Now, name);
+
+    /// <summary>Refreshes the headset (probing extra groups when unrecognised) and returns its rendered values.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> SnapshotValues()
+    {
+        var values = await ReadValues([]);
+        return values.ToDictionary(p => p.Key, p => DeviceEvent.Render(p.Value), StringComparer.Ordinal);
+    }
+
+    /// <summary>Compares two snapshots, records the diff in the timeline, and returns the changed keys.</summary>
+    public IReadOnlyList<ValueDiff> RecordDiff(
+        string label,
+        IReadOnlyDictionary<string, string> before,
+        IReadOnlyDictionary<string, string> after)
+    {
+        var diffs = CaptureGuide.Diff(before, after);
+        _recording?.NoteDiff(DateTime.Now, label, diffs);
+        AppLog.Write($"recording: diff '{label}' found {diffs.Count} change(s)");
+        return diffs;
+    }
+
     /// <summary>Starts recording, unless a recording is already under way.</summary>
     public void Start()
     {
@@ -144,7 +172,11 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
         AppLog.Write("recording: the app quit while recording, so it was not saved");
     }
 
-    private void Hear(DeviceEvent evt) => _recording?.Heard(DateTime.Now, evt);
+    private void Hear(DeviceEvent evt)
+    {
+        _recording?.Heard(DateTime.Now, evt);
+        Platform.Post(() => StepEvent?.Invoke(evt));
+    }
 
     private void NoteWrite(WriteAttempt write) => _recording?.Wrote(DateTime.Now, write);
 
@@ -176,7 +208,25 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
     {
         var at = DateTime.Now;
         var unread = new List<string>();
+        var values = await ReadValues(unread);
 
+        IReadOnlyList<Transmitter> slots = [];
+        try { slots = await headset.Post(client => Transmitters.ReadAll(client)); }
+        catch (Exception ex) { unread.Add($"transmitter slots: {ex.Message}"); }
+
+        IReadOnlyList<HidDeviceInfo> plugged = [];
+        try { plugged = Pretend.Active ? AppServices.Devices.Candidates() : SystemDevices.List(usagePage: null); }
+        catch (Exception ex) { unread.Add($"plugged-in devices: {ex.Message}"); }
+
+        SoundSurvey? sound = null;
+        try { sound = await Task.Run(Survey); }
+        catch (Exception ex) { unread.Add($"Sound: {ex.Message}"); }
+
+        return new Snapshot(at, headset.Status.Summary, plugged, slots, values, sound, unread);
+    }
+
+    private async Task<Dictionary<string, System.Text.Json.JsonElement>> ReadValues(List<string> unread)
+    {
         try { await headset.Refresh(); }
         catch (Exception ex) { unread.Add($"headset values: {ex.Message}"); }
         var values = headset.Values.ToDictionary(p => p.Key, p => p.Value.Clone());
@@ -205,19 +255,7 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
             }
         }
 
-        IReadOnlyList<Transmitter> slots = [];
-        try { slots = await headset.Post(client => Transmitters.ReadAll(client)); }
-        catch (Exception ex) { unread.Add($"transmitter slots: {ex.Message}"); }
-
-        IReadOnlyList<HidDeviceInfo> plugged = [];
-        try { plugged = Pretend.Active ? AppServices.Devices.Candidates() : SystemDevices.List(usagePage: null); }
-        catch (Exception ex) { unread.Add($"plugged-in devices: {ex.Message}"); }
-
-        SoundSurvey? sound = null;
-        try { sound = await Task.Run(Survey); }
-        catch (Exception ex) { unread.Add($"Sound: {ex.Message}"); }
-
-        return new Snapshot(at, headset.Status.Summary, plugged, slots, values, sound, unread);
+        return values;
     }
 
     /// <summary>Writes the file under a name of its own, in Downloads, or in the pretend folder on a pretend run.</summary>

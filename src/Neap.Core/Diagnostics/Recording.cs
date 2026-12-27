@@ -66,6 +66,7 @@ public sealed class Recording(string app, string system)
 
     private readonly object _gate = new();
     private readonly List<string> _timeline = [];
+    private readonly List<string> _skipped = [];
     private readonly HashSet<string> _heard = [];
     private bool _full;
     private Snapshot? _start;
@@ -188,6 +189,44 @@ public sealed class Recording(string app, string system)
         }
     }
 
+    /// <summary>Marks the start of a guided capture step in the timeline.</summary>
+    public void MarkStep(DateTime at, string step)
+    {
+        lock (_gate) Add(at, $"step     {step}");
+    }
+
+    /// <summary>Notes a guided capture step the person skipped, both in the timeline and for the GitHub issue form.</summary>
+    public void SkipStep(DateTime at, string step)
+    {
+        lock (_gate)
+        {
+            if (!_skipped.Contains(step, StringComparer.Ordinal)) _skipped.Add(step);
+            Add(at, $"skipped  {step}");
+        }
+    }
+
+    /// <summary>Notes the headset values that changed between two snapshots around a Swarm II change.</summary>
+    public void NoteDiff(DateTime at, string label, IReadOnlyList<ValueDiff> diffs)
+    {
+        lock (_gate)
+        {
+            if (diffs.Count == 0)
+            {
+                Add(at, $"diff     {label}: no headset values changed");
+                return;
+            }
+            foreach (var diff in diffs)
+                Add(at, $"diff     {label}: {FormatDiff(diff)}");
+        }
+    }
+
+    private static string FormatDiff(ValueDiff diff) => diff switch
+    {
+        { Before: null, After: { } after } => $"{Value(diff.Key, after)}  (new)",
+        { Before: { } before, After: null } => $"{Value(diff.Key, before)}  (no longer reported)",
+        _ => $"{Value(diff.Key, diff.After ?? "")}  (was {diff.Before})",
+    };
+
     /// <summary>Takes the snapshot the recording ends with.</summary>
     public void Ended(Snapshot snapshot)
     {
@@ -239,8 +278,10 @@ public sealed class Recording(string app, string system)
         lock (_gate)
         {
             var plugged = Plugged();
+            bool support = IssueForm.SupportRequest(plugged);
             return IssueForm.For(plugged, app, system,
-                IssueForm.SupportRequest(plugged) ? Findings().Summary : null);
+                support ? Findings().Summary : null,
+                support && _skipped.Count > 0 ? string.Join(", ", _skipped) : null);
         }
     }
 

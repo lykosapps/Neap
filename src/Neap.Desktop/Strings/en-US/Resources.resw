@@ -2652,6 +2652,103 @@
     <value>{0} · {1} ({2})</value>
     <comment>{0} is the profile's assigned apps, {1} is its keyboard shortcut and {2} is why the system refused it.</comment>
   </data>
+  <data name="Settings_RecordGuided.Content" xml:space="preserve">
+    <value>Guided</value>
+  </data>
+  <data name="Settings_RecordGuided.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Guided headset capture</value>
+  </data>
+  <data name="Guided_Title" xml:space="preserve">
+    <value>Guided headset capture</value>
+  </data>
+  <data name="Guided_StepOf" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+    <comment>{0} is the current step number and {1} is the total number of steps.</comment>
+  </data>
+  <data name="Guided_Next" xml:space="preserve">
+    <value>Next step</value>
+  </data>
+  <data name="Guided_Finish" xml:space="preserve">
+    <value>Finish and save</value>
+  </data>
+  <data name="Guided_Skip" xml:space="preserve">
+    <value>My headset doesn't have this</value>
+  </data>
+  <data name="Guided_Waiting" xml:space="preserve">
+    <value>Waiting for the headset…</value>
+  </data>
+  <data name="Guided_HeardOne" xml:space="preserve">
+    <value>Heard 1 report.</value>
+  </data>
+  <data name="Guided_HeardMany" xml:space="preserve">
+    <value>Heard {0} reports.</value>
+  </data>
+  <data name="Guided_VolumeTitle" xml:space="preserve">
+    <value>Volume wheel</value>
+  </data>
+  <data name="Guided_VolumeBody" xml:space="preserve">
+    <value>Turn the main volume wheel down and back up.</value>
+  </data>
+  <data name="Guided_SecondWheelTitle" xml:space="preserve">
+    <value>Second wheel or dial</value>
+  </data>
+  <data name="Guided_SecondWheelBody" xml:space="preserve">
+    <value>Turn the smaller wheel or balance dial down and back up.</value>
+  </data>
+  <data name="Guided_MicMuteTitle" xml:space="preserve">
+    <value>Microphone mute</value>
+  </data>
+  <data name="Guided_MicMuteBody" xml:space="preserve">
+    <value>Flip the microphone up or press mute, then unmute again.</value>
+  </data>
+  <data name="Guided_ModeButtonTitle" xml:space="preserve">
+    <value>Mode button</value>
+  </data>
+  <data name="Guided_ModeButtonBody" xml:space="preserve">
+    <value>Press the Mode button once or twice to step through its states.</value>
+  </data>
+  <data name="Guided_OtherButtonsTitle" xml:space="preserve">
+    <value>Other buttons</value>
+  </data>
+  <data name="Guided_OtherButtonsBody" xml:space="preserve">
+    <value>Press any remaining headset buttons, such as Bluetooth, QuickSwitch or Superhuman Hearing.</value>
+  </data>
+  <data name="Guided_SwarmTitle" xml:space="preserve">
+    <value>Compare a Swarm II setting</value>
+  </data>
+  <data name="Guided_SwarmBody" xml:space="preserve">
+    <value>Optionally pause Neap, change one setting in Swarm II, quit Swarm II completely, then let Neap read what changed.</value>
+  </data>
+  <data name="Guided_SwarmPause" xml:space="preserve">
+    <value>Pause Neap for Swarm II</value>
+  </data>
+  <data name="Guided_SwarmPaused" xml:space="preserve">
+    <value>Neap paused the headset connection. Open Swarm II, change one setting, quit Swarm II, then choose Read changes.</value>
+  </data>
+  <data name="Guided_SwarmLabel" xml:space="preserve">
+    <value>What setting did you change in Swarm II?</value>
+  </data>
+  <data name="Guided_SwarmRead" xml:space="preserve">
+    <value>Read changes</value>
+  </data>
+  <data name="Guided_SwarmStillOpen" xml:space="preserve">
+    <value>Quit Swarm II first, then choose Read changes.</value>
+  </data>
+  <data name="Guided_SwarmReading" xml:space="preserve">
+    <value>Reconnecting and reading the headset…</value>
+  </data>
+  <data name="Guided_SwarmDiffNone" xml:space="preserve">
+    <value>No headset values changed.</value>
+  </data>
+  <data name="Guided_SwarmDiffOne" xml:space="preserve">
+    <value>Recorded 1 change.</value>
+  </data>
+  <data name="Guided_SwarmDiffMany" xml:space="preserve">
+    <value>Recorded {0} changes.</value>
+  </data>
+  <data name="Guided_SwarmNoConnection" xml:space="preserve">
+    <value>Neap couldn't reconnect to the headset yet. Wait a moment, then choose Read changes again.</value>
+  </data>
   <data name="Mix_AppList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Chat apps</value>
   </data>

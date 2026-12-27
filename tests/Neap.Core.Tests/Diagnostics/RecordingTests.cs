@@ -343,6 +343,26 @@ public class RecordingTests
         Assert.Contains(start, line => line.Contains("224C \"Stealth 600 Gen 3\", usage page ff13", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void GuidedStepsSkipsAndDiffsAreRecordedAndSentToTheIssueForm()
+    {
+        var recording = new Recording("Neap", "Windows 11");
+        recording.Began(new Snapshot(Start, "Connected",
+            [new HidDeviceInfo("", 0x10F5, 0x224C, 0xFF13, 64, 0, 64, "Stealth 600 Gen 3")],
+            [], Values(("240", "80")), null, []));
+        recording.MarkStep(Start.AddSeconds(1), "Volume wheel");
+        recording.SkipStep(Start.AddSeconds(2), "Second wheel or dial");
+        recording.NoteDiff(Start.AddSeconds(3), "SHH on", [new ValueDiff("800", "0", "1")]);
+        recording.NoteDiff(Start.AddSeconds(4), "Nothing", []);
+
+        string[] during = Section(Written(recording), "During");
+        Assert.Contains(during, line => line.Contains("step     Volume wheel", StringComparison.Ordinal));
+        Assert.Contains(during, line => line.Contains("skipped  Second wheel or dial", StringComparison.Ordinal));
+        Assert.Contains(during, line => line.Contains("diff     SHH on: 0x800", StringComparison.Ordinal) && line.Contains("(was 0)", StringComparison.Ordinal));
+        Assert.Contains(during, line => line.Contains("diff     Nothing: no headset values changed", StringComparison.Ordinal));
+        Assert.Contains("skipped=Second%20wheel%20or%20dial", recording.Issue().AbsoluteUri, StringComparison.Ordinal);
+    }
+
     /// <summary>The lines under one heading, up to the blank line before the next.</summary>
     private static string[] Section(string text, string heading) =>
         text.ReplaceLineEndings("\n").Split("\n")
