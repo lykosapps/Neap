@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using Neap.Core.Audio;
+using Neap.Core.Audio.Pulse;
 
 namespace Neap.Desktop;
 
@@ -41,7 +42,9 @@ public sealed class DesktopPlatform : IPlatform
     public SoundSurvey Survey(TimeSpan listen, Func<uint, string> name) =>
         OperatingSystem.IsWindows()
             ? Routing.Survey(listen, name)
-            : throw new InvalidOperationException("this system cannot yet say where its sound is going, for a problem report");
+            : OperatingSystem.IsLinux()
+                ? PulseRouting.Survey()
+                : throw new InvalidOperationException("this system cannot yet say where its sound is going, for a problem report");
 
     public string ProgramName(uint pid) => SystemTools.ProgramName(pid);
 

@@ -405,10 +405,11 @@ public sealed class HidrawTransport : IHidTransport
                 if (Hidraw.Ids(Hidraw.ReadAll(System.IO.Path.Combine(folder, "device", "uevent")))
                     is not { } ids || ids.Vendor != vendorId) continue;
                 byte[] descriptor = Hidraw.ReadBytes(System.IO.Path.Combine(folder, "device", "report_descriptor"));
+                string productName = Hidraw.ProductName(folder);
                 foreach (var collection in ReportDescriptor.Collections(descriptor))
                     if (usagePage is null || collection.UsagePage == usagePage)
                         found.Add(new HidDeviceInfo(node, ids.Vendor, ids.Product, collection.UsagePage,
-                            collection.OutputLength, collection.FeatureLength, collection.InputLength));
+                            collection.OutputLength, collection.FeatureLength, collection.InputLength, productName));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
             {

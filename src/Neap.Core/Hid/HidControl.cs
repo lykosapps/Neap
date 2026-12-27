@@ -28,9 +28,10 @@ public sealed class AccessDeniedException : TransportException
 /// <param name="OutputLength">The output report's length, report id included.</param>
 /// <param name="FeatureLength">The feature report's length, report id included.</param>
 /// <param name="InputLength">The input report's length, report id included.</param>
+/// <param name="ProductName">The USB product string the device reports, or empty when unavailable.</param>
 public readonly record struct HidDeviceInfo(
     string Path, ushort VendorId, ushort ProductId, ushort UsagePage,
-    int OutputLength, int FeatureLength, int InputLength);
+    int OutputLength, int FeatureLength, int InputLength, string ProductName = "");
 
 /// <summary>
 /// The Stealth Pro II's vendor control collection: how it is recognised, the

@@ -330,6 +330,19 @@ public class RecordingTests
         Assert.Contains("found=Found%3A%20Battery", other.Issue().AbsoluteUri, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void PluggedInDevicesIncludeTheirUsbProductName()
+    {
+        var recording = new Recording("Neap", "Linux");
+        recording.Began(new Snapshot(Start, "Connected",
+            [new HidDeviceInfo("", 0x10F5, 0x224C, 0xFF13, 64, 0, 64, "Stealth 600 Gen 3")],
+            [], Values(), null, []));
+
+        string[] start = Section(Written(recording), "At the start");
+
+        Assert.Contains(start, line => line.Contains("224C \"Stealth 600 Gen 3\", usage page ff13", StringComparison.Ordinal));
+    }
+
     /// <summary>The lines under one heading, up to the blank line before the next.</summary>
     private static string[] Section(string text, string heading) =>
         text.ReplaceLineEndings("\n").Split("\n")

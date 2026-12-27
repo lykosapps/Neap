@@ -265,6 +265,10 @@ public static class HeadsetModels
     public static IEnumerable<string> CategoriesOf(HeadsetModel? model) =>
         Verbs.SettingCategories.Except(model?.MissingCategories ?? []).Concat(model?.ExtraCategories ?? []);
 
+    /// <summary>Every model-specific setting group known across all headsets, for probing an unrecognised headset during a recording.</summary>
+    public static IReadOnlyList<string> AllExtraCategories =>
+        All.SelectMany(model => model.ExtraCategories).Distinct(StringComparer.Ordinal).ToList();
+
     /// <summary>Whether a group of settings is another headset's own, which this one does not have: the Atlas Air's Superhuman Hearing for a Stealth Pro II.</summary>
     /// <remarks>
     /// A headset keeps its own settings at keys another may use for something

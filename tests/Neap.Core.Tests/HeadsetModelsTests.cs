@@ -288,4 +288,14 @@ public class HeadsetModelsTests
     [Fact]
     public void AnUnknownHeadsetWithNoNameHasNoLabel() =>
         Assert.Null(HeadsetModels.Label(null, ""));
+
+    [Fact]
+    public void AllExtraCategoriesIncludeKnownModelGroups()
+    {
+        var extra = HeadsetModels.AllExtraCategories;
+        Assert.Contains("SHH", extra);
+        Assert.Contains("Prm", extra);
+        Assert.Contains("TX", extra);
+        Assert.Contains("NG", extra);
+    }
 }

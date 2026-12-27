@@ -179,9 +179,13 @@ public sealed class HidTransport : IHidTransport
                 var caps = new Native.HidpCaps();
                 if (Native.HidP_GetCaps(preparsed, ref caps) != Native.HidpStatusSuccess)
                     return null;
+                var nameBuffer = new byte[254];
+                string productName = Native.HidD_GetProductString(handle, nameBuffer, (uint)nameBuffer.Length)
+                    ? System.Text.Encoding.Unicode.GetString(nameBuffer).TrimEnd('\0').Trim()
+                    : "";
                 return new HidDeviceInfo(path, attrs.VendorId, attrs.ProductId,
                     caps.UsagePage, caps.OutputReportByteLength,
-                    caps.FeatureReportByteLength, caps.InputReportByteLength);
+                    caps.FeatureReportByteLength, caps.InputReportByteLength, productName);
             }
             finally
             {

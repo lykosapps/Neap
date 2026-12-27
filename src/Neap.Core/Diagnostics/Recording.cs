@@ -297,7 +297,10 @@ public sealed class Recording(string app, string system)
         text.AppendLine("Plugged in:");
         if (snapshot.Plugged.Count == 0) text.AppendLine("  nothing from Turtle Beach");
         foreach (var device in snapshot.Plugged)
-            text.AppendLine(Invariant($"  {Named(device.ProductId.ToString("X4", CultureInfo.InvariantCulture))}, usage page {device.UsagePage:x4}"));
+        {
+            string name = string.IsNullOrWhiteSpace(device.ProductName) ? "" : $" \"{device.ProductName.Trim()}\"";
+            text.AppendLine(Invariant($"  {Named(device.ProductId.ToString("X4", CultureInfo.InvariantCulture))}{name}, usage page {device.UsagePage:x4}"));
+        }
 
         if (snapshot.Transmitters.Count > 0)
         {

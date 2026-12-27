@@ -68,6 +68,46 @@ public static class PulseRouting
         return "";
     }
 
+    /// <summary>Where Linux sends sound and takes the microphone from, and every active Turtle Beach device.</summary>
+    public static SoundSurvey Survey()
+    {
+        using var client = new PulseClient();
+        var sinks = client.Sinks();
+        var sources = client.Sources();
+        var streams = client.Streams();
+
+        string defaultSinkName = client.DefaultSink();
+        string defaultSourceName = client.DefaultSource();
+        var defaultSink = sinks.FirstOrDefault(s => s.Name == defaultSinkName);
+        var defaultSource = sources.FirstOrDefault(s => s.Name == defaultSourceName);
+
+        var defaults = new List<SoundDefault>
+        {
+            new(Output: true, "Default", defaultSink?.Description ?? "", defaultSink is not null ? ProductOf(defaultSink) : ""),
+            new(Output: false, "Default", defaultSource?.Description ?? "", defaultSource is not null ? ProductOf(defaultSource) : ""),
+        };
+
+        var devices = new List<SoundDevice>();
+        foreach (var sink in sinks.Where(s => ProductOf(s).Length > 0))
+        {
+            var apps = streams.Where(st => st.Sink == sink.Index)
+                .Select(st => new SoundApp(
+                    string.IsNullOrWhiteSpace(st.Program) ? st.Name : st.Program,
+                    (int)Math.Round(st.Volume * 100),
+                    Muted: false,
+                    st.Playing))
+                .ToList();
+            devices.Add(new SoundDevice(Output: true, sink.Description, ProductOf(sink),
+                (int)Math.Round(sink.Volume * 100), sink.Muted, Peak: 0, apps));
+        }
+
+        foreach (var source in sources.Where(s => ProductOf(s).Length > 0))
+            devices.Add(new SoundDevice(Output: false, source.Description, ProductOf(source),
+                (int)Math.Round(source.Volume * 100), source.Muted, Peak: 0, []));
+
+        return new SoundSurvey(defaults, devices, "not read on Linux", "not read on Linux");
+    }
+
     /// <summary>The product id behind a device if it is a Turtle Beach one, and empty for anything else.</summary>
     private static string ProductOf(PulseSink device) => device.Vendor == "10F5" ? device.Product : "";
 }

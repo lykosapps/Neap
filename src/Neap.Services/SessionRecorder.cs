@@ -183,9 +183,16 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
 
         // A group that gave no answer is asked once more, and given longer: on a
         // headset Neap doesn't know, a group it keeps elsewhere would otherwise
-        // read as functions it doesn't have.
+        // read as functions it doesn't have. Also probe every model-specific
+        // extra group (such as SHH, Prm, TX, NG) on an unrecognised headset.
         if (values.Count > 0)
-            foreach (string group in HeadsetCheck.Silent(values.Keys, HeadsetModels.CategoriesOf(headset.Model)))
+        {
+            var probeGroups = HeadsetCheck.Silent(values.Keys, HeadsetModels.CategoriesOf(headset.Model)).ToList();
+            if (headset.Model is null)
+                foreach (string extra in HeadsetModels.AllExtraCategories)
+                    if (!probeGroups.Contains(extra, StringComparer.Ordinal)) probeGroups.Add(extra);
+
+            foreach (string group in probeGroups)
             {
                 try
                 {
@@ -196,6 +203,7 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
                 }
                 catch (Exception ex) { unread.Add($"{group}: {ex.Message}"); }
             }
+        }
 
         IReadOnlyList<Transmitter> slots = [];
         try { slots = await headset.Post(client => Transmitters.ReadAll(client)); }
