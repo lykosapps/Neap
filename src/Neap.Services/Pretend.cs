@@ -73,6 +73,9 @@ public static class Pretend
     /// <summary>With <see cref="Flag"/>, pretends to be an Atlas Air rather than a Stealth Pro II.</summary>
     public const string AtlasFlag = PretendHeadset.AtlasFlag;
 
+    /// <summary>With <see cref="Flag"/>, pretends to be an unrecognised Swarm II headset.</summary>
+    public const string UnknownFlag = PretendHeadset.UnknownFlag;
+
     /// <summary>With <see cref="Flag"/>, pretends to be reached over the headset's own cable, where its stored equaliser can be changed.</summary>
     public const string WiredFlag = "--wired";
 
@@ -230,7 +233,7 @@ public static class Pretend
     /// it, unless <see cref="SwarmResetFlag"/> asks for it as Swarm II puts it back.
     /// </summary>
     public static PretendHeadset? Headset { get; } = Active
-        ? new PretendHeadset(atlas: Given(AtlasFlag), wired: Given(WiredFlag))
+        ? new PretendHeadset(atlas: Given(AtlasFlag), wired: Given(WiredFlag), unknown: Given(UnknownFlag))
         {
             Refusing = Given(NoAccessFlag),
             AnswersBands = !Given(NoLiveBandsFlag),

@@ -46,6 +46,18 @@ public class PretendHeadsetTests
     }
 
     [Fact]
+    public void ThePretendUnknownHeadsetUsesAnUnrecognisedProductAndReportsItsName()
+    {
+        var headset = new PretendHeadset(unknown: true);
+        var device = Assert.Single(headset.Candidates());
+
+        Assert.Equal(PretendHeadset.UnknownProduct, device.ProductId);
+        Assert.Null(HeadsetModels.Of(device.ProductId));
+        Assert.Equal(PretendHeadset.UnknownName, device.ProductName);
+        Assert.Equal(PretendHeadset.UnknownName, headset.Open().Name);
+    }
+
+    [Fact]
     public void AGeneralStateReplyHasTheDocumentedShape()
     {
         var link = new PretendHeadset().Open();

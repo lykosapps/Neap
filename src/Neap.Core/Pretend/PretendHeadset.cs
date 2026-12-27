@@ -54,9 +54,14 @@ public sealed class PretendHeadset : IDeviceSource
     public const ushort HeadsetProduct = 0x229E;
     public const ushort AtlasTransmitterProduct = 0x225E;
     public const ushort AtlasHeadsetProduct = 0x2260;
+    public const ushort UnknownProduct = 0x224C;
 
     /// <summary>With the pretend flag, pretends to be an Atlas Air; see the constructor.</summary>
     public const string AtlasFlag = "--atlas";
+
+    /// <summary>With the pretend flag, pretends to be an unrecognised Swarm II headset.</summary>
+    public const string UnknownFlag = "--unknown";
+    public const string UnknownName = "Stealth 600 Gen 3";
     public const string HeadsetName = "Pretend Headset";
 
     /// <summary>The USB product string the Atlas Air's transmitter gives, as a tester's system logged it.</summary>
@@ -104,6 +109,7 @@ public sealed class PretendHeadset : IDeviceSource
     private readonly List<PretendRefusal> _unraised = new();
     private bool _on = true;
     private bool _atlas;
+    private bool _unknown;
 
     /// <summary>The playback loudness level the headset holds, in decibels; the Atlas Air does not answer for it.</summary>
     private float _loudnessDb = LoudnessBoost.StockDb;
@@ -127,9 +133,11 @@ public sealed class PretendHeadset : IDeviceSource
     /// and chat mix, its volume mirrored at 0x260 with 0x2a0 at 100, 0x290 at
     /// 1 on its transmitter, and 0x620 turning on and off with the mute.
     /// </param>
-    public PretendHeadset(bool atlas = false, bool wired = false)
+    /// <param name="unknown">Be an unrecognised Swarm II headset that Neap only reads.</param>
+    public PretendHeadset(bool atlas = false, bool wired = false, bool unknown = false)
     {
-        _product = atlas ? AtlasTransmitterProduct : wired ? HeadsetProduct : DockProduct;
+        _unknown = unknown;
+        _product = unknown ? UnknownProduct : atlas ? AtlasTransmitterProduct : wired ? HeadsetProduct : DockProduct;
         _values = Defaults();
         _game[0] = new Preset(PresetStore.FirstCustomId, "Night Raid",
             new[] { 30, 20, 0, -10, 0, 10, 30, 40, 30, 20 }, Bank.Game, true);
@@ -152,6 +160,11 @@ public sealed class PretendHeadset : IDeviceSource
         ];
         _control = [["2", "80", "60"], ["1", "100", "100"], ["0", "0", "0"], ["0", "0", "0"]];
         if (atlas) BeAtlasAir();
+        else if (unknown)
+        {
+            _values[NameKey] = UnknownName;
+            _values[0x110] = UnknownProduct.ToString("X4", CultureInfo.InvariantCulture);
+        }
     }
 
     private void BeAtlasAir()
@@ -332,7 +345,8 @@ public sealed class PretendHeadset : IDeviceSource
 
     public IReadOnlyList<HidDeviceInfo> Candidates() =>
         [new HidDeviceInfo($"pretend:{_product:X4}", HidControl.VendorId, _product,
-            HidControl.UsagePage, Frames.ReportLength, 0, Frames.ReportLength)];
+            HidControl.UsagePage, Frames.ReportLength, 0, Frames.ReportLength,
+            _unknown ? UnknownName : _atlas ? AtlasTransmitterName : "")];
 
     /// <summary>Whether opening the dock is refused, as Linux does until its udev rule is in place.</summary>
     public bool Refusing { get; init; }
@@ -351,7 +365,9 @@ public sealed class PretendHeadset : IDeviceSource
     {
         public ushort ProductId => headset._product;
 
-        public string Name => headset._product == AtlasTransmitterProduct ? AtlasTransmitterName : HeadsetName;
+        public string Name => headset._unknown ? UnknownName
+            : headset._product == AtlasTransmitterProduct ? AtlasTransmitterName
+            : HeadsetName;
 
         public string Describe() => $"pretend 0x{HidControl.VendorId:x4}:0x{headset._product:x4}";
 
