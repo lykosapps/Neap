@@ -803,11 +803,15 @@ function NoiseControl {
     NoiseStep { Operate $tile 'Transparency' } '1' '0' 'choosing Transparency on Home'
     NoiseStep { Operate $tile 'Off' } '0' $level 'choosing Off on Home'
     NoiseStep { Operate $tile 'Cancelling' } '1' $level 'choosing Cancelling on Home'
+    $sinceAncWrite = [Diagnostics.Stopwatch]::StartNew()
 
     Page 'Controls'
     $mode = Find $script:window 'AutomationIdProperty' 'mode_button_function'
     NoiseStep { Operate $mode 'Noise cancellation: off, transparency and cancelling' } '1' $level 'choosing the Mode button cycle'
     Check ($null -ne (Find $script:window 'NameProperty' 'Works while Neap is running. Otherwise the button turns noise cancellation on and off.')) 'the cycle says it needs Neap running'
+    # Wait for HeadsetService's 1.5 s ownership hold on 0x750 from Cancelling above to end, as Settings does before Follow.
+    $left = 1800 - $sinceAncWrite.ElapsedMilliseconds
+    if ($left -gt 0) { Start-Sleep -Milliseconds $left }
     NoiseStep { Ask 'report anc 0' | Out-Null } '0' $level 'a Mode press from noise cancellation'
     NoiseStep { Ask 'report anc 1' | Out-Null } '1' '0' 'a Mode press from off'
     NoiseStep { Ask 'report anc 0' | Out-Null } '1' $level 'a Mode press from transparency'
