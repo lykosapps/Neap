@@ -12,6 +12,11 @@ stays in the commit history.
 
 ## Unreleased
 
+- **Transmitter dark when disconnected (Stealth Pro II).** A new firmware edit
+  on the Firmware page keeps the Charging Dock or USB Transmitter's status
+  light off while the headset is switched off, rather than blinking.
+  ([#20](https://github.com/lykosapps/Neap/issues/20))
+
 ## 0.6.0 — 2026-12-27
 
 **Battery in the notification area, profile shortcuts, Swarm II warning,

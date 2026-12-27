@@ -21,13 +21,16 @@ namespace Neap.Core.Firmware;
 /// </remarks>
 public static class FlashRead
 {
-    /// <summary>The RACE command id.</summary>
+    /// <summary>The RACE command id for reading the headset's memory (0x1680).</summary>
     public const ushort CommandId = 0x1680;
+
+    /// <summary>The RACE command id for reading the transmitter's memory directly (0x0201).</summary>
+    public const ushort TransmitterCommandId = 0x0201;
 
     /// <summary>How many bytes one read gives.</summary>
     public const int WordSize = 4;
 
-    /// <summary>A frame that reads the four bytes at an address.</summary>
+    /// <summary>A frame that reads the four bytes at an address on the headset.</summary>
     public static byte[] ReadFrame(int address, bool relayThroughBase)
     {
         var payload = new byte[6];
@@ -35,12 +38,30 @@ public static class FlashRead
         return Frames.Command(CommandId, payload, relayThroughBase);
     }
 
-    /// <summary>The four bytes in a reply for an address, as a little-endian number, or null when the report is not that reply or the read failed.</summary>
+    /// <summary>A frame that reads the four bytes at an address directly from the transmitter (RACE 0x0201).</summary>
+    public static byte[] TransmitterReadFrame(int address)
+    {
+        var payload = new byte[6];
+        payload[0] = 1;
+        BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(1), address);
+        payload[5] = WordSize;
+        return Frames.Command(TransmitterCommandId, payload, relayThroughBase: false);
+    }
+
+    /// <summary>The four bytes in a headset reply for an address, as a little-endian number, or null when the report is not that reply or the read failed.</summary>
     public static uint? WordInReply(ReadOnlySpan<byte> report, int address)
     {
         var payload = Frames.CommandReply(report, CommandId);
         if (payload.Length != 11 || payload[0] != 0 || BinaryPrimitives.ReadInt32LittleEndian(payload[3..]) != address) return null;
         return BinaryPrimitives.ReadUInt32LittleEndian(payload[7..]);
+    }
+
+    /// <summary>The four bytes in a transmitter reply (RACE 0x0201) for an address, as a little-endian number, or null when the report is not that reply or the read failed.</summary>
+    public static uint? TransmitterWordInReply(ReadOnlySpan<byte> report, int address)
+    {
+        var payload = Frames.CommandReply(report, TransmitterCommandId);
+        if (payload.Length != 10 || payload[0] != 0 || BinaryPrimitives.ReadInt32LittleEndian(payload[1..]) != address || payload[5] != WordSize) return null;
+        return BinaryPrimitives.ReadUInt32LittleEndian(payload[6..]);
     }
 
     /// <summary>The reply the headset gives to a read: the status, two unused bytes, the address and the four bytes.</summary>
@@ -53,6 +74,20 @@ public static class FlashRead
         BinaryPrimitives.WriteUInt16LittleEndian(message.AsSpan(4), CommandId);
         BinaryPrimitives.WriteInt32LittleEndian(message.AsSpan(9), address);
         word.CopyTo(message.AsSpan(13));
+        return message;
+    }
+
+    /// <summary>The reply the transmitter gives to a RACE 0x0201 read: status, address, length (4) and four bytes.</summary>
+    public static byte[] TransmitterReply(int address, ReadOnlySpan<byte> word)
+    {
+        var message = new byte[6 + 10];
+        message[0] = Frames.RaceStart;
+        message[1] = Frames.RaceReply;
+        BinaryPrimitives.WriteUInt16LittleEndian(message.AsSpan(2), 12);
+        BinaryPrimitives.WriteUInt16LittleEndian(message.AsSpan(4), TransmitterCommandId);
+        BinaryPrimitives.WriteInt32LittleEndian(message.AsSpan(7), address);
+        message[11] = WordSize;
+        word.CopyTo(message.AsSpan(12));
         return message;
     }
 

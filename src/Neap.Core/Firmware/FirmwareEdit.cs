@@ -84,12 +84,28 @@ public enum EditStep
     Write,
 }
 
+/// <summary>Which device a firmware edit lives on: the headset itself or its wireless transmitter.</summary>
+public enum EditTarget
+{
+    /// <summary>The headset's own chip, written over USB-C in the left ear cup.</summary>
+    Headset,
+
+    /// <summary>The Charging Dock or USB Transmitter, written over its USB cable.</summary>
+    Transmitter,
+}
+
+/// <summary>One plug-in session in download mode, targeting a single device.</summary>
+/// <param name="Target">Which device is plugged in for this session.</param>
+/// <param name="Sectors">The sections written in this session, in order.</param>
+public sealed record EditSession(EditTarget Target, IReadOnlyList<int> Sectors);
+
 /// <summary>What Neap knows of the headset before the edits are written.</summary>
 /// <param name="Connected">Whether the headset is known: connected now, or seen with its firmware and battery a short while ago, so it can be switched off before applying.</param>
 /// <param name="FirmwareBuild">The firmware version the headset reports, or null before it has.</param>
 /// <param name="Battery">The headset's battery level, or null before it has reported one.</param>
 /// <param name="SwarmRunning">Whether Swarm II is running, and could talk to the headset during the write.</param>
-public readonly record struct EditReadiness(bool Connected, string? FirmwareBuild, int? Battery, bool SwarmRunning);
+/// <param name="TransmitterConnected">Whether a wireless transmitter is plugged in and reachable now, even while the headset is off.</param>
+public readonly record struct EditReadiness(bool Connected, string? FirmwareBuild, int? Battery, bool SwarmRunning, bool TransmitterConnected = false);
 
 /// <summary>What applying the edits ticked would write.</summary>
 /// <param name="Changing">The edits that go on or come off.</param>
@@ -148,7 +164,8 @@ public sealed record EditPlan(IReadOnlyList<FirmwareEdit> Changing, IReadOnlyLis
 /// <param name="FirmwareBuild">The firmware version the edit is made against.</param>
 /// <param name="Sectors">The sections of flash it touches, by address, in the order they are written to put it on.</param>
 /// <param name="Changes">The bytes it changes, in the order they are written to put it on.</param>
-public sealed record FirmwareEdit(string Id, HeadsetModel Model, string FirmwareBuild, IReadOnlyList<int> Sectors, IReadOnlyList<FlashChange> Changes)
+/// <param name="Target">Which device this edit lives on: the headset or its transmitter.</param>
+public sealed record FirmwareEdit(string Id, HeadsetModel Model, string FirmwareBuild, IReadOnlyList<int> Sectors, IReadOnlyList<FlashChange> Changes, EditTarget Target = EditTarget.Headset)
 {
     /// <summary>Whether firmware edits are in this release of Neap on this system.</summary>
     /// <remarks>
@@ -210,20 +227,35 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         new("light_off_disconnected", HeadsetModels.StealthProII, "4.107.703.0", [0x082F9000],
         [FlashChange.Of(0x082F9B94, "02", "00")]);
 
+    /// <summary>The transmitter's status ring switches off while the headset is not connected, rather than blinking: rows 0x32 and 0x35 (SP2Tools F335, F337).</summary>
+    public static FirmwareEdit TransmitterLightOffWhenDisconnected { get; } =
+        new("transmitter_light_off_disconnected", HeadsetModels.StealthProII, "4.107.703.0", [0x08203000],
+        [
+            FlashChange.Of(0x08203FE4, "0201C000C000", "010000000000"),
+            FlashChange.Of(0x08203FF6, "0205C000C000", "010000000000"),
+        ],
+        EditTarget.Transmitter);
+
     /// <summary>Gets every edit Neap knows of.</summary>
-    public static IReadOnlyList<FirmwareEdit> All { get; } = [NoiseCycle, LightOffWhenDisconnected];
+    public static IReadOnlyList<FirmwareEdit> All { get; } = [NoiseCycle, LightOffWhenDisconnected, TransmitterLightOffWhenDisconnected];
 
     /// <summary>The SHA-256 of each section an edit touches, as the factory firmware holds it.</summary>
     /// <remarks>
-    /// From the factory 4.107.703.0 image, checked against a headset read before
-    /// any edit; the section of new code is empty flash in the factory firmware.
+    /// From the factory 4.107.703.0 images (headset and transmitter), checked
+    /// against a device read before any edit; the section of new code is empty
+    /// flash in the factory firmware.
     /// </remarks>
     public static IReadOnlyDictionary<int, string> FactorySections { get; } = new Dictionary<int, string>
     {
+        [0x08203000] = "4EB1A29D588600AE98E34E174C4BE0CDD39F2337432097D61382B4CE11602B17",
         [0x08232000] = "AC4290E1BC232049B8548650C786BE969338990CAF4C2203D4B80631CA3C9118",
         [0x082F9000] = "9CA08519E75F4CCA8F10B05013CAF12BE54DB9107950698F7CFCA47CF8A5D334",
         [0x08349000] = "F47A8EC3E9AFF2318D896942282AD4FE37D6391C82914F54A5DA8A37DE1300C6",
     };
+
+    /// <summary>Which device a section belongs to, from the edits that touch it.</summary>
+    public static EditTarget TargetOf(int sector) =>
+        All.FirstOrDefault(edit => edit.Sectors.Contains(sector))?.Target ?? EditTarget.Headset;
 
     /// <summary>Gets the steps of applying, in order; see <see cref="EditStep"/>.</summary>
     public static IReadOnlyList<EditStep> Steps { get; } = Enum.GetValues<EditStep>();
@@ -370,18 +402,25 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         var changing = installed is null
             ? edits.ToList()
             : edits.Where(edit => wanted.Contains(edit) != installed.Contains(edit)).ToList();
-        // Edits coming off first, each in reverse; then edits going on, each in order.
-        var sectors = changing.Where(edit => !wanted.Contains(edit)).SelectMany(edit => edit.Sectors.Reverse())
-            .Concat(changing.Where(wanted.Contains).SelectMany(edit => edit.Sectors))
+        // Headset sections first, then transmitter sections; within each target, edits coming off before edits going on.
+        var sectors = changing.Where(edit => edit.Target == EditTarget.Headset && !wanted.Contains(edit)).SelectMany(edit => edit.Sectors.Reverse())
+            .Concat(changing.Where(edit => edit.Target == EditTarget.Headset && wanted.Contains(edit)).SelectMany(edit => edit.Sectors))
+            .Concat(changing.Where(edit => edit.Target == EditTarget.Transmitter && !wanted.Contains(edit)).SelectMany(edit => edit.Sectors.Reverse()))
+            .Concat(changing.Where(edit => edit.Target == EditTarget.Transmitter && wanted.Contains(edit)).SelectMany(edit => edit.Sectors))
             .Distinct()
             .ToList();
-        int sessions = (sectors.Count + SectorsPerSession - 1) / SectorsPerSession;
-        return new EditPlan(changing, sectors, sessions, UpToSectors: installed is null);
+        var plan = new EditPlan(changing, sectors, 0, UpToSectors: installed is null);
+        return plan with { Sessions = Sessions(plan).Count };
     }
 
-    /// <summary>The sections written in each session, in order.</summary>
-    public static IReadOnlyList<IReadOnlyList<int>> Sessions(EditPlan plan) =>
-        plan.Sectors.Chunk(SectorsPerSession).Select(chunk => (IReadOnlyList<int>)chunk).ToList();
+    /// <summary>The sections written in each download-mode session, grouped by device so one plug-in never mixes headset and transmitter sections.</summary>
+    public static IReadOnlyList<EditSession> Sessions(EditPlan plan) =>
+        new[] { EditTarget.Headset, EditTarget.Transmitter }
+            .SelectMany(target => plan.Sectors
+                .Where(sector => TargetOf(sector) == target)
+                .Chunk(SectorsPerSession)
+                .Select(chunk => new EditSession(target, (IReadOnlyList<int>)chunk)))
+            .ToList();
 
     /// <summary>Whether to offer reading the headset's flash again: an edit's state is not known while the headset is connected.</summary>
     /// <remarks>
@@ -415,11 +454,16 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
     /// </remarks>
     public static IReadOnlyList<EditBlocker> Blockers(IReadOnlyList<FirmwareEdit> changing, EditReadiness readiness)
     {
-        if (!readiness.Connected) return [EditBlocker.NotConnected];
+        bool needsHeadset = changing.Count == 0 || changing.Any(edit => edit.Target == EditTarget.Headset);
+        if (needsHeadset ? !readiness.Connected : !(readiness.Connected || readiness.TransmitterConnected))
+            return [EditBlocker.NotConnected];
         var blockers = new List<EditBlocker>();
         if (changing.Any(edit => edit.FirmwareBuild != readiness.FirmwareBuild)) blockers.Add(EditBlocker.DoesNotFit);
-        if (readiness.Battery is null) blockers.Add(EditBlocker.BatteryUnknown);
-        else if (readiness.Battery < MinimumBattery) blockers.Add(EditBlocker.LowBattery);
+        if (needsHeadset)
+        {
+            if (readiness.Battery is null) blockers.Add(EditBlocker.BatteryUnknown);
+            else if (readiness.Battery < MinimumBattery) blockers.Add(EditBlocker.LowBattery);
+        }
         if (readiness.SwarmRunning) blockers.Add(EditBlocker.SwarmRunning);
         return blockers;
     }

@@ -301,7 +301,15 @@ public partial class FirmwarePage : UserControl
         foreach (string line in ChangeSummary(plan, wanted))
             body.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBlock { Text = PlanWords(plan), Classes = { "bodystrong" }, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(new TextBlock { Text = Strings.Get("Firmware_ApplyWarning"), TextWrapping = TextWrapping.Wrap });
+        bool hasHeadset = plan.Changing.Any(edit => edit.Target == EditTarget.Headset);
+        bool hasTransmitter = plan.Changing.Any(edit => edit.Target == EditTarget.Transmitter);
+        string warningKey = (hasHeadset, hasTransmitter) switch
+        {
+            (true, true) => "Firmware_ApplyWarningBoth",
+            (false, true) => "Firmware_ApplyWarningTransmitter",
+            _ => "Firmware_ApplyWarning",
+        };
+        body.Children.Add(new TextBlock { Text = Strings.Get(warningKey), TextWrapping = TextWrapping.Wrap });
 
         bool go = await new NeapDialog
         {
@@ -338,10 +346,13 @@ public partial class FirmwarePage : UserControl
     private async Task AskToRestore(FirmwareBackup backup)
     {
         if (await SwarmInTheWay() || !await Fits(backup)) return;
+        string warningKey = FirmwareEdit.TargetOf(backup.Sector) == EditTarget.Transmitter
+            ? "Firmware_RestoreWarningTransmitter"
+            : "Firmware_RestoreWarning";
         bool go = await new NeapDialog
         {
             Heading = Strings.Get("Firmware_RestoreTitle"),
-            Body = new TextBlock { Text = Strings.Get("Firmware_RestoreWarning"), TextWrapping = TextWrapping.Wrap, MaxWidth = 440 },
+            Body = new TextBlock { Text = Strings.Get(warningKey), TextWrapping = TextWrapping.Wrap, MaxWidth = 440 },
             PrimaryButtonText = Strings.Get("Firmware_Restore"),
             CloseButtonText = Strings.Get("Dialog_Cancel"),
         }.ShowAsync(this);
@@ -559,6 +570,7 @@ public partial class FirmwarePage : UserControl
     {
         "noise_cycle" => Strings.Get("Firmware_NoiseCycle"),
         "light_off_disconnected" => Strings.Get("Firmware_LightOff"),
+        "transmitter_light_off_disconnected" => Strings.Get("Firmware_TransmitterLightOff"),
         _ => edit.Id,
     };
 
@@ -566,6 +578,7 @@ public partial class FirmwarePage : UserControl
     {
         "noise_cycle" => Strings.Get("Firmware_NoiseCycleDescription"),
         "light_off_disconnected" => Strings.Get("Firmware_LightOffDescription"),
+        "transmitter_light_off_disconnected" => Strings.Get("Firmware_TransmitterLightOffDescription"),
         _ => "",
     };
 

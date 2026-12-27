@@ -619,19 +619,23 @@ public sealed class HeadsetClient : IDisposable
     public int? ReadTransmitterLight(TimeSpan wait) =>
         Exchange(TransmitterLight.ReadFrame, report => TransmitterLight.LevelInReply(report), wait);
 
-    /// <summary>Reads a run of the headset's flash, or null when any part of it gives no reply; see <see cref="FlashRead"/>.</summary>
+    /// <summary>Reads a run of flash from the headset or transmitter, or null when any part of it gives no reply; see <see cref="FlashRead"/>.</summary>
     /// <param name="address">Where the run starts.</param>
     /// <param name="length">How many bytes.</param>
     /// <param name="wait">How long to wait for each four-byte read.</param>
-    public byte[]? ReadFlash(int address, int length, TimeSpan wait)
+    /// <param name="target">Which device's flash to read: the headset (0x1680) or the transmitter (0x0201).</param>
+    public byte[]? ReadFlash(int address, int length, TimeSpan wait, EditTarget target = EditTarget.Headset)
     {
+        if (target == EditTarget.Transmitter && !RelayThroughBase) return null;
         var run = new List<byte>();
         int first = address & ~(FlashRead.WordSize - 1);
         foreach (int word in FlashRead.Words(address, length))
         {
             uint? read = null;
             for (int attempt = 0; attempt < FlashTries && read is null; attempt++)
-                read = Exchange(FlashRead.ReadFrame(word, RelayThroughBase), report => FlashRead.WordInReply(report, word), wait);
+                read = target == EditTarget.Transmitter
+                    ? Exchange(FlashRead.TransmitterReadFrame(word), report => FlashRead.TransmitterWordInReply(report, word), wait)
+                    : Exchange(FlashRead.ReadFrame(word, RelayThroughBase), report => FlashRead.WordInReply(report, word), wait);
             if (read is not uint bytes) return null;
             run.AddRange(BitConverter.GetBytes(bytes));
         }

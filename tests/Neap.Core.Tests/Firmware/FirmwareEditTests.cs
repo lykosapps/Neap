@@ -6,19 +6,20 @@ public class FirmwareEditTests
 {
     private static readonly FirmwareEdit Cycle = FirmwareEdit.NoiseCycle;
     private static readonly FirmwareEdit Light = FirmwareEdit.LightOffWhenDisconnected;
+    private static readonly FirmwareEdit TransmitterLight = FirmwareEdit.TransmitterLightOffWhenDisconnected;
     private static readonly IReadOnlyList<FirmwareEdit> Edits = FirmwareEdit.For(HeadsetModels.StealthProII);
     private const string Build = "4.107.703.0";
 
     private static HashSet<FirmwareEdit> Set(params FirmwareEdit[] edits) => [.. edits];
 
     private static EditReadiness Ready(
-        bool connected = true, string? build = Build, int? battery = 80, bool swarm = false) =>
-        new(connected, build, battery, swarm);
+        bool connected = true, string? build = Build, int? battery = 80, bool swarm = false, bool transmitter = false) =>
+        new(connected, build, battery, swarm, transmitter);
 
     // -- which edits, and whether they are on ----------------------------------
 
     [Fact]
-    public void TheStealthProIIHasTheNoiseCycleAndTheLight() => Assert.Equal([Cycle, Light], Edits);
+    public void TheStealthProIIHasTheNoiseCycleAndBothLights() => Assert.Equal([Cycle, Light, TransmitterLight], Edits);
 
     // SHA-256 of the code as SP2Tools assembled and checked it, so a mistyped byte is caught here and not on a headset.
     [Fact]
@@ -168,12 +169,14 @@ public class FirmwareEditTests
     [Fact]
     public void TheFlashListsTheEditsOn() =>
         Assert.Equal(Set(Light), FirmwareEdit.InstalledIn(Edits, Build,
-            Flash((CycleCode, false), (CycleCall, false), (Light.Changes[0], true))));
+            Flash((CycleCode, false), (CycleCall, false), (Light.Changes[0], true),
+                (TransmitterLight.Changes[0], false), (TransmitterLight.Changes[1], false))));
 
     [Fact]
     public void AnAlteredEditLeavesWhatIsOnUnknown() =>
         Assert.Null(FirmwareEdit.InstalledIn(Edits, Build,
-            Flash((CycleCode, false), (CycleCall, true), (Light.Changes[0], true))));
+            Flash((CycleCode, false), (CycleCall, true), (Light.Changes[0], true),
+                (TransmitterLight.Changes[0], false), (TransmitterLight.Changes[1], false))));
 
     [Fact]
     public void KnownInstalledKeepsConfirmedEditsEvenWhenAnotherIsUnknown()
@@ -267,15 +270,46 @@ public class FirmwareEditTests
         var plan = FirmwareEdit.Plan(Edits, Set(Cycle, Light), Set());
         Assert.Equal(3, plan.Sectors.Count);
         Assert.Equal(2, plan.Sessions);
-        Assert.Equal([[0x08349000, 0x08232000], [0x082F9000]], FirmwareEdit.Sessions(plan));
+        var sessions = FirmwareEdit.Sessions(plan);
+        Assert.Equal(2, sessions.Count);
+        Assert.Equal(EditTarget.Headset, sessions[0].Target);
+        Assert.Equal([0x08349000, 0x08232000], sessions[0].Sectors);
+        Assert.Equal(EditTarget.Headset, sessions[1].Target);
+        Assert.Equal([0x082F9000], sessions[1].Sectors);
+    }
+
+    [Fact]
+    public void HeadsetAndTransmitterSectionsNeverShareASession()
+    {
+        var plan = FirmwareEdit.Plan(Edits, Set(Light, TransmitterLight), Set());
+        Assert.Equal(2, plan.Sectors.Count);
+        Assert.Equal(2, plan.Sessions);
+        var sessions = FirmwareEdit.Sessions(plan);
+        Assert.Equal(2, sessions.Count);
+        Assert.Equal(EditTarget.Headset, sessions[0].Target);
+        Assert.Equal([0x082F9000], sessions[0].Sectors);
+        Assert.Equal(EditTarget.Transmitter, sessions[1].Target);
+        Assert.Equal([0x08203000], sessions[1].Sectors);
+    }
+
+    [Fact]
+    public void TransmitterOnlyEditNeedsNoBatteryAndAllowsHeadsetOff()
+    {
+        Assert.Empty(FirmwareEdit.Blockers([TransmitterLight], Ready(connected: false, battery: null, transmitter: true)));
+        Assert.Empty(FirmwareEdit.Blockers([TransmitterLight], Ready(connected: true, battery: 10)));
+        Assert.Equal([EditBlocker.NotConnected],
+            FirmwareEdit.Blockers([TransmitterLight], Ready(connected: false, build: null, battery: null, transmitter: false)));
+        Assert.Contains(EditBlocker.SwarmRunning,
+            FirmwareEdit.Blockers([TransmitterLight], Ready(connected: false, battery: null, swarm: true, transmitter: true)));
     }
 
     [Fact]
     public void UntickingEverythingRestoresStock()
     {
-        var plan = FirmwareEdit.Plan(Edits, Set(), Set(Cycle, Light));
-        Assert.Equal([Cycle, Light], plan.Changing);
-        Assert.Equal(3, plan.Sectors.Count);
+        var plan = FirmwareEdit.Plan(Edits, Set(), Set(Cycle, Light, TransmitterLight));
+        Assert.Equal([Cycle, Light, TransmitterLight], plan.Changing);
+        Assert.Equal(4, plan.Sectors.Count);
+        Assert.Equal(3, plan.Sessions);
     }
 
     [Fact]
@@ -283,7 +317,8 @@ public class FirmwareEditTests
     {
         var plan = FirmwareEdit.Plan(Edits, Set(Light), installed: null);
         Assert.True(plan.UpToSectors);
-        Assert.Equal(3, plan.Sectors.Count);
+        Assert.Equal(4, plan.Sectors.Count);
+        Assert.Equal(3, plan.Sessions);
     }
 
     // -- before writing ---------------------------------------------------------

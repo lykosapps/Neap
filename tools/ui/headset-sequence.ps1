@@ -18,7 +18,7 @@ theirs.
 param([switch]$Pretend)
 . "$PSScriptRoot\Ui.ps1"
 
-$light = 'No blinking when disconnected'
+$light = 'Headset dark when disconnected'
 $cycle = 'Noise cancellation on the Mode button'
 $plug = "Switch the headset off, then plug a USB-C cable from this PC into its left ear cup. Don't press Power."
 $plugAgain = "Unplug the cable, then plug it back in. Don't press Power."

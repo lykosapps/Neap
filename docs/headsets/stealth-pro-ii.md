@@ -102,7 +102,7 @@ system tried with a real headset.
 | Voice prompt for each transmitter (none, 1–4) | Listed | Unknown: not yet found | Missing | — | — | Unknown | Turtle Beach's article lists it under Charging Hub. Find where it's kept. |
 | Voice prompt volume | Listed; mobile app only since June 2026 | Yes | Has | Confirmed | Confirmed | `0x2D0` | Swarm II's desktop app has had it switched off since 1.0.0.47. |
 | Dock light brightness, two lights | Listed | Yes | Has | Confirmed | Confirmed | `0x401`, `0x402` | — |
-| Firmware updates | Listed | Yes, but Neap leaves updates to Swarm II | Not planned | — | — | — | Neap never updates the firmware. SP2Tools' firmware edits have a page in Neap, on Windows from 0.5.0 and for a Stealth Pro II only (DECISIONS.md, 6 November): checks 37 to 41 in `docs/design/HEADSET-CHECKS.md` passed on the owner's headset; 42 (unplugged part way), 43 (Swarm II recovery) and 44 (Linux, in test build 0.5.0.1) are still to run. A firmware write is the riskiest thing Neap could do. |
+| Firmware updates | Listed | Yes, but Neap leaves updates to Swarm II | Not planned | — | — | — | Neap never updates the firmware. SP2Tools' firmware edits have a page in Neap, on Windows from 0.5.0 and for a Stealth Pro II only (DECISIONS.md, 6 November): headset edits (`0x08232000`, `0x082F9000`, `0x08349000`) passed checks 37 to 41 in `docs/design/HEADSET-CHECKS.md` on the owner's headset; the transmitter disconnected-light-off edit (`0x08203000`, rows `0x32` and `0x35`, read over RACE `0x0201`, GitHub issue 20) was proven on the owner's Charging Dock on 27 December 2026. Checks 42 (unplugged part way), 43 (Swarm II recovery) and 44 (Linux) are still to run. A firmware write is the riskiest thing Neap could do. |
 
 ### Swarm II's own settings
 
@@ -147,6 +147,14 @@ system tried with a real headset.
 Newest first. [FINDINGS.md](../../FINDINGS.md) has every key and how each
 was confirmed.
 
+- 2026-12-27 — Owner, Charging Dock (`229B`), GitHub issue 20: dock BootROM
+  sector write and revert proven end to end on empty sector `0x08252000`
+  using the same `WriteProgram` stub as the headset (`SP2Tools` `F336`),
+  and sector `0x08203000` (rows `0x32` and `0x35` set to off `01 00 00 00 00 00`)
+  written and verified byte-for-byte over RACE `0x0201` (`F337`). Confirmed
+  by eye: status ring stays dark both after reboot (`0x32`) and after
+  switching the headset on and back off (`0x35`), while connected and
+  battery-slot lights work normally.
 - 2026-11-13 — GitHub issue 13: Home said the spare battery was Charging
   with the dock's slot empty, after Neap restarted or the headset
   reconnected. Reproduced on the owner's headset: switched off, spare taken

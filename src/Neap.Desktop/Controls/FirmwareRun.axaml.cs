@@ -107,7 +107,7 @@ public partial class FirmwareRun : UserControl
             StepList.Children.Add(row);
         }
 
-        OutcomeText.Text = _outcome is { } outcome ? OutcomeWords(outcome.Result) : "";
+        OutcomeText.Text = _outcome is { } outcome ? OutcomeWords(outcome) : "";
         OutcomeText.IsVisible = OutcomeText.Text.Length > 0;
         StopButton.IsVisible = Running && at?.Step == EditStep.Plug;
         PaintWrite();
@@ -122,7 +122,9 @@ public partial class FirmwareRun : UserControl
         // The person's part, said only while it is theirs.
         Guide.Text = !Running || at is null ? "" : at.Step switch
         {
-            EditStep.Plug => Strings.Get(at.Again ? "Firmware_GuidePlugAgain" : "Firmware_GuidePlug"),
+            EditStep.Plug => Strings.Get(at.Target == EditTarget.Transmitter
+                ? "Firmware_GuidePlugTransmitter"
+                : at.Again ? "Firmware_GuidePlugAgain" : "Firmware_GuidePlug"),
             EditStep.Write => Strings.Get(writingFor >= FirmwareEdit.WriteLate ? "Firmware_GuideWriteLate" : "Firmware_GuideWrite"),
             _ => "",
         };
@@ -159,18 +161,27 @@ public partial class FirmwareRun : UserControl
         _ => Strings.Get("Firmware_StepWrite"),
     };
 
-    private static string OutcomeWords(ApplyResult result) => result switch
+    private static string OutcomeWords(ApplyOutcome outcome) => (outcome.Result, outcome.Target) switch
     {
-        ApplyResult.Done => Strings.Get("Firmware_OutcomeDone"),
-        ApplyResult.NotReadBack => Strings.Get("Firmware_OutcomeNotReadBack"),
-        ApplyResult.Cancelled => Strings.Get("Firmware_OutcomeCancelled"),
-        ApplyResult.StoppedPartWritten => Strings.Get("Firmware_OutcomeStoppedPartWritten"),
-        ApplyResult.StoppedBeforePutBack => Strings.Get("Firmware_OutcomeStoppedBeforePutBack"),
-        ApplyResult.Refused => Strings.Get("Firmware_OutcomeRefused"),
-        ApplyResult.Reverted => Strings.Get("Firmware_OutcomeReverted"),
-        ApplyResult.LeavesHalfOn => Strings.Get("Firmware_OutcomeLeavesHalfOn"),
-        ApplyResult.FailedBeforeWrite => Strings.Get("Firmware_OutcomeFailedBeforeWrite"),
-        ApplyResult.PutBackFailed => Strings.Get("Firmware_OutcomePutBackFailed"),
+        (ApplyResult.Done, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeDoneTransmitter"),
+        (ApplyResult.Done, _) => Strings.Get("Firmware_OutcomeDone"),
+        (ApplyResult.NotReadBack, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeNotReadBackTransmitter"),
+        (ApplyResult.NotReadBack, _) => Strings.Get("Firmware_OutcomeNotReadBack"),
+        (ApplyResult.Cancelled, _) => Strings.Get("Firmware_OutcomeCancelled"),
+        (ApplyResult.StoppedPartWritten, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeStoppedPartWrittenTransmitter"),
+        (ApplyResult.StoppedPartWritten, _) => Strings.Get("Firmware_OutcomeStoppedPartWritten"),
+        (ApplyResult.StoppedBeforePutBack, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeStoppedBeforePutBackTransmitter"),
+        (ApplyResult.StoppedBeforePutBack, _) => Strings.Get("Firmware_OutcomeStoppedBeforePutBack"),
+        (ApplyResult.Refused, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeRefusedTransmitter"),
+        (ApplyResult.Refused, _) => Strings.Get("Firmware_OutcomeRefused"),
+        (ApplyResult.Reverted, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeRevertedTransmitter"),
+        (ApplyResult.Reverted, _) => Strings.Get("Firmware_OutcomeReverted"),
+        (ApplyResult.LeavesHalfOn, _) => Strings.Get("Firmware_OutcomeLeavesHalfOn"),
+        (ApplyResult.FailedBeforeWrite, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeFailedBeforeWriteTransmitter"),
+        (ApplyResult.FailedBeforeWrite, _) => Strings.Get("Firmware_OutcomeFailedBeforeWrite"),
+        (ApplyResult.PutBackFailed, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomePutBackFailedTransmitter"),
+        (ApplyResult.PutBackFailed, _) => Strings.Get("Firmware_OutcomePutBackFailed"),
+        (_, EditTarget.Transmitter) => Strings.Get("Firmware_OutcomeFailedTransmitter"),
         _ => Strings.Get("Firmware_OutcomeFailed"),
     };
 }

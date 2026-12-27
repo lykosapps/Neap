@@ -47,14 +47,16 @@ public enum ApplyResult
 /// <param name="Session">Which session in download mode, from 1, or 0 before the first.</param>
 /// <param name="Sessions">How many sessions the plan needs.</param>
 /// <param name="Since">When the step started, for a step whose progress is told by time.</param>
-/// <param name="Again">Whether this plug-in comes after a write, so the cable is to be unplugged and plugged in again.</param>
-public sealed record ApplyProgress(EditStep Step, int Session, int Sessions, DateTime Since, bool Again = false);
+/// <param name="Again">Whether this plug-in comes after a write to the same device, so the cable is to be unplugged and plugged in again.</param>
+/// <param name="Target">Which device this step asks for: the headset or its transmitter.</param>
+public sealed record ApplyProgress(EditStep Step, int Session, int Sessions, DateTime Since, bool Again = false, EditTarget Target = EditTarget.Headset);
 
 /// <summary>How applying ended, and where.</summary>
 /// <param name="Result">How it ended.</param>
 /// <param name="Stopped">The step it stopped at, or null if every step finished.</param>
 /// <param name="Backups">The backups made on the way.</param>
-public sealed record ApplyOutcome(ApplyResult Result, EditStep? Stopped, IReadOnlyList<string> Backups);
+/// <param name="Target">Which device the outcome instructions refer to: headset when any headset edit ran, else transmitter.</param>
+public sealed record ApplyOutcome(ApplyResult Result, EditStep? Stopped, IReadOnlyList<string> Backups, EditTarget Target = EditTarget.Headset);
 
 /// <summary>
 /// Firmware edits on the connected headset: which fit it, which are on, and
@@ -120,7 +122,9 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         {
             var seen = Seen();
             bool fresh = seen.At is { } at && DateTime.UtcNow - at < BatteryFresh;
-            return new(Connected || (fresh && seen.Build is not null), seen.Build, fresh ? seen.Battery : null, SwarmRunning: false);
+            bool transmitter = headset.Status.Route is Route.ChargingDock or Route.UsbTransmitter
+                && headset.Status.Link is Link.Connected or Link.Quiet or Link.Silent;
+            return new(Connected || (fresh && seen.Build is not null), seen.Build, fresh ? seen.Battery : null, SwarmRunning: false, TransmitterConnected: transmitter);
         }
     }
 
@@ -197,7 +201,13 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         try
         {
             var read = await ReadEditedFlash();
-            if (read is not null || Connected) Flash = read;
+            if (Connected) Flash = read;
+            else if (read is not null)
+            {
+                var merged = Flash is null ? new Dictionary<int, byte[]>() : new Dictionary<int, byte[]>(Flash);
+                foreach (var (address, bytes) in read) merged[address] = bytes;
+                Flash = merged;
+            }
         }
         catch (Exception ex) when (ex is HeadsetUnavailableException or IOException or TimeoutException)
         {
@@ -214,38 +224,59 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
 
     private static readonly TimeSpan FlashWait = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>The bytes at every place the headset's edits change, or null when any could not be read.</summary>
+    /// <summary>The bytes at every place the headset's or transmitter's edits change, or null when none could be read.</summary>
     private async Task<IReadOnlyDictionary<int, byte[]>?> ReadEditedFlash()
     {
-        var changes = Edits.SelectMany(edit => edit.Changes).ToList();
-        if (headset.Status.Link != Link.Connected || changes.Count == 0)
+        var link = headset.Status.Link;
+        bool hasTransmitter = headset.Status.Route is Route.ChargingDock or Route.UsbTransmitter
+            && link is Link.Connected or Link.Quiet or Link.Silent;
+        var edits = Edits;
+        if (edits.Count == 0 || (link != Link.Connected && !hasTransmitter))
         {
-            AppLog.Write(changes.Count == 0
+            AppLog.Write(edits.Count == 0
                 ? "firmware edits: the flash is not read, as no edits are known for this headset yet"
-                : "firmware edits: the flash is not read while the headset is not connected");
+                : "firmware edits: the flash is not read while neither headset nor transmitter is connected");
             return null;
         }
         var read = await headset.Post(client =>
         {
             var bytes = new Dictionary<int, byte[]>();
-            foreach (var change in changes)
+            foreach (var edit in edits)
             {
-                if (client.ReadFlash(change.Address, change.Factory.Count, FlashWait) is not { } run) return null;
-                // A read can come back wrong, most often straight after the headset connects, and would show
-                // an edit that is intact as changed by something else. So a read that fits neither is asked again.
-                if (!change.Accounts(run))
+                if (edit.Target == EditTarget.Headset && link != Link.Connected) continue;
+                var editBytes = new Dictionary<int, byte[]>();
+                bool ok = true;
+                foreach (var change in edit.Changes)
                 {
-                    AppLog.Write(string.Create(CultureInfo.InvariantCulture,
-                        $"firmware edits: {change.Address:X8} read as neither the factory's bytes nor the edit's, so it is read again"));
-                    if (client.ReadFlash(change.Address, change.Factory.Count, FlashWait) is not { } again) return null;
-                    run = again;
+                    if (client.ReadFlash(change.Address, change.Factory.Count, FlashWait, edit.Target) is not { } run)
+                    {
+                        ok = false;
+                        break;
+                    }
+                    // A read can come back wrong, most often straight after the headset connects, and would show
+                    // an edit that is intact as changed by something else. So a read that fits neither is asked again.
+                    if (!change.Accounts(run))
+                    {
+                        AppLog.Write(string.Create(CultureInfo.InvariantCulture,
+                            $"firmware edits: {change.Address:X8} read as neither the factory's bytes nor the edit's, so it is read again"));
+                        if (client.ReadFlash(change.Address, change.Factory.Count, FlashWait, edit.Target) is not { } again)
+                        {
+                            ok = false;
+                            break;
+                        }
+                        run = again;
+                    }
+                    editBytes[change.Address] = run;
                 }
-                bytes[change.Address] = run;
+                if (ok)
+                    foreach (var (address, run) in editBytes) bytes[address] = run;
+                else
+                    AppLog.Write($"firmware edits: {edit.Id} could not be read");
             }
-            return bytes;
+            return bytes.Count == 0 ? null : bytes;
         });
         if (read is null) AppLog.Write("firmware edits: the flash could not be read");
-        else AppLog.Write($"firmware edits: read {string.Join(", ", Edits.Select(edit => $"{edit.Id} {edit.StatusIn(Build, read)}"))}");
+        else AppLog.Write($"firmware edits: read {string.Join(", ", edits.Select(edit => $"{edit.Id} {edit.StatusIn(Build, read)}"))}");
         return read;
     }
 
@@ -264,22 +295,26 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         AppLog.Write(string.Create(CultureInfo.InvariantCulture,
             $"firmware edits: applying [{string.Join(", ", wanted.Select(edit => edit.Id))}], {plan.Sectors.Count} sections in {sessions.Count} sessions: {string.Join(", ", plan.Sectors.Select(sector => sector.ToString("X8", CultureInfo.InvariantCulture)))}"));
 
-        return await Run(sessions.Count, report, cancel: cancel, steps: async say =>
+        var outcomeTarget = sessions.Any(session => session.Target == EditTarget.Headset) ? EditTarget.Headset : EditTarget.Transmitter;
+        return await Run(sessions.Count, outcomeTarget, report, cancel: cancel, steps: async say =>
         {
+            _target = outcomeTarget;
             say(EditStep.Check, 0);
             var blockers = FirmwareEdit.Blockers(plan.Changing, Readiness with { SwarmRunning = SwarmRunning() });
             if (blockers.Count > 0) return Stop(ApplyResult.FailedBeforeWrite, $"not ready: {string.Join(", ", blockers)}");
 
             int session = 0;
-            foreach (var sectors in sessions)
+            foreach (var group in sessions)
             {
                 session++;
+                if (writer.Held && _target != group.Target) writer.LetGo();
+                _target = group.Target;
                 // The chip stays held after a session that wrote nothing; after a write it has restarted.
-                if (!writer.Held) await PlugIn(say, session, cancel);
+                if (!writer.Held) await PlugIn(group.Target, say, session, cancel);
                 say(EditStep.Backup, session);
                 var before = new List<(int Sector, byte[] Bytes)>();
                 var after = new List<(int Sector, byte[] Bytes)>();
-                foreach (int sector in sectors)
+                foreach (int sector in group.Sectors)
                 {
                     byte[] held = await writer.Read(sector);
                     // Checked before it is saved: a refused section is not written, so needs no backup, and saved it
@@ -297,11 +332,11 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
                     continue;
                 }
 
-                if (await WriteAndCheck(after, say, session)) continue;
+                if (await WriteAndCheck(after, group.Target, say, session)) continue;
                 AppLog.Write($"firmware edits: session {session} did not read back as written; putting back what was there");
                 _puttingBack = true;
-                await PlugIn(say, session, cancel);
-                return await WriteAndCheck(before, say, session)
+                await PlugIn(group.Target, say, session, cancel);
+                return await WriteAndCheck(before, group.Target, say, session)
                     ? Stop(ApplyResult.Reverted, "a section did not read back as written; what was there before is back")
                     : Stop(ApplyResult.PutBackFailed, "a section did not read back as written, and putting back what was there did not read back either");
             }
@@ -309,20 +344,22 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         });
     }
 
-    /// <summary>Writes a section back as a backup holds it, for a headset an edit has left unwell.</summary>
+    /// <summary>Writes a section back as a backup holds it, for a headset or transmitter an edit has left unwell.</summary>
     public async Task<ApplyOutcome> Restore(FirmwareBackup backup, Action<ApplyProgress> report, CancellationToken cancel)
     {
         if (writer is null) throw new InvalidOperationException("this headset's firmware cannot be written by this build");
         AppLog.Write($"firmware edits: restoring {Path.GetFileName(backup.File)}");
+        var target = FirmwareEdit.TargetOf(backup.Sector);
 
-        return await Run(1, report, cancel: cancel, steps: async say =>
+        return await Run(1, target, report, cancel: cancel, steps: async say =>
         {
+            _target = target;
             byte[] saved = await File.ReadAllBytesAsync(backup.File, cancel);
             if (saved.Length != FirmwareEdit.SectorSize) return Stop(ApplyResult.Refused, $"{Path.GetFileName(backup.File)} is not a whole section");
             if (SwarmRunning()) return Stop(ApplyResult.FailedBeforeWrite, "not ready: SwarmRunning");
-            await PlugIn(say, 1, cancel);
+            await PlugIn(target, say, 1, cancel);
             say(EditStep.Backup, 1);
-            // The sections an edit shares with this one are read as the headset holds them now, to see what putting this one back leaves.
+            // The sections an edit shares with this one are read as the device holds them now, to see what putting this one back leaves.
             var after = new Dictionary<int, byte[]> { [backup.Sector] = saved };
             foreach (int other in FirmwareEdit.All.Where(edit => edit.Sectors.Contains(backup.Sector))
                 .SelectMany(edit => edit.Sectors).Where(sector => sector != backup.Sector).Distinct())
@@ -330,16 +367,17 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
             if (FirmwareEdit.LeftHalfOn(after) is { } split)
                 return Stop(ApplyResult.LeavesHalfOn, $"putting back {Path.GetFileName(backup.File)} alone would leave {split.Id} half on, so nothing is written");
             Backed(SaveBackup(backup.Sector, await writer.Read(backup.Sector), Build ?? "unknown"));
-            return await WriteAndCheck([(backup.Sector, saved)], say, 1)
+            return await WriteAndCheck([(backup.Sector, saved)], target, say, 1)
                 ? Stop(ApplyResult.Done, "restored and read back")
                 : Stop(ApplyResult.Failed, "the backup did not read back as written");
         });
     }
 
-    /// <summary>Asks for the headset in download mode: plugged in the first time, plugged in again after a write.</summary>
-    private async Task PlugIn(Action<EditStep, int> say, int session, CancellationToken cancel)
+    /// <summary>Asks for the device in download mode: plugged in the first time, plugged in again after a write to the same device.</summary>
+    private async Task PlugIn(EditTarget target, Action<EditStep, int> say, int session, CancellationToken cancel)
     {
-        _again = _written;
+        _target = target;
+        _again = _writtenTargets.Contains(target);
         say(EditStep.Plug, session);
         await writer!.WaitForDownloadMode(cancel);
         _again = false;
@@ -349,28 +387,29 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
     /// <summary>Writes sections and reads them back, and says whether every one reads back as written.</summary>
     /// <remarks>
     /// The write program restarts the chip into the firmware with the cable still in. Each section is read back
-    /// whole over the cable, which answers flash reads even while the switched-off headset shows as not connected
-    /// (SP2Tools F318, F319). What is read becomes the page's edit states.
+    /// whole over USB once the firmware is up (cable for the headset, RACE 0x0201 for the transmitter; SP2Tools
+    /// F318, F319, F336). What is read becomes the page's edit states.
     /// </remarks>
     /// <exception cref="NotReadBackException">The sections were written but could not be read back.</exception>
-    private async Task<bool> WriteAndCheck(IReadOnlyList<(int Sector, byte[] Bytes)> sections, Action<EditStep, int> say, int session)
+    private async Task<bool> WriteAndCheck(IReadOnlyList<(int Sector, byte[] Bytes)> sections, EditTarget target, Action<EditStep, int> say, int session)
     {
         // What the page showed of these sections is no longer known until they are read back.
         Flash = null;
         Changed?.Invoke();
         say(EditStep.Write, session);
         _written = true;
+        _writtenTargets.Add(target);
         await writer!.Write(sections);
         var read = new List<(int Sector, byte[] Bytes)>();
         foreach (var (sector, bytes) in sections)
-            read.Add((sector, await ReadBack(sector, bytes.Length) ?? throw new NotReadBackException(Hex($"written, but section {sector:X8} could not be read back"))));
+            read.Add((sector, await ReadBack(sector, bytes.Length, target) ?? throw new NotReadBackException(Hex($"written, but section {sector:X8} could not be read back"))));
         bool all = true;
         var known = new List<(int Sector, byte[] Bytes)>();
         foreach (var ((sector, wantedBytes), (_, got)) in sections.Zip(read))
         {
             // A word that read differently is read again before it is believed (SP2Tools F320).
             int? differs = await headset.Post(client =>
-                FlashRead.FirstDifference(sector, wantedBytes, got, at => client.ReadFlash(at, FlashRead.WordSize, FlashWait)));
+                FlashRead.FirstDifference(sector, wantedBytes, got, at => client.ReadFlash(at, FlashRead.WordSize, FlashWait, target)));
             if (differs is null)
             {
                 AppLog.Write(Hex($"firmware edits: section {sector:X8} reads back as written"));
@@ -385,7 +424,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         return all;
     }
 
-    /// <summary>Takes whole sections as read as what the headset now holds, for the page's edit states.</summary>
+    /// <summary>Takes whole sections as read as what the device now holds, for the page's edit states.</summary>
     private void Known(IEnumerable<(int Sector, byte[] Bytes)> sections)
     {
         foreach (var (sector, bytes) in sections) _sections[sector] = bytes;
@@ -395,20 +434,20 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
 
     private static readonly TimeSpan ReadBackWait = TimeSpan.FromMinutes(2);
 
-    /// <summary>Reads a section over the cable once the firmware is up, or null if it cannot within two minutes.</summary>
+    /// <summary>Reads a section once the firmware is up, or null if it cannot within two minutes.</summary>
     /// <remarks>
-    /// After the write program restarts it, the switched-off headset comes up on the cable and then shows as not
-    /// connected, as it is off, yet it still answers flash reads there (3 November 2026), and the connection stays
-    /// open while it shows as not connected. So the read is tried whatever the connection says, until it answers.
+    /// After the write program restarts it, a switched-off headset answers flash reads on its cable while showing as
+    /// not connected, and a transmitter answers RACE 0x0201 reads on its USB cable even while the headset is off
+    /// (SP2Tools F336). So the read is tried whatever the connection says, until it answers.
     /// </remarks>
-    private async Task<byte[]?> ReadBack(int sector, int length)
+    private async Task<byte[]?> ReadBack(int sector, int length, EditTarget target)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while (clock.Elapsed < ReadBackWait)
         {
             try
             {
-                if (await headset.Post(client => client.ReadFlash(sector, length, FlashWait)) is { } read) return read;
+                if (await headset.Post(client => client.ReadFlash(sector, length, FlashWait, target)) is { } read) return read;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -445,7 +484,10 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
 
     private List<string> _backups = [];
     private EditStep? _at;
+    private EditTarget _target;
+    private EditTarget _outcomeTarget;
     private bool _written;
+    private readonly HashSet<EditTarget> _writtenTargets = [];
     private bool _again;
     private bool _puttingBack;
     private readonly Dictionary<int, byte[]> _sections = [];
@@ -460,17 +502,21 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
     private ApplyOutcome Stop(ApplyResult result, string why)
     {
         AppLog.Write($"firmware edits: {result} at {_at}: {why}");
-        return new ApplyOutcome(result, result is ApplyResult.Done ? null : _at, _backups);
+        var target = result is ApplyResult.Done ? _outcomeTarget : _target;
+        return new ApplyOutcome(result, result is ApplyResult.Done ? null : _at, _backups, target);
     }
 
     /// <summary>Runs the steps with the page told of each, and ends a cancel or a fault as an outcome rather than a throw.</summary>
-    private async Task<ApplyOutcome> Run(int sessions, Action<ApplyProgress> report,
+    private async Task<ApplyOutcome> Run(int sessions, EditTarget outcomeTarget, Action<ApplyProgress> report,
         Func<Action<EditStep, int>, Task<ApplyOutcome>> steps, CancellationToken cancel)
     {
         Busy = true;
         _backups = [];
         _at = null;
+        _target = outcomeTarget;
+        _outcomeTarget = outcomeTarget;
         _written = false;
+        _writtenTargets.Clear();
         _again = false;
         _puttingBack = false;
         _sections.Clear();
@@ -480,9 +526,9 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         {
             return await steps((step, session) =>
             {
-                AppLog.Write(string.Create(CultureInfo.InvariantCulture, $"firmware edits: {step}, session {session} of {sessions}"));
+                AppLog.Write(string.Create(CultureInfo.InvariantCulture, $"firmware edits: {step}, session {session} of {sessions} ({_target})"));
                 _at = step;
-                report(new ApplyProgress(step, session, sessions, DateTime.UtcNow, _again));
+                report(new ApplyProgress(step, session, sessions, DateTime.UtcNow, _again, _target));
             });
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested && _at == EditStep.Plug)

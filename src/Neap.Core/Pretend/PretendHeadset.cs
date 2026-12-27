@@ -399,6 +399,8 @@ public sealed class PretendHeadset : IDeviceSource
                 Loudness(frame);
             else if (IsFlashRead(frame))
                 ReplyFlash(frame);
+            else if (IsTransmitterFlashRead(frame))
+                ReplyTransmitterFlash(frame);
             else if (_atlas && IsLightRead(frame))
                 ReplyLight();
             else if (_atlas && IsInputsRead(frame))
@@ -609,6 +611,22 @@ public sealed class PretendHeadset : IDeviceSource
         if (_atlas || !_on) return;
         int address = BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(11, 4));
         Fragment(FlashRead.Reply(address, Flash.Word(address)));
+    }
+
+    // -- transmitter flash reads (RACE command 0x0201) -----------------------
+
+    private static bool IsTransmitterFlashRead(byte[] frame) =>
+        frame.Length >= 15 && frame[0] == Frames.OutReportId
+        && frame[3] == Frames.RaceStart && frame[4] == Frames.RaceCommand
+        && (frame[7] | (frame[8] << 8)) == FlashRead.TransmitterCommandId;
+
+    /// <summary>Queues the transmitter's answer to a flash read, from <see cref="Flash"/>.</summary>
+    /// <remarks>The transmitter answers itself even while the headset is off.</remarks>
+    private void ReplyTransmitterFlash(byte[] frame)
+    {
+        if (_atlas || _product != DockProduct) return;
+        int address = BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(10, 4));
+        Fragment(FlashRead.TransmitterReply(address, Flash.Word(address)));
     }
 
     // -- the transmitter's light (a RACE command the transmitter answers) -----
