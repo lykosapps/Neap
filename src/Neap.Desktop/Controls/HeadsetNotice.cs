@@ -25,8 +25,13 @@ public sealed class HeadsetNotice : Notice
 {
     protected override Type StyleKeyOverride => typeof(Notice);
 
+    private const string ReleasesPage = "https://github.com/lykosapps/Neap/releases";
+
     /// <summary>What the last try at allowing access said when it did not work, until the notice is next painted fresh.</summary>
     private string? _failed;
+
+    /// <summary>The notice kind currently shown, so its button runs the right action.</summary>
+    private HeadsetNoticeKind _kind;
 
     public HeadsetNotice() => ActionInvoked += async (_, _) => await OnAction();
 
@@ -50,76 +55,114 @@ public sealed class HeadsetNotice : Notice
 
     private void OnStatus(HeadsetStatus status) => Paint();
 
-    /// <summary>Asks the system to allow access, copies the manual command, or closes Swarm II.</summary>
+    /// <summary>Runs the action offered by the notice currently shown.</summary>
     private async Task OnAction()
     {
-        if (AppServices.Headset.AccessDenied)
+        switch (_kind)
         {
-            if (_failed is null && HeadsetAccess.CanAsk)
-            {
-                var (result, why) = await HeadsetAccess.Grant();
-                if (result == AccessResult.Failed)
+            case HeadsetNoticeKind.AccessDenied:
+                if (_failed is null && HeadsetAccess.CanAsk)
                 {
-                    _failed = why ?? "";
-                    Paint();
+                    var (result, why) = await HeadsetAccess.Grant();
+                    if (result == AccessResult.Failed)
+                    {
+                        _failed = why ?? "";
+                        Paint();
+                    }
+                    return;
                 }
+                if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+                    await clipboard.SetTextAsync(UdevRule.ManualCommand);
                 return;
-            }
 
-            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-                await clipboard.SetTextAsync(UdevRule.ManualCommand);
-            return;
+            case HeadsetNoticeKind.SwarmRunning:
+                if (!AppServices.Swarm.Closing) await AppServices.Swarm.Close();
+                return;
+
+            case HeadsetNoticeKind.TestBuildOnly:
+                await SessionRecorder.OpenLink(new Uri(ReleasesPage));
+                return;
+
+            case HeadsetNoticeKind.ReadOnly:
+            case HeadsetNoticeKind.UnsupportedUsb:
+                await RecordingDialogs.RunGuided(this);
+                return;
         }
-
-        if (AppServices.Swarm.Running && !AppServices.Swarm.Closing)
-            await AppServices.Swarm.Close();
     }
 
     private void Paint()
     {
-        // The system will not let this user use the headset: said before
-        // anything else, since nothing about the headset itself can help.
-        if (AppServices.Headset.AccessDenied)
+        var headset = AppServices.Headset;
+        _kind = HeadsetNoticeLook.Of(
+            headset.AccessDenied,
+            AppServices.Swarm.Running,
+            headset.Status.Link,
+            headset.ReadOnly,
+            headset.TestBuildModel,
+            headset.HasUnsupportedUsb);
+
+        if (_kind != HeadsetNoticeKind.AccessDenied) _failed = null;
+
+        switch (_kind)
         {
-            bool asks = _failed is null && HeadsetAccess.CanAsk;
-            bool update = AppServices.Headset.AccessOutOfDate;
-            Severity = Severity.Warning;
-            Title = Strings.Get(update ? "Access_UpdateTitle" : "Access_Title");
-            Message = _failed is not null ? Strings.Format("Access_Failed", _failed)
-                : asks ? Strings.Get(update ? "Access_UpdateMessage" : "Access_Message")
-                : Strings.Get(update ? "Access_UpdateManual" : "Access_Manual");
-            ActionText = Strings.Get(asks ? (update ? "Access_Update" : "Access_Allow") : "Access_Copy");
-            IsOpen = true;
-            return;
+            case HeadsetNoticeKind.AccessDenied:
+                bool asks = _failed is null && HeadsetAccess.CanAsk;
+                bool update = headset.AccessOutOfDate;
+                Severity = Severity.Warning;
+                Title = Strings.Get(update ? "Access_UpdateTitle" : "Access_Title");
+                Message = _failed is not null ? Strings.Format("Access_Failed", _failed)
+                    : asks ? Strings.Get(update ? "Access_UpdateMessage" : "Access_Message")
+                    : Strings.Get(update ? "Access_UpdateManual" : "Access_Manual");
+                ActionText = Strings.Get(asks ? (update ? "Access_Update" : "Access_Allow") : "Access_Copy");
+                IsOpen = true;
+                return;
+
+            case HeadsetNoticeKind.SwarmRunning:
+                Severity = Severity.Warning;
+                Title = Strings.Get("Swarm_Title");
+                Message = Strings.Get(AppServices.Swarm.CloseFailed ? "Swarm_CloseFailed" : "Swarm_Message");
+                ActionText = Strings.Get(AppServices.Swarm.Closing ? "Swarm_Closing" : "Swarm_Close");
+                IsOpen = true;
+                return;
+
+            case HeadsetNoticeKind.TestBuildOnly:
+                Severity = Severity.Informational;
+                Title = Strings.Format("Notice_TestBuildTitle", headset.TestBuildModel!.Name);
+                Message = Strings.Get("Notice_TestBuildMessage");
+                ActionText = Strings.Get("Notice_TestBuildAction");
+                IsOpen = true;
+                return;
+
+            case HeadsetNoticeKind.ReadOnly:
+                Severity = Severity.Informational;
+                Title = Strings.Get("Notice_ReadOnlyTitle");
+                Message = Strings.Get("Notice_ReadOnlyMessage");
+                ActionText = Strings.Get("Notice_HelpSupport");
+                IsOpen = true;
+                return;
+
+            case HeadsetNoticeKind.UnsupportedUsb:
+                Severity = Severity.Informational;
+                Title = Strings.Get("Notice_UnsupportedUsbTitle");
+                Message = headset.UnsupportedUsbName is { Length: > 0 } name
+                    ? Strings.Format("Notice_UnsupportedUsbMessage", name)
+                    : Strings.Get("Notice_UnsupportedUsbUnnamed");
+                ActionText = Strings.Get("Notice_HelpSupport");
+                IsOpen = true;
+                return;
+
+            case HeadsetNoticeKind.NoHeadset:
+                Severity = Severity.Informational;
+                Title = Strings.Get("Notice_NoHeadsetTitle");
+                Message = Strings.Get("Notice_NoHeadset");
+                ActionText = null;
+                IsOpen = true;
+                return;
+
+            default:
+                ActionText = null;
+                IsOpen = false;
+                return;
         }
-        _failed = null;
-
-        if (AppServices.Swarm.Running)
-        {
-            Severity = Severity.Warning;
-            Title = Strings.Get("Swarm_Title");
-            Message = Strings.Get(AppServices.Swarm.CloseFailed ? "Swarm_CloseFailed" : "Swarm_Message");
-            ActionText = Strings.Get(AppServices.Swarm.Closing ? "Swarm_Closing" : "Swarm_Close");
-            IsOpen = true;
-            return;
-        }
-
-        ActionText = null;
-        Severity = Severity.Informational;
-
-        // Only for nothing plugged in. Every other state is explained where it
-        // matters: on Home, in the mix, and in the card each section folds
-        // into. A banner on every page for those reads as doubt about a
-        // headset somebody is listening to, and one flashing up while
-        // connecting is worse than a second of quiet.
-        if (AppServices.Headset.Status.Link != Link.Absent)
-        {
-            IsOpen = false;
-            return;
-        }
-
-        Title = Strings.Get("Notice_NoHeadsetTitle");
-        Message = Strings.Get("Notice_NoHeadset");
-        IsOpen = true;
     }
 }

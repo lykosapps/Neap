@@ -32,8 +32,8 @@
                     What the other controls do. They cannot be changed, so they are
                     said rather than offered, in one panel for reference.
                 -->
-                <TextBlock loc:Uid.Value="Controls_FixedHeading" Classes="sectionheader" />
-                <Border Classes="card">
+                <TextBlock x:Name="FixedHeading" loc:Uid.Value="Controls_FixedHeading" Classes="sectionheader" />
+                <Border x:Name="FixedCard" Classes="card">
                     <Grid
                         x:Name="FixedGrid"
                         ColumnDefinitions="Auto,*"

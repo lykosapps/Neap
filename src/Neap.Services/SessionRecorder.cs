@@ -10,6 +10,9 @@ using Neap.Core.Updates;
 
 namespace Neap.Services;
 
+/// <summary>What happened when Neap tried to open GitHub and reveal a saved recording.</summary>
+public readonly record struct ReportOutcome(bool BrowserOpened, bool FolderRevealed, string? BrowserError);
+
 /// <summary>
 /// Records what the headset and Windows do while a person makes a problem
 /// happen, and saves it as a text file for them to send with a bug report.
@@ -51,6 +54,33 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
 
     /// <summary>Whether a recording is being stopped and written out.</summary>
     public bool Saving { get; private set; }
+
+    /// <summary>Completes once the initial snapshot of the active recording has finished.</summary>
+    public Task Ready => _began ?? Task.CompletedTask;
+
+    /// <summary>Marks a previously skipped guided step as no longer skipped.</summary>
+    public void UnskipStep(string name) => _recording?.UnskipStep(name);
+
+    /// <summary>Stops and throws away the recording under way without saving a file.</summary>
+    public void Discard()
+    {
+        if (_recording is null || Saving) return;
+        headset.Heard -= Hear;
+        headset.Wrote -= NoteWrite;
+        _stopping?.Cancel();
+        _stopping?.Dispose();
+        _stopping = null;
+        _recording = null;
+        _began = null;
+        _sampler = null;
+        Since = null;
+        Saved = null;
+        Trouble = null;
+        Issue = null;
+        Findings = null;
+        AppLog.Write("recording: discarded");
+        Changed?.Invoke();
+    }
 
     /// <summary>Where the last recording was saved, or null when none has been since the app started.</summary>
     public string? Saved { get; private set; }
@@ -289,12 +319,47 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
     /// Explorer opens second so it lands in front of the browser, with the
     /// file ready to drag into the form.
     /// </remarks>
-    public async Task Report()
+    public async Task<ReportOutcome> Report()
     {
-        if (Saved is not { } saved || Issue is not { } issue) return;
-        try { await Platform.Current.Open(issue); }
-        catch (Exception ex) { AppLog.Write($"recording: could not open the report form: {ex.Message}"); }
-        try { Platform.Current.Reveal(saved); }
-        catch (Exception ex) { AppLog.Write($"recording: could not show {Path.GetFileName(saved)}: {ex.Message}"); }
+        if (Saved is not { } saved || Issue is not { } issue)
+            return new ReportOutcome(false, false, "No recording is ready to send.");
+        bool opened = false;
+        string? error = null;
+        try
+        {
+            await Platform.Current.Open(issue);
+            opened = true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            AppLog.Write($"recording: could not open the report form: {ex.Message}");
+        }
+        bool revealed = false;
+        try
+        {
+            Platform.Current.Reveal(saved);
+            revealed = true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"recording: could not show {Path.GetFileName(saved)}: {ex.Message}");
+        }
+        return new ReportOutcome(opened, revealed, error);
+    }
+
+    /// <summary>Opens a link in the default browser, returning any error message instead of throwing.</summary>
+    public static async Task<(bool Opened, string? Error)> OpenLink(Uri link)
+    {
+        try
+        {
+            await Platform.Current.Open(link);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"link: could not open {link.Host}: {ex.Message}");
+            return (false, ex.Message);
+        }
     }
 }

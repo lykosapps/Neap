@@ -173,8 +173,28 @@ public sealed class HeadsetService : IDisposable
     /// </summary>
     public bool TransmitterStopped { get; private set; }
 
-    /// <summary><see cref="AccessDenied"/>, <see cref="AccessOutOfDate"/> or <see cref="TransmitterStopped"/> changed. Raised on the UI thread.</summary>
+    /// <summary><see cref="AccessDenied"/>, <see cref="AccessOutOfDate"/>, <see cref="TransmitterStopped"/> or unsupported USB detection changed. Raised on the UI thread.</summary>
     public event Action? AccessChanged;
+
+    /// <summary>Whether any Turtle Beach USB device is plugged in with no Swarm II control channel.</summary>
+    public bool HasUnsupportedUsb { get; private set; }
+
+    /// <summary>The USB product name of an unsupported Turtle Beach device, when reported.</summary>
+    public string? UnsupportedUsbName { get; private set; }
+
+    private void SetUnsupportedUsb(bool present, string? name)
+    {
+        string? trimmed = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        if (HasUnsupportedUsb == present && UnsupportedUsbName == trimmed) return;
+        HasUnsupportedUsb = present;
+        UnsupportedUsbName = trimmed;
+        AppLog.Write(!present
+            ? "headset: no unsupported Turtle Beach USB device detected"
+            : trimmed is not null
+                ? $"headset: found Turtle Beach USB device \"{trimmed}\" with no Swarm II control channel"
+                : "headset: found an unsupported Turtle Beach USB device with no Swarm II control channel");
+        _ui.Post(() => AccessChanged?.Invoke());
+    }
 
     private void SetAccessDenied(bool denied, bool outOfDate = false)
     {
@@ -257,6 +277,9 @@ public sealed class HeadsetService : IDisposable
 
     /// <summary>The headset connected, or last connected, or null for one Neap does not know.</summary>
     public HeadsetModel? Model { get; private set; }
+
+    /// <summary>The test-build-only model matching the connected headset when test builds are off, or null.</summary>
+    public HeadsetModel? TestBuildModel { get; private set; }
 
     /// <summary>The name the firmware of the device connected, or last connected, gives itself, or empty when it gives none.</summary>
     public string DeviceName { get; private set; } = "";
@@ -1078,6 +1101,7 @@ public sealed class HeadsetService : IDisposable
     {
         _link.Forget();
         _lightingSlot = null;
+        TestBuildModel = null;
         _batteryTrend.Reset();
         FileLoudness(null);
         if (_values.IsEmpty && _owned.IsEmpty) return;
@@ -1140,12 +1164,14 @@ public sealed class HeadsetService : IDisposable
         {
             _toldQuiet.Clear();
             _channelStopped = false;
+            SetUnsupportedUsb(false, null);
             client.Wrote += attempt => Wrote?.Invoke(attempt);
             client.Undecoded += fragment =>
             {
                 if (_toldUndecoded.Add(fragment)) AppLog.Write($"headset: a reply did not parse: {fragment}");
             };
             Model = HeadsetModels.Of(client.ProductId);
+            TestBuildModel = Model is null ? HeadsetModels.TestBuildMatch(client.ProductId) : null;
             if (client.Name != DeviceName)
                 AppLog.Write(client.Name.Length > 0
                     ? $"headset: its firmware calls it {client.Name}"
@@ -1154,7 +1180,25 @@ public sealed class HeadsetService : IDisposable
             _readOnly = !client.AllowWrites;
             _refused.Clear();
             if (_readOnly)
-                AppLog.Write($"headset: {Model?.Name ?? "one Neap doesn't know"}, whose settings Neap only reads for now");
+                AppLog.Write($"headset: {Model?.Name ?? TestBuildModel?.Name ?? "one Neap doesn't know"}, whose settings Neap only reads for now");
+        }
+        else if (present == 0 && !Pretend.Active)
+        {
+            try
+            {
+                var all = SystemDevices.List(usagePage: null);
+                var named = all.Select(d => d.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+                SetUnsupportedUsb(all.Count > 0, named);
+            }
+            catch (Exception ex)
+            {
+                NoteFault("checking unsupported USB devices", ex);
+                SetUnsupportedUsb(false, null);
+            }
+        }
+        else
+        {
+            SetUnsupportedUsb(false, null);
         }
 
         // Said only when nothing could be opened: one transmitter that will

@@ -558,9 +558,6 @@
   <data name="State_NothingPluggedIn" xml:space="preserve">
     <value>Nothing plugged in</value>
   </data>
-  <data name="State_WhatReadOnly" xml:space="preserve">
-    <value>Neap can only read this headset's settings.</value>
-  </data>
   <data name="State_NoAccess" xml:space="preserve">
     <value>No access</value>
   </data>
@@ -909,6 +906,9 @@
   <data name="Profile_Reading" xml:space="preserve">
     <value>Reading the headset's settings…</value>
   </data>
+  <data name="Profile_ReadOnly" xml:space="preserve">
+    <value>Neap only reads this headset's settings, so profiles can't be saved or switched yet.</value>
+  </data>
   <data name="Profile_Working" xml:space="preserve">
     <value>Working</value>
   </data>
@@ -1061,7 +1061,36 @@
     <value>Nothing plugged in</value>
   </data>
   <data name="Notice_NoHeadset" xml:space="preserve">
-    <value>Plug in the Charging Dock, USB Transmitter or cable.</value>
+    <value>Plug in your headset's transmitter, dock or cable.</value>
+  </data>
+  <data name="Notice_TestBuildTitle" xml:space="preserve">
+    <value>{0} support is in testing</value>
+    <comment>{0} is the headset model name.</comment>
+  </data>
+  <data name="Notice_TestBuildMessage" xml:space="preserve">
+    <value>Neap can only read this headset's settings in this release. Try a test build to help confirm it.</value>
+  </data>
+  <data name="Notice_TestBuildAction" xml:space="preserve">
+    <value>Open test builds</value>
+  </data>
+  <data name="Notice_ReadOnlyTitle" xml:space="preserve">
+    <value>Neap only reads this headset's settings</value>
+  </data>
+  <data name="Notice_ReadOnlyMessage" xml:space="preserve">
+    <value>Game and chat mix still works. Send a quick recording to help Neap support this headset.</value>
+  </data>
+  <data name="Notice_UnsupportedUsbTitle" xml:space="preserve">
+    <value>Headset not supported yet</value>
+  </data>
+  <data name="Notice_UnsupportedUsbMessage" xml:space="preserve">
+    <value>Neap found {0}, but can't talk to it yet. Neap only supports headsets that work with Swarm II.</value>
+    <comment>{0} is the USB product name reported by the device.</comment>
+  </data>
+  <data name="Notice_UnsupportedUsbUnnamed" xml:space="preserve">
+    <value>Neap found a Turtle Beach device, but can't talk to it yet. Neap only supports headsets that work with Swarm II.</value>
+  </data>
+  <data name="Notice_HelpSupport" xml:space="preserve">
+    <value>Help support this headset</value>
   </data>
   <data name="Access_Title" xml:space="preserve">
     <value>Neap isn't allowed to use the headset</value>
@@ -1411,10 +1440,10 @@
     <value>Update from Settings.</value>
   </data>
   <data name="Settings_DiagnosticsHeading.Text" xml:space="preserve">
-    <value>Problems and other headsets</value>
+    <value>Problems, feedback and other headsets</value>
   </data>
   <data name="Settings_Record.Header" xml:space="preserve">
-    <value>Record headset activity</value>
+    <value>Record a problem</value>
   </data>
   <data name="Settings_RecordStart" xml:space="preserve">
     <value>Start</value>
@@ -1430,7 +1459,7 @@
     <comment>{0} is the time recorded so far, in minutes and seconds, such as 2:05.</comment>
   </data>
   <data name="Settings_RecordSaving" xml:space="preserve">
-    <value>Saving</value>
+    <value>Saving…</value>
   </data>
   <data name="Settings_RecordSaved" xml:space="preserve">
     <value>Saved as {0}</value>
@@ -1441,10 +1470,28 @@
     <comment>{0} is the system's reason, such as a full disk.</comment>
   </data>
   <data name="Settings_MapHeadset.Description" xml:space="preserve">
-    <value>For Turtle Beach headsets that work with Swarm II. Neap has only been tested with the Stealth Pro II.</value>
+    <value>For Turtle Beach headsets that work with Swarm II. Tested with the Stealth Pro II and Atlas Air.</value>
   </data>
   <data name="Settings_MapHeadset.Header" xml:space="preserve">
     <value>Help support another headset</value>
+  </data>
+  <data name="Settings_MapGuide.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Read the guide</value>
+  </data>
+  <data name="Settings_MapGuide.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Read the guide</value>
+  </data>
+  <data name="Settings_MapStart.Content" xml:space="preserve">
+    <value>Start guided capture</value>
+  </data>
+  <data name="Settings_Feedback.Header" xml:space="preserve">
+    <value>Send feedback</value>
+  </data>
+  <data name="Settings_Feedback.Description" xml:space="preserve">
+    <value>Report a problem or suggest a feature on GitHub.</value>
+  </data>
+  <data name="Settings_FeedbackAction.Content" xml:space="preserve">
+    <value>Send feedback</value>
   </data>
   <data name="Settings_RecordHelp.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>How to record</value>
@@ -1464,29 +1511,8 @@
   <data name="Record_HeadsetHeading" xml:space="preserve">
     <value>To help support another headset</value>
   </data>
-  <data name="Record_HeadsetStart" xml:space="preserve">
-    <value>Close Swarm II, then choose Start. Do each of these in turn, counting slowly to five after each one. Skip anything your headset doesn't have.</value>
-  </data>
-  <data name="Record_StepVolume" xml:space="preserve">
-    <value>Turn the volume down a few steps, then back up.</value>
-  </data>
-  <data name="Record_StepBalance" xml:space="preserve">
-    <value>Turn the game and chat balance dial one way, then back.</value>
-  </data>
-  <data name="Record_StepMute" xml:space="preserve">
-    <value>Mute the microphone, then unmute it.</value>
-  </data>
-  <data name="Record_StepMode" xml:space="preserve">
-    <value>Press the noise-cancelling or mode button until it's back where it started.</value>
-  </data>
-  <data name="Record_StepButton" xml:space="preserve">
-    <value>Press any other button once, then again. Don't hold it down.</value>
-  </data>
-  <data name="Record_StepPower" xml:space="preserve">
-    <value>Switch the headset off, wait ten seconds, then switch it back on.</value>
-  </data>
-  <data name="Record_HeadsetEnd" xml:space="preserve">
-    <value>Then choose Stop and save, and Report on GitHub.</value>
+  <data name="Record_HeadsetSteps" xml:space="preserve">
+    <value>Choose Start guided capture under Help support another headset. Neap walks through each control and can compare Swarm II settings on Windows.</value>
   </data>
   <data name="Record_Private" xml:space="preserve">
     <value>Recording only listens. It doesn't change anything on your headset, and the file leaves out its serial number and anything else that identifies you.</value>
@@ -2652,14 +2678,32 @@
     <value>{0} · {1} ({2})</value>
     <comment>{0} is the profile's assigned apps, {1} is its keyboard shortcut and {2} is why the system refused it.</comment>
   </data>
-  <data name="Settings_RecordGuided.Content" xml:space="preserve">
-    <value>Guided</value>
-  </data>
-  <data name="Settings_RecordGuided.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Guided headset capture</value>
-  </data>
   <data name="Guided_Title" xml:space="preserve">
     <value>Guided headset capture</value>
+  </data>
+  <data name="Guided_Preparing" xml:space="preserve">
+    <value>Preparing the headset…</value>
+  </data>
+  <data name="Guided_PreflightAccess" xml:space="preserve">
+    <value>Allow Neap to access the headset before stepping through its controls, or capture the hardware details anyway.</value>
+  </data>
+  <data name="Guided_PreflightSwarm" xml:space="preserve">
+    <value>Close Swarm II before starting so it doesn't block readings from the headset.</value>
+  </data>
+  <data name="Guided_PreflightNoConnection" xml:space="preserve">
+    <value>The headset isn't answering yet. You can wait for it to connect or capture your hardware details anyway.</value>
+  </data>
+  <data name="Guided_PreflightStart" xml:space="preserve">
+    <value>Start capture</value>
+  </data>
+  <data name="Guided_PreflightAnyway" xml:space="preserve">
+    <value>Capture details anyway</value>
+  </data>
+  <data name="Guided_PreflightCheckAgain" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="Guided_Back" xml:space="preserve">
+    <value>Back</value>
   </data>
   <data name="Guided_StepOf" xml:space="preserve">
     <value>Step {0} of {1}</value>
@@ -2682,6 +2726,14 @@
   </data>
   <data name="Guided_HeardMany" xml:space="preserve">
     <value>Heard {0} reports.</value>
+  </data>
+  <data name="Guided_HeardOneNamed" xml:space="preserve">
+    <value>Heard 1 report ({0}).</value>
+    <comment>{0} is the setting name that moved.</comment>
+  </data>
+  <data name="Guided_HeardManyNamed" xml:space="preserve">
+    <value>Heard {0} reports ({1}).</value>
+    <comment>{0} is the report count and {1} is the latest setting name that moved.</comment>
   </data>
   <data name="Guided_VolumeTitle" xml:space="preserve">
     <value>Volume wheel</value>
@@ -2713,6 +2765,12 @@
   <data name="Guided_OtherButtonsBody" xml:space="preserve">
     <value>Press any remaining headset buttons, such as Bluetooth, QuickSwitch or Superhuman Hearing.</value>
   </data>
+  <data name="Guided_PowerTitle" xml:space="preserve">
+    <value>Power cycle</value>
+  </data>
+  <data name="Guided_PowerBody" xml:space="preserve">
+    <value>Switch the headset off, wait ten seconds, then switch it back on.</value>
+  </data>
   <data name="Guided_SwarmTitle" xml:space="preserve">
     <value>Compare a Swarm II setting</value>
   </data>
@@ -2721,6 +2779,27 @@
   </data>
   <data name="Guided_SwarmPause" xml:space="preserve">
     <value>Pause Neap for Swarm II</value>
+  </data>
+  <data name="Guided_SwarmAnother" xml:space="preserve">
+    <value>Compare another setting</value>
+  </data>
+  <data name="Guided_SwarmPauseAgain" xml:space="preserve">
+    <value>Pause Neap again</value>
+  </data>
+  <data name="Guided_SwarmNoValues" xml:space="preserve">
+    <value>Neap couldn't read the headset before pausing. Wait until it answers, then try again.</value>
+  </data>
+  <data name="Guided_SwarmCompared" xml:space="preserve">
+    <value>Compared so far: {0}</value>
+    <comment>{0} is a comma-separated list of Swarm II comparisons recorded.</comment>
+  </data>
+  <data name="Guided_SwarmSummaryOne" xml:space="preserve">
+    <value>{0} (1 change)</value>
+    <comment>{0} is the setting label entered for a Swarm II comparison.</comment>
+  </data>
+  <data name="Guided_SwarmSummaryMany" xml:space="preserve">
+    <value>{0} ({1} changes)</value>
+    <comment>{0} is the setting label and {1} is the number of values that changed.</comment>
   </data>
   <data name="Guided_SwarmPaused" xml:space="preserve">
     <value>Neap paused the headset connection. Open Swarm II, change one setting, quit Swarm II, then choose Read changes.</value>
@@ -2748,6 +2827,58 @@
   </data>
   <data name="Guided_SwarmNoConnection" xml:space="preserve">
     <value>Neap couldn't reconnect to the headset yet. Wait a moment, then choose Read changes again.</value>
+  </data>
+  <data name="Guided_DiscardTitle" xml:space="preserve">
+    <value>Discard this recording?</value>
+  </data>
+  <data name="Guided_DiscardMessage" xml:space="preserve">
+    <value>Closing now throws away this capture, including your Swarm II comparisons.</value>
+  </data>
+  <data name="Guided_DiscardConfirm" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Guided_DiscardKeep" xml:space="preserve">
+    <value>Keep going</value>
+  </data>
+  <data name="Report_Title" xml:space="preserve">
+    <value>Send your recording</value>
+  </data>
+  <data name="Report_DragCue" xml:space="preserve">
+    <value>Drag {0} into the Recording box on GitHub.</value>
+    <comment>{0} is the saved recording's file name.</comment>
+  </data>
+  <data name="Report_Privacy" xml:space="preserve">
+    <value>Serial numbers, radio addresses, and your PC and account names were removed.</value>
+  </data>
+  <data name="Report_CopyFileName" xml:space="preserve">
+    <value>Copy file name</value>
+  </data>
+  <data name="Report_Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Report_OpenFailedTitle" xml:space="preserve">
+    <value>Couldn't open the browser</value>
+  </data>
+  <data name="Report_OpenFailedMessage" xml:space="preserve">
+    <value>Open GitHub yourself using the link below.</value>
+  </data>
+  <data name="Report_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Report_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Feedback_Title" xml:space="preserve">
+    <value>Send feedback</value>
+  </data>
+  <data name="Feedback_Note" xml:space="preserve">
+    <value>For headset bugs, recording a problem under Settings first helps us see what happened.</value>
+  </data>
+  <data name="Feedback_Problem" xml:space="preserve">
+    <value>Report a problem</value>
+  </data>
+  <data name="Feedback_Feature" xml:space="preserve">
+    <value>Suggest a feature</value>
   </data>
   <data name="Mix_AppList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Chat apps</value>

@@ -226,23 +226,13 @@ public partial class SettingsPage : UserControl
             if (AppServices.Recorder.Since is null) AppServices.Recorder.Start();
             else await AppServices.Recorder.Stop();
         };
-        RecordGuided.Click += async (_, _) => await RecordingDialogs.RunGuided(this);
-        ReportRecording.Click += async (_, _) =>
-        {
-            // Someone with another headset sees what Neap found before sending.
-            if (AppServices.Recorder.Findings is { } findings
-                && !await RecordingDialogs.ConfirmFindings(this, findings)) return;
-            await AppServices.Recorder.Report();
-        };
+        ReportRecording.Click += async (_, _) => await RecordingDialogs.ConfirmReport(this);
         RecordHelp.Click += async (_, _) => await RecordingDialogs.ShowHowTo(this);
         _ticking.Tick += (_, _) => PaintRecording();
 
-        AutomationProperties.SetName(MapHeadset, MapCard.Header);
-        MapHeadset.Click += async (_, _) =>
-        {
-            try { await Platform.Current.Open(new Uri(MappingGuide)); }
-            catch (Exception ex) { AppLog.Write($"could not open the mapping guide: {ex.Message}"); }
-        };
+        MapStart.Click += async (_, _) => await RecordingDialogs.RunGuided(this);
+        MapHeadset.Click += async (_, _) => await RecordingDialogs.OpenOrFallback(this, new Uri(MappingGuide));
+        FeedbackButton.Click += async (_, _) => await RecordingDialogs.ShowFeedback(this);
 
         AppName.Text = AppInfo.Name;
         if (AppInfo.Version is { } version)
@@ -316,14 +306,14 @@ public partial class SettingsPage : UserControl
         // Left enabled while saving, where a press does nothing: disabling it
         // would throw keyboard focus on to the next card.
         RecordButton.Content = Strings.Get(recording ? "Settings_RecordStop" : "Settings_RecordStart");
-        RecordGuided.IsEnabled = !recording && !recorder.Saving;
+        MapStart.IsEnabled = !recording && !recorder.Saving;
 
         // Once a recording is saved, reporting it is the next step, so that
         // button leads instead of starting another.
         bool reportable = !recording && recorder.Issue is not null;
         ReportRecording.IsVisible = reportable;
         ReportRecording.Classes.Set("accent", reportable);
-        RecordButton.Classes.Set("accent", !reportable);
+        RecordButton.Classes.Set("accent", false);
 
         Record.Description =
             recorder.Saving ? Strings.Get("Settings_RecordSaving")

@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Neap.Core;
 using Neap.Core.Protocol;
 using Neap.Core.Settings;
 
@@ -59,8 +58,8 @@ public partial class DevicePage : UserControl
     /// </remarks>
     private void PaintRaw()
     {
-        // The ring is the Charging Dock's, so it goes with CrossPlay.
-        KeepRingCard.IsVisible = AppServices.Ring.Supported && HeadsetModels.ShowsCrossPlay(AppServices.Headset.Model);
+        // The ring is the Charging Dock's, so it goes with a known CrossPlay headset.
+        KeepRingCard.IsVisible = AppServices.Ring.Supported && AppServices.Headset.Model is { CrossPlay: true };
         Formats.IsVisible = AudioFormats.Supported || KeepRingCard.IsVisible;
 
         var values = AppServices.Headset.Values;

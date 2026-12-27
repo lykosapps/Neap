@@ -27,6 +27,8 @@
                     Classes="accent" />
             </Grid>
 
+            <c:HeadsetNotice />
+
             <StackPanel Spacing="{StaticResource NeapSpaceS}">
                 <TextBlock
                     loc:Uid.Value="Profiles_Note"

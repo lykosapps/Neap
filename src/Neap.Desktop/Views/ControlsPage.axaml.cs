@@ -40,8 +40,11 @@ public partial class ControlsPage : UserControl
     private void PaintHeadset()
     {
         var model = AppServices.Headset.Model;
+        bool unknownReadOnly = model is null && AppServices.Headset.ReadOnly;
         OnHeadsetHeading.IsVisible = Assignable.IsVisible =
             HeadsetModels.Shows(model, Feature.ModeButton) || HeadsetModels.Shows(model, Feature.LowerDial);
+        FixedHeading.IsVisible = FixedCard.IsVisible = !unknownReadOnly;
+        if (unknownReadOnly) return;
 
         // One row each, in the headset's order; rows left empty would still be
         // spaced, so there are only as many as there are controls.

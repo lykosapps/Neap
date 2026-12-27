@@ -115,6 +115,17 @@
             <TextBlock loc:Uid.Value="Settings_DiagnosticsHeading" Classes="sectionheader" />
             <StackPanel Spacing="{StaticResource NeapSpaceS}">
                 <c:SettingsCard
+                    x:Name="MapCard"
+                    loc:Uid.Value="Settings_MapHeadset"
+                    Icon="{StaticResource IconDevice}">
+                    <StackPanel Classes="gaprow">
+                        <Button x:Name="MapHeadset" loc:Uid.Value="Settings_MapGuide" Classes="iconbutton">
+                            <PathIcon Width="{StaticResource NeapIconRow}" Height="{StaticResource NeapIconRow}" Data="{StaticResource IconLaunch}" />
+                        </Button>
+                        <Button x:Name="MapStart" loc:Uid.Value="Settings_MapStart" Classes="accent" />
+                    </StackPanel>
+                </c:SettingsCard>
+                <c:SettingsCard
                     x:Name="Record"
                     loc:Uid.Value="Settings_Record"
                     Icon="{StaticResource IconRecord}">
@@ -123,9 +134,6 @@
                             <PathIcon Width="{StaticResource NeapIconRow}" Height="{StaticResource NeapIconRow}" Data="{StaticResource IconHelp}" />
                         </Button>
                         <Button
-                            x:Name="RecordGuided"
-                            loc:Uid.Value="Settings_RecordGuided" />
-                        <Button
                             x:Name="ReportRecording"
                             loc:Uid.Value="Settings_RecordReport"
                             IsVisible="False" />
@@ -133,12 +141,10 @@
                     </StackPanel>
                 </c:SettingsCard>
                 <c:SettingsCard
-                    x:Name="MapCard"
-                    loc:Uid.Value="Settings_MapHeadset"
-                    Icon="{StaticResource IconDevice}">
-                    <Button x:Name="MapHeadset" Classes="iconbutton">
-                        <PathIcon Width="{StaticResource NeapIconRow}" Height="{StaticResource NeapIconRow}" Data="{StaticResource IconLaunch}" />
-                    </Button>
+                    x:Name="FeedbackCard"
+                    loc:Uid.Value="Settings_Feedback"
+                    Icon="{StaticResource IconHelp}">
+                    <Button x:Name="FeedbackButton" loc:Uid.Value="Settings_FeedbackAction" />
                 </c:SettingsCard>
             </StackPanel>
 

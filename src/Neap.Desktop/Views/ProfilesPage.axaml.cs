@@ -42,6 +42,7 @@ public partial class ProfilesPage : UserControl
         {
             ProfileReadiness.HeadsetNotAnswering => Strings.Get("Profile_NeedsHeadset"),
             ProfileReadiness.Reading => Strings.Get("Profile_Reading"),
+            ProfileReadiness.ReadOnly => Strings.Get("Profile_ReadOnly"),
             _ => "",
         };
         Notice.IsVisible = ready != ProfileReadiness.Ready;

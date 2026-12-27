@@ -79,7 +79,7 @@ public sealed class ProfileService : IDisposable
     public bool IsEdited => Active is { } active && Current is { } live && ProfileEdits.IsEdited(active.Settings, live);
 
     /// <summary>Whether a profile can be switched to or saved now, and if not, why.</summary>
-    public ProfileReadiness Ready => ProfileGate.Of(_headset.Status.Link, Current is not null);
+    public ProfileReadiness Ready => ProfileGate.Of(_headset.Status.Link, Current is not null, _headset.ReadOnly);
 
     /// <summary>
     /// Re-reads the current settings. A read already under way is shared
