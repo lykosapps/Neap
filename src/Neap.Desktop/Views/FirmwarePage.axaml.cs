@@ -16,62 +16,52 @@ using Neap.Desktop.Controls;
 namespace Neap.Desktop.Views;
 
 /// <summary>
-/// Firmware edits for the connected headset: which fit it, which are on,
-/// ticking the ones wanted and applying them, and the backups each write leaves.
+/// Firmware edits for the connected headset and its transmitter: separate cards
+/// for each device with their own Apply and Remove edits buttons, plus the
+/// backups each write leaves.
 /// </summary>
-/// <remarks>
-/// <para>
-/// In the menu only once asked for in Settings. The rules are
-/// <see cref="FirmwareEdit"/>'s and the steps <see cref="FirmwareEditService"/>'s;
-/// this draws what they decide.
-/// </para>
-/// <para>
-/// The ticks start as what is on, so Apply with nothing changed writes nothing,
-/// and the plan under the list says what Apply would write before it is
-/// pressed. Restore factory is Apply with nothing ticked.
-/// </para>
-/// <para>
-/// A run takes over the whole window until the person closes it after it ends
-/// (<see cref="Takeover"/>, <see cref="FirmwareRun"/>): while it runs the
-/// headset is off, in download mode or restarting, so nothing else in Neap
-/// can reach it, and each step's ask about the cable has to be where the
-/// person is looking.
-/// </para>
-/// </remarks>
 public partial class FirmwarePage : UserControl
 {
-    /// <summary>The edits ticked, kept across redraws until the headset reports what is on.</summary>
-    private HashSet<FirmwareEdit>? _wanted;
+    private readonly Dictionary<EditTarget, HashSet<FirmwareEdit>?> _wanted = new()
+    {
+        [EditTarget.Headset] = null,
+        [EditTarget.Transmitter] = null,
+    };
 
-    /// <summary>What the list was last drawn from, so a report that changes nothing on it leaves it, and the focus, alone.</summary>
+    private readonly Dictionary<FirmwareEdit, string> _wantedChoices = [];
+
     private string? _drawn;
+    private readonly Dictionary<EditTarget, string?> _rowsFor = new()
+    {
+        [EditTarget.Headset] = null,
+        [EditTarget.Transmitter] = null,
+    };
 
-    /// <summary>The edits the rows were built for.</summary>
-    private string? _rowsFor;
+    private readonly Dictionary<EditTarget, List<Action>> _paintRows = new()
+    {
+        [EditTarget.Headset] = [],
+        [EditTarget.Transmitter] = [],
+    };
 
-    /// <summary>Puts each edit's row in step with its state.</summary>
-    /// <remarks>
-    /// The rows are kept and changed in place, so a state that changes on its
-    /// own, such as Unknown becoming Factory once the flash is read, is
-    /// announced, and the keyboard focus stays where it is.
-    /// </remarks>
-    private readonly List<Action> _paintRows = [];
-
-    /// <summary>Set while the rows are put in step, so a tick set from the headset's state is not taken as the person's.</summary>
     private bool _painting;
-
-    /// <summary>What each backup file holds, read off the window thread once per file and edit.</summary>
     private readonly Dictionary<string, string> _backupHolds = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Backup files whose contents are currently being read off the window thread.</summary>
     private readonly HashSet<string> _readingBackups = new(StringComparer.OrdinalIgnoreCase);
 
     public FirmwarePage()
     {
         InitializeComponent();
-        ApplyButton.Click += async (_, _) => await AskToApply(Wanted.ToHashSet(), toFactory: false);
-        FactoryButton.Click += async (_, _) => await AskToApply([], toFactory: true);
-        CheckAgainButton.Click += async (_, _) => await CheckAgain();
+        HeadsetApplyButton.Click += async (_, _) => await AskToApply(EditTarget.Headset, WantedFor(EditTarget.Headset).ToHashSet(), toFactory: false);
+        HeadsetFactoryButton.Click += async (_, _) => await AskToApply(EditTarget.Headset, [], toFactory: true);
+        HeadsetCheckAgainButton.Click += async (_, _) => await CheckAgain();
+        AutomationProperties.SetName(HeadsetApplyButton, Strings.Get("Firmware_ApplyHeadsetName"));
+        AutomationProperties.SetName(HeadsetFactoryButton, Strings.Get("Firmware_RemoveHeadsetName"));
+
+        TransmitterApplyButton.Click += async (_, _) => await AskToApply(EditTarget.Transmitter, WantedFor(EditTarget.Transmitter).ToHashSet(), toFactory: false);
+        TransmitterFactoryButton.Click += async (_, _) => await AskToApply(EditTarget.Transmitter, [], toFactory: true);
+        TransmitterCheckAgainButton.Click += async (_, _) => await CheckAgain();
+        AutomationProperties.SetName(TransmitterApplyButton, Strings.Get("Firmware_ApplyTransmitterName"));
+        AutomationProperties.SetName(TransmitterFactoryButton, Strings.Get("Firmware_RemoveTransmitterName"));
+
         RestoreFileButton.Click += async (_, _) => await RestoreFromFile();
         ShowFolderButton.Click += (_, _) => Platform.Current.Reveal(FirmwareEditService.Backups[0].File);
         FlashEdits.IsVisible = FirmwareEdit.Released || Pretend.Active;
@@ -96,13 +86,6 @@ public partial class FirmwarePage : UserControl
         AppServices.Headset.StatusChanged -= OnStatus;
     }
 
-    /// <remarks>
-    /// The flash is read again each time the headset connects, not only when
-    /// it could not be read yet: the page often opens before the headset has
-    /// connected, and a Swarm II update or recovery while it was off changes
-    /// what is on it, so a state from before could say an edit is on that has
-    /// gone (SP2Tools F297, F317).
-    /// </remarks>
     private async void OnStatus(Core.Connection.HeadsetStatus status)
     {
         bool connected = status.Link == Core.Connection.Link.Connected;
@@ -112,7 +95,6 @@ public partial class FirmwarePage : UserControl
         if (justConnected && !AppServices.Firmware.Busy) await AppServices.Firmware.ReadFlash();
     }
 
-    /// <summary>Reads the flash again when the person asks, with the button off until the read is done.</summary>
     private async Task CheckAgain()
     {
         _checking = true;
@@ -129,63 +111,52 @@ public partial class FirmwarePage : UserControl
     }
 
     private bool _checking;
-
     private bool _connected = AppServices.Headset.Status.Link == Core.Connection.Link.Connected;
 
-    /// <summary>The edits ticked: as set by the person, or else those confirmed installed.</summary>
-    private IReadOnlySet<FirmwareEdit> Wanted =>
-        _wanted ?? AppServices.Firmware.KnownInstalled;
+    private IReadOnlySet<FirmwareEdit> WantedFor(EditTarget target) =>
+        _wanted[target] ?? AppServices.Firmware.KnownInstalledFor(target);
+
+    private string? WantedChoiceFor(FirmwareEdit edit)
+    {
+        if (_wantedChoices.TryGetValue(edit, out string? chosen)) return chosen;
+        return AppServices.Firmware.ChoiceOf(edit)?.Id;
+    }
+
+    private IReadOnlyDictionary<FirmwareEdit, string> ChoicesMapFor(EditTarget target)
+    {
+        var map = new Dictionary<FirmwareEdit, string>();
+        foreach (var edit in AppServices.Firmware.EditsFor(target).Where(e => e.Choices is not null))
+            if (WantedChoiceFor(edit) is { } id)
+                map[edit] = id;
+        return map;
+    }
 
     private void Paint()
     {
         var firmware = AppServices.Firmware;
-        var edits = firmware.Edits;
-        var plan = firmware.Plan(Wanted);
-        var blockers = FirmwareEdit.Blockers(plan.Changing, firmware.Readiness);
-        bool chosen = firmware.Installed is not null || _wanted is not null;
+        var allEdits = firmware.Edits;
         var backups = FirmwareBackup.NewestOfEach(FirmwareEditService.Backups);
         string shown = string.Join("|",
-            firmware.CanWrite, firmware.Busy, firmware.Build, firmware.Readiness, _connected, _checking, chosen,
-            string.Join(",", edits.Select(firmware.StatusOf)),
-            string.Join(",", Wanted.Select(edit => edit.Id).Order()),
-            string.Join(",", edits.Select(edit => edit.Id)),
+            firmware.CanWrite, firmware.Busy, firmware.Build, firmware.Readiness, _connected, _checking,
+            string.Join(",", allEdits.Select(firmware.StatusOf)),
+            string.Join(",", allEdits.Select(edit => firmware.ChoiceOf(edit)?.Id ?? "")),
+            string.Join(",", WantedFor(EditTarget.Headset).Select(edit => edit.Id).Order()),
+            string.Join(",", WantedFor(EditTarget.Transmitter).Select(edit => edit.Id).Order()),
+            string.Join(",", _wantedChoices.OrderBy(pair => pair.Key.Id).Select(pair => $"{pair.Key.Id}={pair.Value}")),
+            _wanted[EditTarget.Headset] is not null, _wanted[EditTarget.Transmitter] is not null,
+            string.Join(",", allEdits.Select(edit => edit.Id)),
             string.Join(",", backups.Select(backup => $"{backup.File}={CachedHolds(backup)}")));
         if (shown == _drawn) return;
         _drawn = shown;
 
         CannotWrite.IsOpen = !firmware.CanWrite;
-        EditsCard.IsVisible = edits.Count > 0;
-        NoEdits.IsVisible = edits.Count == 0;
-
-        string rowsFor = string.Join(",", edits.Select(edit => edit.Id));
-        if (rowsFor != _rowsFor)
-        {
-            _rowsFor = rowsFor;
-            _paintRows.Clear();
-            Refill(EditList, () =>
-            {
-                foreach (var edit in edits) EditList.Children.Add(Row(edit));
-            });
-        }
-        _painting = true;
-        foreach (var paintRow in _paintRows) paintRow();
-        _painting = false;
-
-        PlanText.Text = chosen ? PlanWords(plan) : Strings.Get("Firmware_PlanUnknown");
-        // During a run the plan is worked out again from each section as it is read back, so it would say something
-        // other than the run card; the run card alone says what is happening.
-        PlanText.IsVisible = !firmware.Busy;
-        BlockersText.Text = blockers.Count == 0
-            ? ""
-            : blockers.Select(BlockerWords).Aggregate((before, next) => Strings.Format("Firmware_BlockersJoin", before, next));
-        BlockersText.IsVisible = !firmware.Busy && chosen && !plan.Nothing && blockers.Count > 0;
+        NoEdits.IsVisible = allEdits.Count == 0;
         bool free = firmware.CanWrite && !firmware.Busy;
-        ApplyButton.IsEnabled = free && chosen && !plan.Nothing && blockers.Count == 0;
-        var factory = firmware.Plan(new HashSet<FirmwareEdit>());
-        FactoryButton.IsEnabled = free && !factory.Nothing
-            && FirmwareEdit.Blockers(factory.Changing, firmware.Readiness).Count == 0;
-        CheckAgainButton.IsVisible = FirmwareEdit.OffersCheckAgain(edits.Select(firmware.StatusOf), _connected);
-        CheckAgainButton.IsEnabled = free && !_checking;
+
+        PaintDeviceCard(EditTarget.Headset, HeadsetSection, HeadsetEditList, HeadsetPlanText, HeadsetBlockersText,
+            HeadsetApplyButton, HeadsetFactoryButton, HeadsetCheckAgainButton, free);
+        PaintDeviceCard(EditTarget.Transmitter, TransmitterSection, TransmitterEditList, TransmitterPlanText, TransmitterBlockersText,
+            TransmitterApplyButton, TransmitterFactoryButton, TransmitterCheckAgainButton, free);
 
         LoadBackupHolds(backups);
         Refill(BackupList, () =>
@@ -198,11 +169,52 @@ public partial class FirmwarePage : UserControl
         ShowFolderButton.IsVisible = backups.Count > 0;
     }
 
-    /// <summary>Draws a list again, leaving the keyboard focus on the same row if it can still take it.</summary>
-    /// <remarks>
-    /// A new backup redraws the list of them, and a new list of edits the
-    /// rows, which would otherwise drop the focus from under the keyboard.
-    /// </remarks>
+    private void PaintDeviceCard(EditTarget target, StackPanel section, StackPanel editList, TextBlock planText, TextBlock blockersText,
+        Button applyButton, Button factoryButton, Button checkAgainButton, bool free)
+    {
+        var firmware = AppServices.Firmware;
+        var edits = firmware.EditsFor(target);
+        section.IsVisible = edits.Count > 0;
+        if (edits.Count == 0) return;
+
+        string rowsFor = string.Join(",", edits.Select(edit => edit.Id));
+        if (rowsFor != _rowsFor[target])
+        {
+            _rowsFor[target] = rowsFor;
+            _paintRows[target].Clear();
+            Refill(editList, () =>
+            {
+                foreach (var edit in edits) editList.Children.Add(edit.Choices is not null ? ChoiceRow(edit, target) : TickRow(edit, target));
+            });
+        }
+
+        _painting = true;
+        foreach (var paintRow in _paintRows[target]) paintRow();
+        _painting = false;
+
+        var wanted = WantedFor(target);
+        var choices = ChoicesMapFor(target);
+        var plan = firmware.Plan(target, wanted, choices);
+        var blockers = FirmwareEdit.Blockers(plan.Changing, firmware.Readiness);
+        bool chosen = firmware.InstalledFor(target) is not null || _wanted[target] is not null;
+
+        planText.Text = chosen ? PlanWords(target, plan) : Strings.Get("Firmware_PlanUnknown");
+        planText.IsVisible = !firmware.Busy;
+        blockersText.Text = blockers.Count == 0
+            ? ""
+            : blockers.Select(BlockerWords).Aggregate((before, next) => Strings.Format("Firmware_BlockersJoin", before, next));
+        blockersText.IsVisible = !firmware.Busy && chosen && !plan.Nothing && blockers.Count > 0;
+
+        applyButton.IsEnabled = free && chosen && !plan.Nothing && blockers.Count == 0;
+        var factory = firmware.Plan(target, new HashSet<FirmwareEdit>());
+        factoryButton.IsEnabled = free && !factory.Nothing
+            && FirmwareEdit.Blockers(factory.Changing, firmware.Readiness).Count == 0;
+
+        bool reachable = target == EditTarget.Headset ? _connected : firmware.Readiness.TransmitterConnected;
+        checkAgainButton.IsVisible = FirmwareEdit.OffersCheckAgain(edits.Select(firmware.StatusOf), reachable);
+        checkAgainButton.IsEnabled = free && !_checking;
+    }
+
     private void Refill(Panel list, Action fill)
     {
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
@@ -218,46 +230,33 @@ public partial class FirmwarePage : UserControl
             ?.Focus(NavigationMethod.Tab);
     }
 
-    /// <summary>An edit's tick, with what it does and whether it is on.</summary>
-    /// <remarks>
-    /// What changes with the headset is set by the row's entry in
-    /// <see cref="_paintRows"/>. The chip's name says the edit and its state,
-    /// and is announced when it changes.
-    /// </remarks>
-    private Control Row(FirmwareEdit edit)
+    private Control TickRow(FirmwareEdit edit, EditTarget target)
     {
         var tick = new CheckBox { Content = EditName(edit) };
+        AutomationProperties.SetName(tick, Strings.Format("Firmware_EditAccessibleName", DeviceName(target), EditName(edit)));
         tick.IsCheckedChanged += (_, _) =>
         {
             if (_painting) return;
-            var wanted = Wanted.ToHashSet();
+            var wanted = WantedFor(target).ToHashSet();
             if (tick.IsChecked == true) wanted.Add(edit);
             else wanted.Remove(edit);
-            _wanted = wanted;
+            _wanted[target] = wanted;
             Paint();
         };
 
-        var dot = new Ellipse { VerticalAlignment = VerticalAlignment.Center };
-        var word = new TextBlock();
-        var state = new Border
-        {
-            Classes = { "chip" },
-            Child = new StackPanel { Classes = { "gaprow" }, Children = { dot, word } },
-        };
-        AutomationProperties.SetLiveSetting(state, AutomationLiveSetting.Polite);
+        var (state, dot, word) = StateChip();
         var about = new TextBlock { Classes = { "caption", "secondary" }, TextWrapping = TextWrapping.Wrap };
 
-        _paintRows.Add(() =>
+        _paintRows[target].Add(() =>
         {
             var firmware = AppServices.Firmware;
             var status = firmware.StatusOf(edit);
-            tick.IsChecked = Wanted.Contains(edit);
+            tick.IsChecked = WantedFor(target).Contains(edit);
             tick.IsEnabled = firmware.CanWrite && !firmware.Busy && status != EditStatus.DoesNotFit;
             dot.Classes.Replace(["statusdot", StateTone(status)]);
             word.Text = StateWords(status);
             AutomationProperties.SetName(state, Strings.Format("Firmware_EditState", EditName(edit), word.Text));
-            // Installed and not installed say all they need in the chip; anything else is explained under the edit.
-            about.Text = status is EditStatus.Installed or EditStatus.NotInstalled ? "" : StatusWords(status, firmware.Build, edit, _connected);
+            about.Text = status is EditStatus.Installed or EditStatus.NotInstalled ? "" : StatusWords(status, firmware.Build, edit, target, _connected);
             about.IsVisible = about.Text.Length > 0;
             AutomationProperties.SetHelpText(tick, Strings.Format("Firmware_TickHelp", Description(edit), word.Text, about.Text));
         });
@@ -273,7 +272,83 @@ public partial class FirmwarePage : UserControl
         return new StackPanel { Spacing = Space.XS, Children = { header, details } };
     }
 
-    /// <summary>The colour of an edit's state, as a class of the status dot.</summary>
+    /// <summary>A multi-choice edit row with a label, ComboBox for factory/options, and its status chip.</summary>
+    private Control ChoiceRow(FirmwareEdit edit, EditTarget target)
+    {
+        var options = new List<(string? Id, string Label)> { (null, FactoryChoiceLabel(edit)) };
+        foreach (var choice in edit.Choices!) options.Add((choice.Id, ChoiceLabel(edit, choice.Id)));
+
+        var picker = new ComboBox
+        {
+            ItemsSource = options.Select(o => o.Label).ToList(),
+            MinWidth = 190,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        AutomationProperties.SetName(picker, EditName(edit));
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (_painting || picker.SelectedIndex < 0 || picker.SelectedIndex >= options.Count) return;
+            var wanted = WantedFor(target).ToHashSet();
+            string? id = options[picker.SelectedIndex].Id;
+            if (id is null)
+            {
+                wanted.Remove(edit);
+                _wantedChoices.Remove(edit);
+            }
+            else
+            {
+                wanted.Add(edit);
+                _wantedChoices[edit] = id;
+            }
+            _wanted[target] = wanted;
+            Paint();
+        };
+
+        var (state, dot, word) = StateChip();
+        var about = new TextBlock { Classes = { "caption", "secondary" }, TextWrapping = TextWrapping.Wrap };
+
+        _paintRows[target].Add(() =>
+        {
+            var firmware = AppServices.Firmware;
+            var status = firmware.StatusOf(edit);
+            string? selected = WantedFor(target).Contains(edit) ? WantedChoiceFor(edit) : null;
+            int idx = options.FindIndex(o => o.Id == selected);
+            picker.SelectedIndex = idx >= 0 ? idx : 0;
+            picker.IsEnabled = firmware.CanWrite && !firmware.Busy && status != EditStatus.DoesNotFit;
+            dot.Classes.Replace(["statusdot", StateTone(status)]);
+            word.Text = StateWords(status);
+            AutomationProperties.SetName(state, Strings.Format("Firmware_EditState", EditName(edit), word.Text));
+            about.Text = status is EditStatus.Installed or EditStatus.NotInstalled ? "" : StatusWords(status, firmware.Build, edit, target, _connected);
+            about.IsVisible = about.Text.Length > 0;
+            AutomationProperties.SetHelpText(picker, Strings.Format("Firmware_TickHelp", Description(edit), word.Text, about.Text));
+        });
+
+        var title = new TextBlock { Text = EditName(edit), VerticalAlignment = VerticalAlignment.Center };
+        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, Children = { title, picker } };
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Space.M };
+        header.Children.Add(left);
+        Grid.SetColumn(state, 1);
+        header.Children.Add(state);
+
+        var details = new StackPanel();
+        details.Children.Add(new TextBlock { Text = Description(edit), Classes = { "secondary" }, TextWrapping = TextWrapping.Wrap });
+        details.Children.Add(about);
+        return new StackPanel { Spacing = Space.XS, Children = { header, details } };
+    }
+
+    private static (Border State, Ellipse Dot, TextBlock Word) StateChip()
+    {
+        var dot = new Ellipse { VerticalAlignment = VerticalAlignment.Center };
+        var word = new TextBlock();
+        var state = new Border
+        {
+            Classes = { "chip" },
+            Child = new StackPanel { Classes = { "gaprow" }, Children = { dot, word } },
+        };
+        AutomationProperties.SetLiveSetting(state, AutomationLiveSetting.Polite);
+        return (state, dot, word);
+    }
+
     internal static string StateTone(EditStatus status) => status switch
     {
         EditStatus.Installed => "good",
@@ -282,7 +357,6 @@ public partial class FirmwarePage : UserControl
         _ => "caution",
     };
 
-    /// <summary>An edit's state in a word or two.</summary>
     internal static string StateWords(EditStatus status) => status switch
     {
         EditStatus.Installed => Strings.Get("Firmware_Installed"),
@@ -292,23 +366,16 @@ public partial class FirmwarePage : UserControl
         _ => Strings.Get("Firmware_StateUnknown"),
     };
 
-    /// <summary>Asks before writing, naming each edit going on or off, the plan and what can go wrong, then runs it.</summary>
-    private async Task AskToApply(HashSet<FirmwareEdit> wanted, bool toFactory)
+    private async Task AskToApply(EditTarget target, HashSet<FirmwareEdit> wanted, bool toFactory)
     {
         if (await SwarmInTheWay()) return;
-        var plan = AppServices.Firmware.Plan(wanted);
+        var choices = toFactory ? new Dictionary<FirmwareEdit, string>() : ChoicesMapFor(target);
+        var plan = AppServices.Firmware.Plan(target, wanted, choices);
         var body = new StackPanel { MaxWidth = 440, Spacing = Space.S };
-        foreach (string line in ChangeSummary(plan, wanted))
+        foreach (string line in ChangeSummary(plan, wanted, choices))
             body.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(new TextBlock { Text = PlanWords(plan), Classes = { "bodystrong" }, TextWrapping = TextWrapping.Wrap });
-        bool hasHeadset = plan.Changing.Any(edit => edit.Target == EditTarget.Headset);
-        bool hasTransmitter = plan.Changing.Any(edit => edit.Target == EditTarget.Transmitter);
-        string warningKey = (hasHeadset, hasTransmitter) switch
-        {
-            (true, true) => "Firmware_ApplyWarningBoth",
-            (false, true) => "Firmware_ApplyWarningTransmitter",
-            _ => "Firmware_ApplyWarning",
-        };
+        body.Children.Add(new TextBlock { Text = PlanWords(target, plan), Classes = { "bodystrong" }, TextWrapping = TextWrapping.Wrap });
+        string warningKey = target == EditTarget.Transmitter ? "Firmware_ApplyWarningTransmitter" : "Firmware_ApplyWarning";
         body.Children.Add(new TextBlock { Text = Strings.Get(warningKey), TextWrapping = TextWrapping.Wrap });
 
         bool go = await new NeapDialog
@@ -324,17 +391,28 @@ public partial class FirmwarePage : UserControl
             toFactory ? "Firmware_RunRestoringStock" : "Firmware_RunApplying",
             toFactory ? "Firmware_RunRestoredStock" : "Firmware_RunApplied",
             toFactory ? "Firmware_RunEndedStock" : "Firmware_RunEndedApply",
-            (report, cancel) => AppServices.Firmware.Apply(wanted, report, cancel));
-        // A run that did not finish keeps what was ticked, so Apply finishes it; a finished one shows what is on.
-        _wanted = outcome.Result is ApplyResult.Done || toFactory ? null : wanted.ToHashSet();
+            (report, cancel) => AppServices.Firmware.Apply(target, wanted, choices, report, cancel));
+        if (outcome.Result is ApplyResult.Done || toFactory)
+        {
+            _wanted[target] = null;
+            foreach (var edit in AppServices.Firmware.EditsFor(target)) _wantedChoices.Remove(edit);
+        }
+        else
+        {
+            _wanted[target] = wanted.ToHashSet();
+        }
         Paint();
     }
 
-    /// <summary>Plain lines naming which edits go on and which come off, for the confirmation dialog.</summary>
-    private static List<string> ChangeSummary(EditPlan plan, HashSet<FirmwareEdit> wanted)
+    private static List<string> ChangeSummary(EditPlan plan, HashSet<FirmwareEdit> wanted, IReadOnlyDictionary<FirmwareEdit, string> choices)
     {
+        string DescribeOn(FirmwareEdit edit) =>
+            edit.Choices is not null && choices.TryGetValue(edit, out string? id)
+                ? Strings.Format("Firmware_EditWithChoice", EditName(edit), ChoiceLabel(edit, id))
+                : EditName(edit);
+
         var lines = new List<string>();
-        var on = plan.Changing.Where(wanted.Contains).Select(EditName).ToList();
+        var on = plan.Changing.Where(wanted.Contains).Select(DescribeOn).ToList();
         var off = plan.Changing.Where(edit => !wanted.Contains(edit)).Select(EditName).ToList();
         if (on.Count > 0)
             lines.Add(Strings.Format(plan.UpToSectors ? "Firmware_ConfirmKeepOn" : "Firmware_ConfirmOn", Strings.List(on)));
@@ -358,14 +436,14 @@ public partial class FirmwarePage : UserControl
         }.ShowAsync(this);
         if (!go) return;
 
+        var target = FirmwareEdit.TargetOf(backup.Sector);
         await Running("Firmware_RunRestoring", "Firmware_RunRestored", "Firmware_RunEndedRestore",
             (report, cancel) => AppServices.Firmware.Restore(backup, report, cancel));
-        _wanted = null;
+        _wanted[target] = null;
+        foreach (var edit in AppServices.Firmware.EditsFor(target)) _wantedChoices.Remove(edit);
         Paint();
     }
 
-    /// <summary>Asks for a backup file, from the backups folder or anywhere else, and restores it once it is checked.</summary>
-    /// <remarks>The page lists only the newest backup of each section; an older one, or one kept elsewhere, comes back this way.</remarks>
     private async Task RestoreFromFile()
     {
         if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
@@ -381,7 +459,6 @@ public partial class FirmwarePage : UserControl
         else await Refuse(BackupFit.NotABackup, null);
     }
 
-    /// <summary>Checks a backup can be put back on the headset as it is now, and says why not when it cannot.</summary>
     private async Task<bool> Fits(FirmwareBackup backup)
     {
         var fit = AppServices.Firmware.Fit(backup, Read(backup.File));
@@ -390,7 +467,6 @@ public partial class FirmwarePage : UserControl
         return false;
     }
 
-    /// <summary>A backup file's bytes, or none for a file too big to be one or one that cannot be read.</summary>
     private static byte[] Read(string file)
     {
         try
@@ -424,8 +500,6 @@ public partial class FirmwarePage : UserControl
         _ => Strings.Get("Firmware_NotABackup"),
     };
 
-    /// <summary>Says to quit Swarm II when it is running, as Apply or Restore is pressed, and says whether it was.</summary>
-    /// <remarks>Said at the press rather than kept on the page, as looking for it lists every program.</remarks>
     private async Task<bool> SwarmInTheWay()
     {
         if (!AppServices.Firmware.SwarmRunning()) return false;
@@ -439,12 +513,6 @@ public partial class FirmwarePage : UserControl
         return true;
     }
 
-    /// <summary>Runs a write over the whole window until the person closes it, headed by what is under way and then by how it ended.</summary>
-    /// <remarks>
-    /// A run that did everything says so in its heading. One that ended any
-    /// other way is headed by the action alone, and the outcome under it says
-    /// what happened.
-    /// </remarks>
     private async Task<ApplyOutcome> Running(string doingKey, string doneKey, string endedKey,
         Func<Action<ApplyProgress>, CancellationToken, Task<ApplyOutcome>> run)
     {
@@ -462,12 +530,6 @@ public partial class FirmwarePage : UserControl
         return outcome;
     }
 
-    /// <summary>A backup's row: the edit its section belongs to, when it was saved, what it holds, and putting it back.</summary>
-    /// <remarks>
-    /// What it holds is said because the newest backup of a section is what
-    /// was there before the last change: after the edits are removed it holds
-    /// them, and restoring it puts them back.
-    /// </remarks>
     private Border BackupRow(FirmwareBackup backup, bool free)
     {
         string what = BackupWords(backup);
@@ -489,30 +551,22 @@ public partial class FirmwarePage : UserControl
         return new Border { Classes = { "insetrow" }, Child = grid };
     }
 
-    /// <summary>Names a backup by the edit whose section it holds, and which of its sections when it has more than one.</summary>
-    /// <remarks>
-    /// A section's address means nothing to the person; the edit it was saved
-    /// for does. Two edits can share a section, and the first that uses it
-    /// names it. A section no edit for this headset and firmware uses keeps its
-    /// address.
-    /// </remarks>
     private static string BackupWords(FirmwareBackup backup)
     {
         string saved = backup.Taken.ToString("g", CultureInfo.CurrentCulture);
         if (EditOf(backup) is not { } edit)
             return Strings.Format("Firmware_BackupLineOther", backup.Sector.ToString("X8", CultureInfo.InvariantCulture), saved);
-        if (edit.Sectors.Count == 1) return Strings.Format("Firmware_BackupLine", EditName(edit), saved);
+        string device = DeviceName(edit.Target);
+        if (edit.Sectors.Count == 1) return Strings.Format("Firmware_BackupLine", device, EditName(edit), saved);
         int part = edit.Sectors.ToList().IndexOf(backup.Sector) + 1;
-        return Strings.Format("Firmware_BackupLinePart", EditName(edit), part, edit.Sectors.Count, saved);
+        return Strings.Format("Firmware_BackupLinePart", device, EditName(edit), part, edit.Sectors.Count, saved);
     }
 
-    /// <summary>What a backup holds if already read, or empty while it is still being read off the window thread.</summary>
     private string CachedHolds(FirmwareBackup backup) =>
         EditOf(backup) is { } edit && _backupHolds.TryGetValue(BackupKey(backup, edit), out string? holds) ? holds : "";
 
     private static string BackupKey(FirmwareBackup backup, FirmwareEdit edit) => $"{backup.File}|{edit.Id}";
 
-    /// <summary>Reads any listed backup files not yet cached off the window thread, then repaints once.</summary>
     private void LoadBackupHolds(IReadOnlyList<FirmwareBackup> backups)
     {
         var missing = new List<(string Key, FirmwareBackup Backup, FirmwareEdit Edit)>();
@@ -543,7 +597,6 @@ public partial class FirmwarePage : UserControl
         });
     }
 
-    /// <summary>Whether a backup holds its edit or the factory firmware, or nothing for one that cannot be read.</summary>
     private static string HoldsWords(FirmwareBackup backup, FirmwareEdit edit)
     {
         byte[] bytes = Read(backup.File);
@@ -556,21 +609,27 @@ public partial class FirmwarePage : UserControl
         };
     }
 
-    /// <summary>The edit a backup's section belongs to, for this headset and the backup's firmware, or null for none.</summary>
     private static FirmwareEdit? EditOf(FirmwareBackup backup) => AppServices.Firmware.Edits.FirstOrDefault(edit =>
         edit.FirmwareBuild == backup.FirmwareBuild && edit.Sectors.Contains(backup.Sector));
 
-    private static string PlanWords(EditPlan plan)
+    private static string PlanWords(EditTarget target, EditPlan plan)
     {
         if (plan.Nothing) return Strings.Get("Firmware_PlanNothing");
+        if (target == EditTarget.Transmitter)
+            return Strings.Format(plan.UpToSectors ? "Firmware_PlanUpToTransmitter" : "Firmware_PlanWritesTransmitter", plan.Sessions);
         return Strings.Format(plan.UpToSectors ? "Firmware_PlanUpTo" : "Firmware_PlanWrites", plan.Sessions);
     }
+
+    private static string DeviceName(EditTarget target) => Strings.Get(target == EditTarget.Transmitter
+        ? "Firmware_TransmitterHeading.Text"
+        : "Firmware_HeadsetHeading.Text");
 
     private static string EditName(FirmwareEdit edit) => edit.Id switch
     {
         "noise_cycle" => Strings.Get("Firmware_NoiseCycle"),
         "light_off_disconnected" => Strings.Get("Firmware_LightOff"),
         "transmitter_light_off_disconnected" => Strings.Get("Firmware_TransmitterLightOff"),
+        "transmitter_mute_light" => Strings.Get("Firmware_TransmitterMuteLight"),
         _ => edit.Id,
     };
 
@@ -579,16 +638,31 @@ public partial class FirmwarePage : UserControl
         "noise_cycle" => Strings.Get("Firmware_NoiseCycleDescription"),
         "light_off_disconnected" => Strings.Get("Firmware_LightOffDescription"),
         "transmitter_light_off_disconnected" => Strings.Get("Firmware_TransmitterLightOffDescription"),
+        "transmitter_mute_light" => Strings.Get("Firmware_TransmitterMuteLightDescription"),
         _ => "",
     };
 
-    /// <summary>Why an edit is neither active nor factory, said under it.</summary>
-    /// <remarks>Not known while the headset is off is not a fault: it is said as the way to know.</remarks>
-    private static string StatusWords(EditStatus status, string? build, FirmwareEdit edit, bool connected) => status switch
+    private static string FactoryChoiceLabel(FirmwareEdit edit) => edit.Id switch
+    {
+        "transmitter_mute_light" => Strings.Get("Firmware_MuteLightFactory"),
+        _ => "",
+    };
+
+    private static string ChoiceLabel(FirmwareEdit edit, string choiceId) => (edit.Id, choiceId) switch
+    {
+        ("transmitter_mute_light", "steady_red") => Strings.Get("Firmware_MuteLightSteadyRed"),
+        ("transmitter_mute_light", "steady_orange") => Strings.Get("Firmware_MuteLightSteadyOrange"),
+        ("transmitter_mute_light", "off") => Strings.Get("Firmware_MuteLightOff"),
+        _ => choiceId,
+    };
+
+    private static string StatusWords(EditStatus status, string? build, FirmwareEdit edit, EditTarget target, bool connected) => status switch
     {
         EditStatus.DoesNotFit => Strings.Format("Firmware_DoesNotFit", build, edit.FirmwareBuild),
         EditStatus.Altered => Strings.Get("Firmware_Altered"),
-        _ => Strings.Get(connected ? "Firmware_Unknown" : "Firmware_BlockedNotConnected"),
+        _ => Strings.Get(target == EditTarget.Transmitter
+            ? (AppServices.Firmware.Readiness.TransmitterConnected ? "Firmware_UnknownTransmitter" : "Firmware_BlockedNotConnected")
+            : (connected ? "Firmware_Unknown" : "Firmware_BlockedNotConnected")),
     };
 
     private static string BlockerWords(EditBlocker blocker) => blocker switch

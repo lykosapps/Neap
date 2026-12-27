@@ -96,14 +96,15 @@ public partial class FirmwareRun : UserControl
                 },
                 ColumnSpacing = Space.S,
             };
-            var name = new TextBlock { Text = StepWords(step) };
+            var target = _outcome?.Target ?? at?.Target ?? EditTarget.Headset;
+            var name = new TextBlock { Text = StepWords(step, target) };
             var words = new TextBlock { Text = state, Classes = { "secondary" } };
             Grid.SetColumn(name, 1);
             Grid.SetColumn(words, 2);
             row.Children.Add(new Ellipse { Classes = { "statusdot", tone }, VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(name);
             row.Children.Add(words);
-            AutomationProperties.SetName(row, Strings.Format("Firmware_StepState", StepWords(step), state));
+            AutomationProperties.SetName(row, Strings.Format("Firmware_StepState", StepWords(step, target), state));
             StepList.Children.Add(row);
         }
 
@@ -152,9 +153,9 @@ public partial class FirmwareRun : UserControl
         };
     }
 
-    private static string StepWords(EditStep step) => step switch
+    private static string StepWords(EditStep step, EditTarget target) => step switch
     {
-        EditStep.Check => Strings.Get("Firmware_StepCheck"),
+        EditStep.Check => Strings.Get(target == EditTarget.Transmitter ? "Firmware_StepCheckTransmitter" : "Firmware_StepCheck"),
         EditStep.Plug => Strings.Get("Firmware_StepPlug"),
         EditStep.Connect => Strings.Get("Firmware_StepConnect"),
         EditStep.Backup => Strings.Get("Firmware_StepBackup"),

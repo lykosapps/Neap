@@ -30,36 +30,57 @@
                 loc:Uid.Value="Firmware_CannotWrite"
                 Severity="Warning" />
 
-            <!--
-                The edits as a list to tick, and one Apply: two edits can share a
-                section of flash, so Neap works out what to write from the whole
-                list and says it before anything is written.
-            -->
-            <TextBlock loc:Uid.Value="Firmware_EditsHeading" Classes="sectionheader" />
-            <Border x:Name="EditsCard" Classes="card">
-                <StackPanel Spacing="{StaticResource NeapSpaceM}">
-                    <StackPanel x:Name="EditList" Spacing="{StaticResource NeapSpaceS}" />
-                    <StackPanel Spacing="{StaticResource NeapSpaceXS}">
-                        <TextBlock x:Name="PlanText" TextWrapping="Wrap" />
-                        <TextBlock
-                            x:Name="BlockersText"
-                            Classes="caption secondary"
-                            AutomationProperties.LiveSetting="Polite"
-                            TextWrapping="Wrap" />
+            <!-- Headset edits: applied over USB-C in the left ear cup, with its own Apply and plan. -->
+            <StackPanel x:Name="HeadsetSection">
+                <TextBlock loc:Uid.Value="Firmware_HeadsetHeading" Classes="sectionheader" />
+                <Border Classes="card">
+                    <StackPanel Spacing="{StaticResource NeapSpaceM}">
+                        <StackPanel x:Name="HeadsetEditList" Spacing="{StaticResource NeapSpaceS}" />
+                        <StackPanel Spacing="{StaticResource NeapSpaceXS}">
+                            <TextBlock x:Name="HeadsetPlanText" TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="HeadsetBlockersText"
+                                Classes="caption secondary"
+                                AutomationProperties.LiveSetting="Polite"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource NeapSpaceS}">
+                            <Button x:Name="HeadsetApplyButton" loc:Uid.Value="Firmware_Apply" Classes="accent" />
+                            <Button x:Name="HeadsetFactoryButton" loc:Uid.Value="Firmware_RestoreStock" />
+                            <Button x:Name="HeadsetCheckAgainButton" loc:Uid.Value="Firmware_CheckAgain" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource NeapSpaceS}">
-                        <Button x:Name="ApplyButton" loc:Uid.Value="Firmware_Apply" Classes="accent" />
-                        <Button x:Name="FactoryButton" loc:Uid.Value="Firmware_RestoreStock" />
-                        <!-- Only while an edit's state could not be read from a connected headset. -->
-                        <Button x:Name="CheckAgainButton" loc:Uid.Value="Firmware_CheckAgain" />
+                </Border>
+            </StackPanel>
+
+            <!-- Transmitter edits: applied by replugging the transmitter's USB cable, independent of the headset. -->
+            <StackPanel x:Name="TransmitterSection">
+                <TextBlock loc:Uid.Value="Firmware_TransmitterHeading" Classes="sectionheader" />
+                <Border Classes="card">
+                    <StackPanel Spacing="{StaticResource NeapSpaceM}">
+                        <StackPanel x:Name="TransmitterEditList" Spacing="{StaticResource NeapSpaceS}" />
+                        <StackPanel Spacing="{StaticResource NeapSpaceXS}">
+                            <TextBlock x:Name="TransmitterPlanText" TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="TransmitterBlockersText"
+                                Classes="caption secondary"
+                                AutomationProperties.LiveSetting="Polite"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource NeapSpaceS}">
+                            <Button x:Name="TransmitterApplyButton" loc:Uid.Value="Firmware_Apply" Classes="accent" />
+                            <Button x:Name="TransmitterFactoryButton" loc:Uid.Value="Firmware_RestoreStock" />
+                            <Button x:Name="TransmitterCheckAgainButton" loc:Uid.Value="Firmware_CheckAgain" />
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Border>
+            </StackPanel>
+
             <TextBlock x:Name="NoEdits" loc:Uid.Value="Firmware_NoEdits" Classes="secondary" />
 
             <!--
                 Every section written leaves its backup here. Putting one back is
-                the way out for a headset an edit has left unwell.
+                the way out for a headset or transmitter an edit has left unwell.
             -->
             <TextBlock loc:Uid.Value="Firmware_BackupsHeading" Classes="sectionheader" />
             <Border Classes="card">

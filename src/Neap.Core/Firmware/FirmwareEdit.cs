@@ -107,11 +107,16 @@ public sealed record EditSession(EditTarget Target, IReadOnlyList<int> Sectors);
 /// <param name="TransmitterConnected">Whether a wireless transmitter is plugged in and reachable now, even while the headset is off.</param>
 public readonly record struct EditReadiness(bool Connected, string? FirmwareBuild, int? Battery, bool SwarmRunning, bool TransmitterConnected = false);
 
+/// <summary>One selectable non-factory option for a multi-choice firmware edit.</summary>
+/// <param name="Id">The option's stable name in logs and UI lookup.</param>
+/// <param name="Changes">The bytes this option writes, at the same addresses as the edit's <see cref="FirmwareEdit.Changes"/>.</param>
+public sealed record EditChoice(string Id, IReadOnlyList<FlashChange> Changes);
+
 /// <summary>What applying the edits ticked would write.</summary>
-/// <param name="Changing">The edits that go on or come off.</param>
+/// <param name="Changing">The edits that go on, change option, or come off.</param>
 /// <param name="Sectors">The sections of flash written, by address, in the order they are written.</param>
-/// <param name="Sessions">How many times the headset is plugged in in download mode.</param>
-/// <param name="UpToSectors">Whether the headset's edits are not known, so every section an edit touches is read and only those that differ are written.</param>
+/// <param name="Sessions">How many times the device is plugged in in download mode.</param>
+/// <param name="UpToSectors">Whether the device's edits are not known, so every section an edit touches is read and only those that differ are written.</param>
 public sealed record EditPlan(IReadOnlyList<FirmwareEdit> Changing, IReadOnlyList<int> Sectors, int Sessions, bool UpToSectors)
 {
     /// <summary>Gets whether nothing would be written.</summary>
@@ -165,7 +170,8 @@ public sealed record EditPlan(IReadOnlyList<FirmwareEdit> Changing, IReadOnlyLis
 /// <param name="Sectors">The sections of flash it touches, by address, in the order they are written to put it on.</param>
 /// <param name="Changes">The bytes it changes, in the order they are written to put it on.</param>
 /// <param name="Target">Which device this edit lives on: the headset or its transmitter.</param>
-public sealed record FirmwareEdit(string Id, HeadsetModel Model, string FirmwareBuild, IReadOnlyList<int> Sectors, IReadOnlyList<FlashChange> Changes, EditTarget Target = EditTarget.Headset)
+/// <param name="Choices">Selectable non-factory options when the edit is a choice rather than on/off, or null for a plain on/off edit.</param>
+public sealed record FirmwareEdit(string Id, HeadsetModel Model, string FirmwareBuild, IReadOnlyList<int> Sectors, IReadOnlyList<FlashChange> Changes, EditTarget Target = EditTarget.Headset, IReadOnlyList<EditChoice>? Choices = null)
 {
     /// <summary>Whether firmware edits are in this release of Neap on this system.</summary>
     /// <remarks>
@@ -236,8 +242,19 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         ],
         EditTarget.Transmitter);
 
+    /// <summary>The transmitter's status ring while the microphone is muted: row 0x3d at 0x08204026 (SP2Tools F245, F249, W15).</summary>
+    public static FirmwareEdit TransmitterMuteLight { get; } =
+        new("transmitter_mute_light", HeadsetModels.StealthProII, "4.107.703.0", [0x08204000],
+        [FlashChange.Of(0x08204026, "030200040004", "010200000000")],
+        EditTarget.Transmitter,
+        [
+            new("steady_red", [FlashChange.Of(0x08204026, "030200040004", "010200000000")]),
+            new("steady_orange", [FlashChange.Of(0x08204026, "030200040004", "010600000000")]),
+            new("off", [FlashChange.Of(0x08204026, "030200040004", "010000000000")]),
+        ]);
+
     /// <summary>Gets every edit Neap knows of.</summary>
-    public static IReadOnlyList<FirmwareEdit> All { get; } = [NoiseCycle, LightOffWhenDisconnected, TransmitterLightOffWhenDisconnected];
+    public static IReadOnlyList<FirmwareEdit> All { get; } = [NoiseCycle, LightOffWhenDisconnected, TransmitterLightOffWhenDisconnected, TransmitterMuteLight];
 
     /// <summary>The SHA-256 of each section an edit touches, as the factory firmware holds it.</summary>
     /// <remarks>
@@ -248,10 +265,31 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
     public static IReadOnlyDictionary<int, string> FactorySections { get; } = new Dictionary<int, string>
     {
         [0x08203000] = "4EB1A29D588600AE98E34E174C4BE0CDD39F2337432097D61382B4CE11602B17",
+        [0x08204000] = "735713DA30B3C77C3202DCD094B140B4D21E99A345B5F92A57693B714A843D52",
         [0x08232000] = "AC4290E1BC232049B8548650C786BE969338990CAF4C2203D4B80631CA3C9118",
         [0x082F9000] = "9CA08519E75F4CCA8F10B05013CAF12BE54DB9107950698F7CFCA47CF8A5D334",
         [0x08349000] = "F47A8EC3E9AFF2318D896942282AD4FE37D6391C82914F54A5DA8A37DE1300C6",
     };
+
+    /// <summary>Whether bytes read at an address match the factory's bytes or any option this edit knows.</summary>
+    public bool Accounts(FlashChange change, ReadOnlySpan<byte> read)
+    {
+        if (change.Accounts(read)) return true;
+        if (Choices is null) return false;
+        foreach (var choice in Choices)
+            foreach (var c in choice.Changes)
+                if (c.Address == change.Address && read.SequenceEqual([.. c.Active]))
+                    return true;
+        return false;
+    }
+
+    /// <summary>Which non-factory choice is installed in the flash, or null when factory, unknown, altered, or not a choice edit.</summary>
+    public EditChoice? ChoiceIn(string? firmwareBuild, IReadOnlyDictionary<int, byte[]>? flash)
+    {
+        if (Choices is null || firmwareBuild != FirmwareBuild || flash is null) return null;
+        if (Changes.Any(change => !flash.ContainsKey(change.Address))) return null;
+        return Choices.FirstOrDefault(choice => choice.Changes.All(change => flash[change.Address].SequenceEqual(change.Active)));
+    }
 
     /// <summary>Which device a section belongs to, from the edits that touch it.</summary>
     public static EditTarget TargetOf(int sector) =>
@@ -292,6 +330,11 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         if (firmwareBuild != FirmwareBuild) return EditStatus.DoesNotFit;
         if (flash is null || Changes.Any(change => !flash.ContainsKey(change.Address))) return EditStatus.Unknown;
         bool Holds(FlashChange change, IReadOnlyList<byte> bytes) => flash[change.Address].SequenceEqual(bytes);
+        if (Choices is not null)
+        {
+            if (Choices.Any(choice => choice.Changes.All(change => Holds(change, change.Active)))) return EditStatus.Installed;
+            return Changes.All(change => Holds(change, change.Factory)) ? EditStatus.NotInstalled : EditStatus.Altered;
+        }
         if (Changes.All(change => Holds(change, change.Active))) return EditStatus.Installed;
         var last = Changes[^1];
         return Holds(last, last.Factory) && Changes.All(change => Holds(change, change.Factory) || Holds(change, change.Active))
@@ -342,6 +385,12 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         if (here.Count == 0 || section.Length != SectorSize) return null;
         bool Holds(FlashChange change, IReadOnlyList<byte> bytes) =>
             section.AsSpan(change.Address - sector, bytes.Count).SequenceEqual([.. bytes]);
+        if (Choices is not null)
+        {
+            if (Choices.Any(choice => choice.Changes.Where(c => c.Address - sector is >= 0 and < SectorSize).All(c => Holds(c, c.Active))))
+                return true;
+            return here.All(change => Holds(change, change.Factory)) ? false : null;
+        }
         if (here.All(change => Holds(change, change.Active))) return true;
         return here.All(change => Holds(change, change.Factory)) ? false : null;
     }
@@ -371,11 +420,12 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
     /// <param name="held">The section as read from the headset.</param>
     /// <param name="wanted">The edits ticked.</param>
     /// <param name="factory">The SHA-256 of each factory section, as <see cref="FactorySections"/> holds them for a headset.</param>
+    /// <param name="choices">For multi-choice edits in <paramref name="wanted"/>, the chosen option id.</param>
     /// <returns>
     /// The section to write, or null where the section with every edit taken out
     /// is not the factory one, so writing it would keep something Neap does not know.
     /// </returns>
-    public static byte[]? Compose(int sector, ReadOnlySpan<byte> held, IReadOnlySet<FirmwareEdit> wanted, IReadOnlyDictionary<int, string> factory)
+    public static byte[]? Compose(int sector, ReadOnlySpan<byte> held, IReadOnlySet<FirmwareEdit> wanted, IReadOnlyDictionary<int, string> factory, IReadOnlyDictionary<FirmwareEdit, string>? choices = null)
     {
         if (held.Length != SectorSize || !factory.TryGetValue(sector, out string? factoryHash)) return null;
         byte[] section = held.ToArray();
@@ -384,7 +434,15 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
             .ToList();
         foreach (var (_, change) in inSector) Put(section, sector, change.Address, change.Factory);
         if (!Convert.ToHexString(SHA256.HashData(section)).Equals(factoryHash, StringComparison.Ordinal)) return null;
-        foreach (var (edit, change) in inSector.Where(pair => wanted.Contains(pair.edit))) Put(section, sector, change.Address, change.Active);
+        foreach (var (edit, change) in inSector.Where(pair => wanted.Contains(pair.edit)))
+        {
+            var active = change.Active;
+            if (edit.Choices is not null && choices is not null && choices.TryGetValue(edit, out string? id)
+                && edit.Choices.FirstOrDefault(choice => choice.Id == id) is { } chosen
+                && chosen.Changes.FirstOrDefault(c => c.Address == change.Address) is { } match)
+                active = match.Active;
+            Put(section, sector, change.Address, active);
+        }
         return section;
     }
 
@@ -393,15 +451,26 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         for (int i = 0; i < bytes.Count; i++) section[address - sector + i] = bytes[i];
     }
 
-    /// <summary>What applying would write, to have exactly the wanted edits on.</summary>
-    /// <param name="edits">The edits made for the headset.</param>
-    /// <param name="wanted">The edits ticked.</param>
+    /// <summary>What applying would write, to have exactly the wanted edits and choices on.</summary>
+    /// <param name="edits">The edits considered (all edits, or those for one device).</param>
+    /// <param name="wanted">The edits ticked or set to a non-factory choice.</param>
     /// <param name="installed">The edits on now, or null where that is not known.</param>
-    public static EditPlan Plan(IReadOnlyList<FirmwareEdit> edits, IReadOnlySet<FirmwareEdit> wanted, IReadOnlySet<FirmwareEdit>? installed)
+    /// <param name="wantedChoices">For multi-choice edits in <paramref name="wanted"/>, the chosen option id.</param>
+    /// <param name="installedChoices">For multi-choice edits in <paramref name="installed"/>, the currently installed option id.</param>
+    public static EditPlan Plan(IReadOnlyList<FirmwareEdit> edits, IReadOnlySet<FirmwareEdit> wanted, IReadOnlySet<FirmwareEdit>? installed,
+        IReadOnlyDictionary<FirmwareEdit, string>? wantedChoices = null, IReadOnlyDictionary<FirmwareEdit, string>? installedChoices = null)
     {
-        var changing = installed is null
-            ? edits.ToList()
-            : edits.Where(edit => wanted.Contains(edit) != installed.Contains(edit)).ToList();
+        bool Differs(FirmwareEdit edit)
+        {
+            bool want = wanted.Contains(edit);
+            bool have = installed!.Contains(edit);
+            if (want != have) return true;
+            if (!want || edit.Choices is null) return false;
+            string? wantId = wantedChoices is not null && wantedChoices.TryGetValue(edit, out string? w) ? w : edit.Choices[0].Id;
+            string? haveId = installedChoices is not null && installedChoices.TryGetValue(edit, out string? h) ? h : null;
+            return wantId != haveId;
+        }
+        var changing = installed is null ? edits.ToList() : edits.Where(Differs).ToList();
         // Headset sections first, then transmitter sections; within each target, edits coming off before edits going on.
         var sectors = changing.Where(edit => edit.Target == EditTarget.Headset && !wanted.Contains(edit)).SelectMany(edit => edit.Sectors.Reverse())
             .Concat(changing.Where(edit => edit.Target == EditTarget.Headset && wanted.Contains(edit)).SelectMany(edit => edit.Sectors))

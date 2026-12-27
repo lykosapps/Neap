@@ -12,10 +12,11 @@ stays in the commit history.
 
 ## Unreleased
 
-- **Transmitter dark when disconnected (Stealth Pro II).** A new firmware edit
-  on the Firmware page keeps the Charging Dock or USB Transmitter's status
-  light off while the headset is switched off, rather than blinking.
-  ([#20](https://github.com/lykosapps/Neap/issues/20))
+- **Transmitter firmware edits (Stealth Pro II).** The Firmware page now
+  separates Headset and Transmitter edits into their own cards and adds two
+  transmitter edits: keep the status ring dark while the headset is off
+  ([#20](https://github.com/lykosapps/Neap/issues/20)), and change the
+  pulsing red mic-mute light to steady red, steady orange, or off.
 
 ## 0.6.0 — 2026-12-27
 

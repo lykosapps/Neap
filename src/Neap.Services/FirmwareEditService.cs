@@ -98,11 +98,33 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
     /// <summary>Gets the edits made for the headset, connected or last seen.</summary>
     public IReadOnlyList<FirmwareEdit> Edits => FirmwareEdit.For(Seen().Model);
 
-    /// <summary>Gets the edits on now, or null where that is not known.</summary>
+    /// <summary>Gets the edits made for one device on this headset, connected or last seen.</summary>
+    public IReadOnlyList<FirmwareEdit> EditsFor(EditTarget target) =>
+        Edits.Where(edit => edit.Target == target).ToList();
+
+    /// <summary>Gets the edits on now across all devices, or null where any is not known.</summary>
     public IReadOnlySet<FirmwareEdit>? Installed => FirmwareEdit.InstalledIn(Edits, Build, Flash);
 
-    /// <summary>Gets the edits confirmed as installed, even when another edit's state is not known.</summary>
+    /// <summary>Gets the edits on now for one device, or null where any edit for that device is not known.</summary>
+    public IReadOnlySet<FirmwareEdit>? InstalledFor(EditTarget target) =>
+        FirmwareEdit.InstalledIn(EditsFor(target), Build, Flash);
+
+    /// <summary>Gets the edits confirmed as installed across all devices.</summary>
     public IReadOnlySet<FirmwareEdit> KnownInstalled => FirmwareEdit.KnownInstalledIn(Edits, Build, Flash);
+
+    /// <summary>Gets the edits confirmed as installed for one device.</summary>
+    public IReadOnlySet<FirmwareEdit> KnownInstalledFor(EditTarget target) =>
+        FirmwareEdit.KnownInstalledIn(EditsFor(target), Build, Flash);
+
+    /// <summary>Gets the installed choice id for each multi-choice edit that is currently installed.</summary>
+    public IReadOnlyDictionary<FirmwareEdit, string> InstalledChoicesFor(EditTarget target)
+    {
+        var map = new Dictionary<FirmwareEdit, string>();
+        foreach (var edit in EditsFor(target))
+            if (edit.ChoiceIn(Build, Flash) is { } choice)
+                map[edit] = choice.Id;
+        return map;
+    }
 
     /// <summary>Gets what Neap knows of the headset before writing.</summary>
     /// <remarks>
@@ -181,11 +203,15 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
             .ToList()
         : [];
 
-    /// <summary>Whether an edit is on the connected headset.</summary>
+    /// <summary>Whether an edit is on the connected device.</summary>
     public EditStatus StatusOf(FirmwareEdit edit) => edit.StatusIn(Build, Flash);
 
-    /// <summary>What applying these edits would write.</summary>
-    public EditPlan Plan(IReadOnlySet<FirmwareEdit> wanted) => FirmwareEdit.Plan(Edits, wanted, Installed);
+    /// <summary>Which non-factory choice is installed for a multi-choice edit, or null.</summary>
+    public EditChoice? ChoiceOf(FirmwareEdit edit) => edit.ChoiceIn(Build, Flash);
+
+    /// <summary>What applying these edits would write for one device.</summary>
+    public EditPlan Plan(EditTarget target, IReadOnlySet<FirmwareEdit> wanted, IReadOnlyDictionary<FirmwareEdit, string>? wantedChoices = null) =>
+        FirmwareEdit.Plan(EditsFor(target), wanted, InstalledFor(target), wantedChoices, InstalledChoicesFor(target));
 
     /// <summary>Reads the flash again at every place the headset's edits change.</summary>
     /// <remarks>
@@ -255,7 +281,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
                     }
                     // A read can come back wrong, most often straight after the headset connects, and would show
                     // an edit that is intact as changed by something else. So a read that fits neither is asked again.
-                    if (!change.Accounts(run))
+                    if (!edit.Accounts(change, run))
                     {
                         AppLog.Write(string.Create(CultureInfo.InvariantCulture,
                             $"firmware edits: {change.Address:X8} read as neither the factory's bytes nor the edit's, so it is read again"));
@@ -280,25 +306,29 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         return read;
     }
 
-    /// <summary>Writes what it takes to have exactly these edits on, one step at a time.</summary>
-    /// <param name="wanted">The edits ticked. None is restoring stock.</param>
+    /// <summary>Writes what it takes to have exactly these edits and choices on for one device, one step at a time.</summary>
+    /// <param name="target">Which device to write: the headset or its transmitter.</param>
+    /// <param name="wanted">The edits ticked or set to a non-factory choice for this device. None is restoring factory.</param>
+    /// <param name="wantedChoices">For multi-choice edits in <paramref name="wanted"/>, the chosen option id.</param>
     /// <param name="report">Told each step as it starts, and how far the write has got.</param>
-    /// <param name="cancel">Stops a wait for the headset in download mode; nothing else can be stopped part way.</param>
-    public async Task<ApplyOutcome> Apply(IReadOnlySet<FirmwareEdit> wanted, Action<ApplyProgress> report, CancellationToken cancel)
+    /// <param name="cancel">Stops a wait for the device in download mode; nothing else can be stopped part way.</param>
+    public async Task<ApplyOutcome> Apply(EditTarget target, IReadOnlySet<FirmwareEdit> wanted,
+        IReadOnlyDictionary<FirmwareEdit, string>? wantedChoices, Action<ApplyProgress> report, CancellationToken cancel)
     {
         if (writer is null) throw new InvalidOperationException("this headset's firmware cannot be written by this build");
-        // With the headset off, its edits as last read may be out of date, so every section the edits touch is read
-        // in download mode and only those that differ are written.
-        var plan = Connected ? Plan(wanted) : FirmwareEdit.Plan(Edits, wanted, null);
+        var deviceEdits = EditsFor(target);
+        bool reachable = target == EditTarget.Headset ? Connected : Readiness.TransmitterConnected;
+        var plan = reachable
+            ? Plan(target, wanted, wantedChoices)
+            : FirmwareEdit.Plan(deviceEdits, wanted, null, wantedChoices);
         var sessions = FirmwareEdit.Sessions(plan);
         string build = Build ?? "unknown";
         AppLog.Write(string.Create(CultureInfo.InvariantCulture,
-            $"firmware edits: applying [{string.Join(", ", wanted.Select(edit => edit.Id))}], {plan.Sectors.Count} sections in {sessions.Count} sessions: {string.Join(", ", plan.Sectors.Select(sector => sector.ToString("X8", CultureInfo.InvariantCulture)))}"));
+            $"firmware edits ({target}): applying [{string.Join(", ", wanted.Select(edit => edit.Id))}], {plan.Sectors.Count} sections in {sessions.Count} sessions: {string.Join(", ", plan.Sectors.Select(sector => sector.ToString("X8", CultureInfo.InvariantCulture)))}"));
 
-        var outcomeTarget = sessions.Any(session => session.Target == EditTarget.Headset) ? EditTarget.Headset : EditTarget.Transmitter;
-        return await Run(sessions.Count, outcomeTarget, report, cancel: cancel, steps: async say =>
+        return await Run(sessions.Count, target, report, cancel: cancel, steps: async say =>
         {
-            _target = outcomeTarget;
+            _target = target;
             say(EditStep.Check, 0);
             var blockers = FirmwareEdit.Blockers(plan.Changing, Readiness with { SwarmRunning = SwarmRunning() });
             if (blockers.Count > 0) return Stop(ApplyResult.FailedBeforeWrite, $"not ready: {string.Join(", ", blockers)}");
@@ -319,7 +349,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
                     byte[] held = await writer.Read(sector);
                     // Checked before it is saved: a refused section is not written, so needs no backup, and saved it
                     // would become the newest one, which the page lists as the way back and Restore then refuses.
-                    if (FirmwareEdit.Compose(sector, held, wanted, writer.FactorySections) is not { } section)
+                    if (FirmwareEdit.Compose(sector, held, wanted, writer.FactorySections, wantedChoices) is not { } section)
                         return Stop(ApplyResult.Refused, Hex($"section {sector:X8} holds something other than the factory firmware and Neap's edits, so it is neither saved nor written"));
                     Backed(SaveBackup(sector, held, build));
                     before.Add((sector, held));

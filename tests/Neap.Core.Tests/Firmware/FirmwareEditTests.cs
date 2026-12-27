@@ -1,4 +1,5 @@
 using Neap.Core.Firmware;
+using Neap.Core.Pretend;
 
 namespace Neap.Core.Tests.Firmware;
 
@@ -7,6 +8,7 @@ public class FirmwareEditTests
     private static readonly FirmwareEdit Cycle = FirmwareEdit.NoiseCycle;
     private static readonly FirmwareEdit Light = FirmwareEdit.LightOffWhenDisconnected;
     private static readonly FirmwareEdit TransmitterLight = FirmwareEdit.TransmitterLightOffWhenDisconnected;
+    private static readonly FirmwareEdit MuteLight = FirmwareEdit.TransmitterMuteLight;
     private static readonly IReadOnlyList<FirmwareEdit> Edits = FirmwareEdit.For(HeadsetModels.StealthProII);
     private const string Build = "4.107.703.0";
 
@@ -19,7 +21,7 @@ public class FirmwareEditTests
     // -- which edits, and whether they are on ----------------------------------
 
     [Fact]
-    public void TheStealthProIIHasTheNoiseCycleAndBothLights() => Assert.Equal([Cycle, Light, TransmitterLight], Edits);
+    public void TheStealthProIIHasTheNoiseCycleAndBothLights() => Assert.Equal([Cycle, Light, TransmitterLight, MuteLight], Edits);
 
     // SHA-256 of the code as SP2Tools assembled and checked it, so a mistyped byte is caught here and not on a headset.
     [Fact]
@@ -170,13 +172,41 @@ public class FirmwareEditTests
     public void TheFlashListsTheEditsOn() =>
         Assert.Equal(Set(Light), FirmwareEdit.InstalledIn(Edits, Build,
             Flash((CycleCode, false), (CycleCall, false), (Light.Changes[0], true),
-                (TransmitterLight.Changes[0], false), (TransmitterLight.Changes[1], false))));
+                (TransmitterLight.Changes[0], false), (TransmitterLight.Changes[1], false),
+                (MuteLight.Changes[0], false))));
 
     [Fact]
     public void AnAlteredEditLeavesWhatIsOnUnknown() =>
         Assert.Null(FirmwareEdit.InstalledIn(Edits, Build,
             Flash((CycleCode, false), (CycleCall, true), (Light.Changes[0], true),
-                (TransmitterLight.Changes[0], false), (TransmitterLight.Changes[1], false))));
+                (TransmitterLight.Changes[0], false), (TransmitterLight.Changes[1], false),
+                (MuteLight.Changes[0], false))));
+
+    [Fact]
+    public void MultiChoiceMuteLightTracksEachOptionAndComposesIt()
+    {
+        var flash = new PretendFlash();
+        int sector = MuteLight.Sectors[0];
+        var choices = new Dictionary<FirmwareEdit, string> { [MuteLight] = "steady_orange" };
+        byte[]? orange = FirmwareEdit.Compose(sector, flash.Read(sector), Set(MuteLight), flash.FactorySections, choices);
+        Assert.NotNull(orange);
+        Assert.Equal(Convert.FromHexString("010600000000"), orange[0x26..0x2C]);
+
+        var read = FirmwareEdit.FlashFrom([MuteLight], new Dictionary<int, byte[]> { [sector] = orange }, null);
+        Assert.Equal(EditStatus.Installed, MuteLight.StatusIn(Build, read));
+        Assert.Equal("steady_orange", MuteLight.ChoiceIn(Build, read)?.Id);
+
+        // Changing from steady_orange to off produces a plan with 1 transmitter session.
+        var switchPlan = FirmwareEdit.Plan([MuteLight], Set(MuteLight), Set(MuteLight),
+            new Dictionary<FirmwareEdit, string> { [MuteLight] = "off" },
+            new Dictionary<FirmwareEdit, string> { [MuteLight] = "steady_orange" });
+        Assert.Equal([MuteLight], switchPlan.Changing);
+        Assert.Equal(1, switchPlan.Sessions);
+
+        // Same choice produces no changes.
+        var samePlan = FirmwareEdit.Plan([MuteLight], Set(MuteLight), Set(MuteLight), choices, choices);
+        Assert.True(samePlan.Nothing);
+    }
 
     [Fact]
     public void KnownInstalledKeepsConfirmedEditsEvenWhenAnotherIsUnknown()
@@ -306,9 +336,9 @@ public class FirmwareEditTests
     [Fact]
     public void UntickingEverythingRestoresStock()
     {
-        var plan = FirmwareEdit.Plan(Edits, Set(), Set(Cycle, Light, TransmitterLight));
-        Assert.Equal([Cycle, Light, TransmitterLight], plan.Changing);
-        Assert.Equal(4, plan.Sectors.Count);
+        var plan = FirmwareEdit.Plan(Edits, Set(), Set(Cycle, Light, TransmitterLight, MuteLight));
+        Assert.Equal([Cycle, Light, TransmitterLight, MuteLight], plan.Changing);
+        Assert.Equal(5, plan.Sectors.Count);
         Assert.Equal(3, plan.Sessions);
     }
 
@@ -317,7 +347,7 @@ public class FirmwareEditTests
     {
         var plan = FirmwareEdit.Plan(Edits, Set(Light), installed: null);
         Assert.True(plan.UpToSectors);
-        Assert.Equal(4, plan.Sectors.Count);
+        Assert.Equal(5, plan.Sectors.Count);
         Assert.Equal(3, plan.Sessions);
     }
 

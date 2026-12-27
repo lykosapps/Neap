@@ -37,7 +37,7 @@ function Get-State($Element) { [string]$Element.GetCurrentPattern([System.Window
 Section 'the Firmware page keeps focus on a ticked row'
 Start-NeapPretend -Page firmware -Flags @()
 try {
-    $names = 'Headset dark when disconnected', 'Noise cancellation on the Mode button'
+    $names = 'Headset: Dark when disconnected', 'Headset: Noise cancellation on the Mode button'
     Wait-Until { $null -ne (Find-Tick $names[0]) -or $null -ne (Find-Tick $names[1]) } 15 | Out-Null
     $name = $names | Where-Object { Find-Tick $_ } | Select-Object -First 1
     Check ($null -ne $name) 'the Firmware page opens in a practice run, with edits to tick'
@@ -76,23 +76,24 @@ try {
 }
 finally { Stop-NeapPretend }
 
-$light = 'Headset dark when disconnected'
-$txLight = 'Transmitter dark when disconnected'
+$light = 'Headset: Dark when disconnected'
+$txLight = 'Transmitter: Dark when disconnected'
+$cycle = 'Headset: Noise cancellation on the Mode button'
+$applyHeadset = 'Apply headset edits'
+$removeHeadset = 'Remove headset edits'
+$applyTx = 'Apply transmitter edits'
 # Each edit's state is a chip with the state's word; the light edit is the one ticked.
 function Get-StateCount([string]$State) { @(Get-Texts | Where-Object { $_ -eq $State }).Count }
 
-# Presses a page button, then the same button in the dialog that asks first.
-# The dialog can be a window of its own or drawn over the page, so its button
-# is told from the page's by being a different element.
-function Confirm-Press([string]$Name) {
-    $page = Find-Anywhere $Name
-    $first = $page.GetRuntimeId() -join '.'
+# Presses a card button (by accessible name), then the confirm button in the dialog.
+function Confirm-Press([string]$ButtonName, [string]$DialogButton) {
+    $page = Find-Anywhere $ButtonName
     Press $page
     $asked = $null
     Check (Wait-Until {
-        $script:asked = @(Find-Anywhere $Name) + @(Find-All $Name) | Where-Object { $_ -and ($_.GetRuntimeId() -join '.') -ne $first } | Select-Object -Last 1
+        $script:asked = Find-Anywhere $DialogButton
         $null -ne $script:asked
-    } 6) "pressing $Name asks first"
+    } 6) "pressing $ButtonName asks first"
     Press $script:asked
 }
 
@@ -123,7 +124,7 @@ function Find-BackupRestore {
 }
 
 # The three themes the run card, the chips and the backups are looked over in:
-# dark, which also checks Remove all edits, then light and high contrast.
+# dark, which also checks Remove edits, then light and high contrast.
 $themes = @(
     @{ Theme = 'dark'; Flags = @(); Name = '' },
     @{ Theme = 'light'; Flags = @(); Name = '-light' },
@@ -136,12 +137,12 @@ foreach ($theme in $themes) {
     Section "an edit applied reads as active, and restoring factory reads as factory ($in)"
     Start-NeapPretend -Page firmware -Theme $theme.Theme -Flags $theme.Flags
     try {
-        Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 15) 'all three edits read as factory from the pretend flash'
+        Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits read as factory from the pretend flash'
         if ($theme.Name) { Save-Shot "firmware-chips$($theme.Name)" -Whole | ForEach-Object { $_.Dispose() } }
         Press (Find-Tick $light)
-        Confirm-Press 'Apply'
+        Confirm-Press $applyHeadset 'Apply'
         Check (Wait-Until { Find-Text $done } 60) 'applying ends done'
-        Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 -and (Get-StateCount 'Not installed') -eq 2 } 10) "and '$light' then reads as active, the others as factory"
+        Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 -and (Get-StateCount 'Not installed') -eq 3 } 10) "and '$light' then reads as active, the others as factory"
         Save-Shot "firmware-run-done$($theme.Name)" -Whole | ForEach-Object { $_.Dispose() }
         Close-Run
         Show-Backups
@@ -149,14 +150,14 @@ foreach ($theme in $themes) {
         Save-Shot "firmware-applied$($theme.Name)" -Whole | ForEach-Object { $_.Dispose() }
 
         if (-not $theme.Name) {
-            Confirm-Press 'Remove all edits'
+            Confirm-Press $removeHeadset 'Remove edits'
             Check (Wait-Until { Find-Text $done } 60) 'restoring factory ends done'
-            Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 10) 'and all three read as factory again'
+            Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 10) 'and all four read as factory again'
             Close-Run
             $rows = @(Search { $script:Window.FindAll($Scope::Descendants, (New-Condition ControlTypeProperty ([System.Windows.Automation.ControlType]::Button))) } |
                 Where-Object { $_.Current.Name -like "Restore $light, saved *" })
             Check ($rows.Count -eq 1) "after two writes to its part, '$light' lists only its newest backup (rows: $($rows.Count))"
-            Check ($rows.Count -eq 1 -and $rows[0].Current.Name -like '*Holds the edit') "and it says it holds the edit, as it was saved before Remove all edits ($($rows[0].Current.Name))"
+            Check ($rows.Count -eq 1 -and $rows[0].Current.Name -like '*Holds the edit') "and it says it holds the edit, as it was saved before Remove edits ($($rows[0].Current.Name))"
             Check ((Test-Present (Find-Anywhere 'Restore from file')) -and (Test-Present (Find-Anywhere 'Show in folder'))) 'Restore from file and Show in folder are offered'
         }
     }
@@ -165,9 +166,9 @@ foreach ($theme in $themes) {
     Section "a write that is lost is put back ($in)"
     Start-NeapPretend -Page firmware -Theme $theme.Theme -Flags (@('--firmware-reverts') + $theme.Flags)
     try {
-        Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 15) 'all three edits start as factory'
+        Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits start as factory'
         Press (Find-Tick $light)
-        Confirm-Press 'Apply'
+        Confirm-Press $applyHeadset 'Apply'
         Check (Wait-Until { Find-Text $putBack } 60) 'the run says the section was put back'
         Show-Backups
         Save-Shot "firmware-put-back$($theme.Name)" -Whole | ForEach-Object { $_.Dispose() }
@@ -178,16 +179,16 @@ foreach ($theme in $themes) {
 Section 'with Swarm II running, Apply says to quit it and writes nothing; once it quits, Apply works'
 Start-NeapPretend -Page firmware -Flags @()
 try {
-    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 15) 'all three edits start as factory'
+    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits start as factory'
     Send-Pretend 'start Turtle Beach Swarm II' | Out-Null
     Press (Find-Tick $light)
-    Press (Find-Anywhere 'Apply')
+    Press (Find-Anywhere $applyHeadset)
     Check (Wait-Until { Find-Text $swarm } 6) 'pressing Apply says to quit Swarm II'
     Press (Find-Id 'CloseButton')
     Check (Wait-Until { -not (Find-Text $swarm) } 6) 'OK closes it'
-    Check ((Get-StateCount 'Not installed') -eq 3 -and -not (Find-Text $plug)) 'and no run started'
+    Check ((Get-StateCount 'Not installed') -eq 4 -and -not (Find-Text $plug)) 'and no run started'
     Send-Pretend 'stop Turtle Beach Swarm II' | Out-Null
-    Confirm-Press 'Apply'
+    Confirm-Press $applyHeadset 'Apply'
     Check (Wait-Until { Find-Text $done } 60) 'with Swarm II closed, applying ends done'
 }
 finally { Stop-NeapPretend }
@@ -195,9 +196,9 @@ finally { Stop-NeapPretend }
 Section 'a Swarm II recovery while the headset is off reads as factory once it connects again'
 Start-NeapPretend -Page firmware -Flags @()
 try {
-    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 15) 'all three edits start as factory'
+    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits start as factory'
     Press (Find-Tick $light)
-    Confirm-Press 'Apply'
+    Confirm-Press $applyHeadset 'Apply'
     Check (Wait-Until { Find-Text $done } 60) 'applying ends done'
     Close-Run
     Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 } 10) "'$light' reads as active"
@@ -205,7 +206,7 @@ try {
     Check (Wait-Until { (Get-Texts) -notcontains 'Headset connected' } 30) 'Neap sees the headset switch off'
     Send-Pretend 'recover' | Out-Null
     Send-Pretend 'on' | Out-Null
-    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 30) 'once the headset connects again, all three read as factory, as the recovery left them'
+    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 30) 'once the headset connects again, all four read as factory, as the recovery left them'
     Check (-not (Test-Present (Find-Anywhere 'Check again'))) 'with every state known, Check again is not offered'
 }
 finally { Stop-NeapPretend }
@@ -213,12 +214,12 @@ finally { Stop-NeapPretend }
 Section 'transmitter edit asks to replug the transmitter and reads back as installed'
 Start-NeapPretend -Page firmware -Flags @()
 try {
-    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 15) 'all three edits start as factory'
+    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits start as factory'
     Press (Find-Tick $txLight)
-    Confirm-Press 'Apply'
+    Confirm-Press $applyTx 'Apply'
     Check (Wait-Until { Find-Text $plugTx } 15) 'applying a transmitter edit asks to replug the transmitter'
     Check (Wait-Until { Find-Text $doneTx } 60) 'applying ends with the transmitter ready message'
-    Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 -and (Get-StateCount 'Not installed') -eq 2 } 10) "'$txLight' reads as active, the others as factory"
+    Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 -and (Get-StateCount 'Not installed') -eq 3 } 10) "'$txLight' reads as active, the others as factory"
     Save-Shot 'firmware-transmitter-done' -Whole | ForEach-Object { $_.Dispose() }
     Press (Find-Id 'TakeoverCloseButton')
     Wait-Until { -not (Find-Text $doneTx) } 6 | Out-Null
@@ -228,19 +229,19 @@ finally { Stop-NeapPretend }
 Section 'both edits at once: the second session asks to plug in again, and Stop there says part is written'
 Start-NeapPretend -Page firmware -Flags @()
 try {
-    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 3 } 15) 'all three edits start as factory'
+    Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits start as factory'
     Press (Find-Tick $light)
-    Press (Find-Tick 'Noise cancellation on the Mode button')
-    Confirm-Press 'Apply'
+    Press (Find-Tick $cycle)
+    Confirm-Press $applyHeadset 'Apply'
     Check (Wait-Until { Find-Text $plugAgain } 90) 'after the first session is written and read back, the run asks to unplug and plug in again'
     Check (-not (Test-Present (Find-Id 'TakeoverCloseButton'))) 'while the run waits, it offers no Close'
-    Check (-not (Find-Anywhere 'Apply').Current.IsEnabled -and -not (Find-Anywhere 'Remove all edits').Current.IsEnabled) 'and the page behind it is switched off'
+    Check (-not (Find-Anywhere $applyHeadset).Current.IsEnabled -and -not (Find-Anywhere $removeHeadset).Current.IsEnabled) 'and the page behind it is switched off'
     Save-Shot 'firmware-plug-again' -Whole | ForEach-Object { $_.Dispose() }
     Press (Find-Anywhere 'Stop')
     Check (Wait-Until { Find-Text $stoppedPart } 15) 'Stop there says part of the change is written'
-    Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 -and (Get-StateCount 'Not installed') -eq 2 } 10) 'and the chips show what was read back: noise cycle active, the others factory'
+    Check (Wait-Until { (Get-StateCount 'Installed') -eq 1 -and (Get-StateCount 'Not installed') -eq 3 } 10) 'and the chips show what was read back: noise cycle active, the others factory'
     Close-Run
-    Check ((Get-State (Find-Tick $light)) -eq 'On' -and (Find-Anywhere 'Apply').Current.IsEnabled) 'the light stays ticked and Apply can be pressed to finish'
+    Check ((Get-State (Find-Tick $light)) -eq 'On' -and (Find-Anywhere $applyHeadset).Current.IsEnabled) 'the light stays ticked and Apply can be pressed to finish'
     Save-Shot 'firmware-stopped-part' -Whole | ForEach-Object { $_.Dispose() }
 
     # With the noise cycle on the headset, the modes are offered in the order its Mode button steps through them.
@@ -269,7 +270,7 @@ try {
     Show-Backups
     $part1 = Search {
         @($script:Window.FindAll($Scope::Descendants, (New-Condition ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))) |
-            Where-Object { $_.Current.Name -like 'Restore Noise cancellation on the Mode button, part 1 of 2, saved *' } | Select-Object -First 1
+            Where-Object { $_.Current.Name -like 'Restore Headset: Noise cancellation on the Mode button, part 1 of 2, saved *' } | Select-Object -First 1
     }
     Check ($null -ne $part1 -and $part1.Current.Name -like '*Holds the factory firmware') "the code's backup is listed, holding the factory firmware ($($part1.Current.Name))"
     if ($part1) {

@@ -1905,8 +1905,11 @@
   <data name="Firmware_CannotWrite.Message" xml:space="preserve">
     <value>You can see which edits fit it and whether they're installed.</value>
   </data>
-  <data name="Firmware_EditsHeading.Text" xml:space="preserve">
-    <value>Edits</value>
+  <data name="Firmware_HeadsetHeading.Text" xml:space="preserve">
+    <value>Headset</value>
+  </data>
+  <data name="Firmware_TransmitterHeading.Text" xml:space="preserve">
+    <value>Transmitter</value>
   </data>
   <data name="Firmware_NoEdits.Text" xml:space="preserve">
     <value>No edits for this headset.</value>
@@ -1934,6 +1937,9 @@
   </data>
   <data name="Firmware_StepCheck" xml:space="preserve">
     <value>Check the headset</value>
+  </data>
+  <data name="Firmware_StepCheckTransmitter" xml:space="preserve">
+    <value>Check the transmitter</value>
   </data>
   <data name="Firmware_StepBackup" xml:space="preserve">
     <value>Back up</value>
@@ -1983,6 +1989,9 @@
   <data name="Firmware_Unknown" xml:space="preserve">
     <value>Couldn't read the headset's firmware.</value>
   </data>
+  <data name="Firmware_UnknownTransmitter" xml:space="preserve">
+    <value>Couldn't read the transmitter's firmware.</value>
+  </data>
   <data name="Firmware_BlockedNotConnected" xml:space="preserve">
     <value>Switch the headset on so Neap can check it.</value>
   </data>
@@ -2010,10 +2019,25 @@
     <value>Apply</value>
   </data>
   <data name="Firmware_RestoreStock.Content" xml:space="preserve">
-    <value>Remove all edits</value>
+    <value>Remove edits</value>
   </data>
   <data name="Firmware_RestoreStock" xml:space="preserve">
-    <value>Remove all edits</value>
+    <value>Remove edits</value>
+  </data>
+  <data name="Firmware_ApplyHeadsetName" xml:space="preserve">
+    <value>Apply headset edits</value>
+  </data>
+  <data name="Firmware_RemoveHeadsetName" xml:space="preserve">
+    <value>Remove headset edits</value>
+  </data>
+  <data name="Firmware_ApplyTransmitterName" xml:space="preserve">
+    <value>Apply transmitter edits</value>
+  </data>
+  <data name="Firmware_RemoveTransmitterName" xml:space="preserve">
+    <value>Remove transmitter edits</value>
+  </data>
+  <data name="Firmware_EditAccessibleName" xml:space="preserve">
+    <value>{0}: {1}</value>
   </data>
   <data name="Firmware_Progress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Progress</value>
@@ -2025,7 +2049,7 @@
     <value>Stop</value>
   </data>
   <data name="Firmware_BackupsNote.Text" xml:space="preserve">
-    <value>Neap saves the firmware before each change. If an edit stops the headset starting, restore these backups.</value>
+    <value>Neap saves the firmware before each change. If an edit stops the headset or transmitter starting, restore these backups.</value>
   </data>
   <data name="Firmware_TickHelp" xml:space="preserve">
     <value>{0} State: {1}. {2}</value>
@@ -2036,18 +2060,40 @@
     <comment>An edit's state as a screen reader says it when it changes. {0} is the edit; {1} its state, such as Installed or Not installed.</comment>
   </data>
   <data name="Firmware_LightOff" xml:space="preserve">
-    <value>Headset dark when disconnected</value>
-    <comment>The name of a firmware edit.</comment>
+    <value>Dark when disconnected</value>
+    <comment>The name of a firmware edit inside the Headset card.</comment>
   </data>
   <data name="Firmware_LightOffDescription" xml:space="preserve">
-    <value>The headset's light stays dark until it connects again.</value>
+    <value>The power light stays off instead of blinking until it connects again.</value>
   </data>
   <data name="Firmware_TransmitterLightOff" xml:space="preserve">
-    <value>Transmitter dark when disconnected</value>
-    <comment>The name of a firmware edit.</comment>
+    <value>Dark when disconnected</value>
+    <comment>The name of a firmware edit inside the Transmitter card.</comment>
   </data>
   <data name="Firmware_TransmitterLightOffDescription" xml:space="preserve">
-    <value>The transmitter's status light stays dark while the headset is off.</value>
+    <value>The status ring stays off instead of blinking while the headset is off.</value>
+  </data>
+  <data name="Firmware_TransmitterMuteLight" xml:space="preserve">
+    <value>Mic mute light</value>
+    <comment>The name of a multi-choice firmware edit inside the Transmitter card.</comment>
+  </data>
+  <data name="Firmware_TransmitterMuteLightDescription" xml:space="preserve">
+    <value>Status ring while the microphone is muted.</value>
+  </data>
+  <data name="Firmware_MuteLightFactory" xml:space="preserve">
+    <value>Pulsing red (factory)</value>
+  </data>
+  <data name="Firmware_MuteLightSteadyRed" xml:space="preserve">
+    <value>Steady red</value>
+  </data>
+  <data name="Firmware_MuteLightSteadyOrange" xml:space="preserve">
+    <value>Steady orange</value>
+  </data>
+  <data name="Firmware_MuteLightOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Firmware_EditWithChoice" xml:space="preserve">
+    <value>{0} ({1})</value>
   </data>
   <data name="Firmware_PlanNothing" xml:space="preserve">
     <value>Nothing to change.</value>
@@ -2059,6 +2105,14 @@
   <data name="Firmware_PlanUpTo" xml:space="preserve">
     <value>Neap checks the headset's firmware first and changes only what's needed. Plug-ins needed: up to {0}.</value>
     <comment>{0} is the most times the headset is plugged in, 1 or more.</comment>
+  </data>
+  <data name="Firmware_PlanWritesTransmitter" xml:space="preserve">
+    <value>Replugs needed: {0}.</value>
+    <comment>{0} is how many times the transmitter is replugged, 1 or more.</comment>
+  </data>
+  <data name="Firmware_PlanUpToTransmitter" xml:space="preserve">
+    <value>Neap checks the transmitter's firmware first and changes only what's needed. Replugs needed: up to {0}.</value>
+    <comment>{0} is the most times the transmitter is replugged, 1 or more.</comment>
   </data>
   <data name="Firmware_PlanUnknown" xml:space="preserve">
     <value>Some edits couldn't be read. Choose Check again, or tick the edits you want.</value>
@@ -2079,16 +2133,13 @@
     <value>Apply these edits?</value>
   </data>
   <data name="Firmware_RestoreStockTitle" xml:space="preserve">
-    <value>Remove all edits?</value>
+    <value>Remove edits?</value>
   </data>
   <data name="Firmware_ApplyWarning" xml:space="preserve">
     <value>You'll switch the headset off and plug a USB-C cable from this PC into its left ear cup. Neap backs up the firmware first and checks every change, and you can restore a backup at any time.</value>
   </data>
   <data name="Firmware_ApplyWarningTransmitter" xml:space="preserve">
     <value>You'll unplug the transmitter's USB cable and plug it back in. Neap backs up the firmware first and checks every change, and you can restore a backup at any time.</value>
-  </data>
-  <data name="Firmware_ApplyWarningBoth" xml:space="preserve">
-    <value>You'll plug the switched-off headset in over USB-C, and unplug and replug the transmitter's USB cable. Neap backs up the firmware first and checks every change, and you can restore a backup at any time.</value>
   </data>
   <data name="Firmware_RunApplying" xml:space="preserve">
     <value>Applying edits…</value>
@@ -2254,8 +2305,8 @@
     <value>Neap couldn't confirm the change, and couldn't confirm putting back what was there. Restore the newest backup before using the transmitter.</value>
   </data>
   <data name="Firmware_BackupLinePart" xml:space="preserve">
-    <value>{0}, part {1} of {2}, saved {3}</value>
-    <comment>{0} is the edit, {1} which of its parts of the firmware this is, {2} how many it has, {3} when it was saved.</comment>
+    <value>{0}: {1}, part {2} of {3}, saved {4}</value>
+    <comment>{0} is the device, {1} the edit, {2} which of its parts of the firmware this is, {3} how many it has, {4} when it was saved.</comment>
   </data>
   <data name="Firmware_BackupHoldsEdit" xml:space="preserve">
     <value>Holds the edit</value>
@@ -2278,8 +2329,8 @@
     <comment>{0} is the section's address, for a section no edit Neap knows of uses; {1} when it was saved.</comment>
   </data>
   <data name="Firmware_BackupLine" xml:space="preserve">
-    <value>{0}, saved {1}</value>
-    <comment>{0} is the edit the saved section belongs to, {1} when it was saved.</comment>
+    <value>{0}: {1}, saved {2}</value>
+    <comment>{0} is the device, {1} the edit the saved section belongs to, {2} when it was saved.</comment>
   </data>
   <data name="Firmware_RestoreWarning" xml:space="preserve">
     <value>You'll switch the headset off and plug a USB-C cable from this PC into its left ear cup. Neap puts this part of the firmware back as it was saved, then checks it.</value>
