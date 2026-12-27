@@ -215,6 +215,9 @@ Section 'transmitter edit asks to replug the transmitter and reads back as insta
 Start-NeapPretend -Page firmware -Flags @()
 try {
     Check (Wait-Until { (Get-StateCount 'Not installed') -eq 4 } 15) 'all four edits start as factory'
+    Press (Find-Tick 'Transmitter: Mic mute light')
+    Save-Shot 'firmware-mute-light-ticked' -Whole | ForEach-Object { $_.Dispose() }
+    Press (Find-Tick 'Transmitter: Mic mute light')
     Press (Find-Tick $txLight)
     Confirm-Press $applyTx 'Apply'
     Check (Wait-Until { Find-Text $plugTx } 15) 'applying a transmitter edit asks to replug the transmitter'

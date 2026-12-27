@@ -272,34 +272,47 @@ public partial class FirmwarePage : UserControl
         return new StackPanel { Spacing = Space.XS, Children = { header, details } };
     }
 
-    /// <summary>A multi-choice edit row with a label, ComboBox for factory/options, and its status chip.</summary>
+    /// <summary>A multi-choice edit row: same CheckBox as every other edit, with the option ComboBox revealed underneath once ticked.</summary>
     private Control ChoiceRow(FirmwareEdit edit, EditTarget target)
     {
-        var options = new List<(string? Id, string Label)> { (null, FactoryChoiceLabel(edit)) };
-        foreach (var choice in edit.Choices!) options.Add((choice.Id, ChoiceLabel(edit, choice.Id)));
+        var choices = edit.Choices!;
+        var tick = new CheckBox { Content = EditName(edit) };
+        AutomationProperties.SetName(tick, Strings.Format("Firmware_EditAccessibleName", DeviceName(target), EditName(edit)));
 
         var picker = new ComboBox
         {
-            ItemsSource = options.Select(o => o.Label).ToList(),
-            MinWidth = 190,
-            VerticalAlignment = VerticalAlignment.Center,
+            ItemsSource = choices.Select(c => ChoiceLabel(edit, c.Id)).ToList(),
+            MinWidth = 170,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, Space.XS, 0, 0),
         };
-        AutomationProperties.SetName(picker, EditName(edit));
-        picker.SelectionChanged += (_, _) =>
+        AutomationProperties.SetName(picker, Strings.Format("Firmware_EditAccessibleName", DeviceName(target), EditName(edit)));
+
+        tick.IsCheckedChanged += (_, _) =>
         {
-            if (_painting || picker.SelectedIndex < 0 || picker.SelectedIndex >= options.Count) return;
+            if (_painting) return;
             var wanted = WantedFor(target).ToHashSet();
-            string? id = options[picker.SelectedIndex].Id;
-            if (id is null)
+            if (tick.IsChecked == true)
+            {
+                wanted.Add(edit);
+                if (!_wantedChoices.ContainsKey(edit))
+                    _wantedChoices[edit] = AppServices.Firmware.ChoiceOf(edit)?.Id ?? choices[0].Id;
+            }
+            else
             {
                 wanted.Remove(edit);
                 _wantedChoices.Remove(edit);
             }
-            else
-            {
-                wanted.Add(edit);
-                _wantedChoices[edit] = id;
-            }
+            _wanted[target] = wanted;
+            Paint();
+        };
+
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (_painting || picker.SelectedIndex < 0 || picker.SelectedIndex >= choices.Count) return;
+            var wanted = WantedFor(target).ToHashSet();
+            wanted.Add(edit);
+            _wantedChoices[edit] = choices[picker.SelectedIndex].Id;
             _wanted[target] = wanted;
             Paint();
         };
@@ -311,27 +324,31 @@ public partial class FirmwarePage : UserControl
         {
             var firmware = AppServices.Firmware;
             var status = firmware.StatusOf(edit);
-            string? selected = WantedFor(target).Contains(edit) ? WantedChoiceFor(edit) : null;
-            int idx = options.FindIndex(o => o.Id == selected);
+            bool ticked = WantedFor(target).Contains(edit);
+            bool enabled = firmware.CanWrite && !firmware.Busy && status != EditStatus.DoesNotFit;
+            tick.IsChecked = ticked;
+            tick.IsEnabled = enabled;
+            string selected = WantedChoiceFor(edit) ?? choices[0].Id;
+            int idx = choices.ToList().FindIndex(c => c.Id == selected);
             picker.SelectedIndex = idx >= 0 ? idx : 0;
-            picker.IsEnabled = firmware.CanWrite && !firmware.Busy && status != EditStatus.DoesNotFit;
+            picker.IsVisible = ticked;
+            picker.IsEnabled = enabled;
             dot.Classes.Replace(["statusdot", StateTone(status)]);
             word.Text = StateWords(status);
             AutomationProperties.SetName(state, Strings.Format("Firmware_EditState", EditName(edit), word.Text));
             about.Text = status is EditStatus.Installed or EditStatus.NotInstalled ? "" : StatusWords(status, firmware.Build, edit, target, _connected);
             about.IsVisible = about.Text.Length > 0;
-            AutomationProperties.SetHelpText(picker, Strings.Format("Firmware_TickHelp", Description(edit), word.Text, about.Text));
+            AutomationProperties.SetHelpText(tick, Strings.Format("Firmware_TickHelp", Description(edit), word.Text, about.Text));
         });
 
-        var title = new TextBlock { Text = EditName(edit), VerticalAlignment = VerticalAlignment.Center };
-        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Space.M, Children = { title, picker } };
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Space.M };
-        header.Children.Add(left);
+        header.Children.Add(tick);
         Grid.SetColumn(state, 1);
         header.Children.Add(state);
 
-        var details = new StackPanel();
+        var details = new StackPanel { Classes = { "checkdetail" } };
         details.Children.Add(new TextBlock { Text = Description(edit), Classes = { "secondary" }, TextWrapping = TextWrapping.Wrap });
+        details.Children.Add(picker);
         details.Children.Add(about);
         return new StackPanel { Spacing = Space.XS, Children = { header, details } };
     }
@@ -639,12 +656,6 @@ public partial class FirmwarePage : UserControl
         "light_off_disconnected" => Strings.Get("Firmware_LightOffDescription"),
         "transmitter_light_off_disconnected" => Strings.Get("Firmware_TransmitterLightOffDescription"),
         "transmitter_mute_light" => Strings.Get("Firmware_TransmitterMuteLightDescription"),
-        _ => "",
-    };
-
-    private static string FactoryChoiceLabel(FirmwareEdit edit) => edit.Id switch
-    {
-        "transmitter_mute_light" => Strings.Get("Firmware_MuteLightFactory"),
         _ => "",
     };
 

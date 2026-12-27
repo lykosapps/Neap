@@ -2078,10 +2078,7 @@
     <comment>The name of a multi-choice firmware edit inside the Transmitter card.</comment>
   </data>
   <data name="Firmware_TransmitterMuteLightDescription" xml:space="preserve">
-    <value>Status ring while the microphone is muted.</value>
-  </data>
-  <data name="Firmware_MuteLightFactory" xml:space="preserve">
-    <value>Pulsing red (factory)</value>
+    <value>Replace the pulsing red status ring while the microphone is muted.</value>
   </data>
   <data name="Firmware_MuteLightSteadyRed" xml:space="preserve">
     <value>Steady red</value>
