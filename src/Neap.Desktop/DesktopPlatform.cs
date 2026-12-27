@@ -24,15 +24,15 @@ public sealed class DesktopPlatform : IPlatform
 #endif
 
     /// <remarks>A Linux desktop with no X display, or no library to reach it, has no keys to take, and the log says why.</remarks>
-    public IHotkeys CreateHotkeys(MixService mix)
+    public IHotkeys CreateHotkeys(MixService mix, ProfileService profiles)
     {
-        if (OperatingSystem.IsWindows()) return new HotkeyService(mix);
+        if (OperatingSystem.IsWindows()) return new HotkeyService(mix, profiles);
         if (OperatingSystem.IsLinux())
         {
-            if (X11Hotkeys.Unavailable is not { } why) return new X11Hotkeys(mix);
+            if (X11Hotkeys.Unavailable is not { } why) return new X11Hotkeys(mix, profiles);
             AppLog.Write($"keyboard shortcuts: not offered, as {why}");
         }
-        return Unsupported.Hotkeys(mix);
+        return Unsupported.Hotkeys(mix, profiles);
     }
 
     public IRing CreateRing(AudioRoute route) =>

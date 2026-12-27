@@ -20,6 +20,9 @@ stays in the commit history.
   charge level. ([#14](https://github.com/lykosapps/Neap/issues/14))
 - **Swarm II warning.** Neap spots when Turtle Beach Swarm II is running
   and offers a button to close it so both apps don't fight over the headset.
+- **Profile keyboard shortcuts.** Give any profile a global keyboard
+  shortcut on the Profiles page to switch to it from anywhere, including
+  mid-game.
 
 ### Fixed
 

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -38,7 +39,7 @@ public sealed class ProfilesSettings : UserControl
     private string? _confirmingDeleteId;
 
     /// <summary>What a row's button does, which says where the keyboard goes back to after a rebuild.</summary>
-    private enum Role { Apps, Rename, Delete, Confirm, Keep }
+    private enum Role { Apps, Hotkey, Rename, Delete, Confirm, Keep }
 
     /// <summary>The rows' buttons, by profile and by what each does.</summary>
     private readonly Dictionary<(string Id, Role Role), Button> _buttons = [];
@@ -79,6 +80,7 @@ public sealed class ProfilesSettings : UserControl
         AppServices.Profiles.Changed += Paint;
         // An app starting or stopping moves the profile in use without a change to the profiles.
         AppServices.AutoSwitch.Changed += Paint;
+        AppServices.Hotkeys.Changed += OnHotkeysChanged;
         Paint();
         await LoadNames();
         Paint();
@@ -89,7 +91,10 @@ public sealed class ProfilesSettings : UserControl
         base.OnUnloaded(e);
         AppServices.Profiles.Changed -= Paint;
         AppServices.AutoSwitch.Changed -= Paint;
+        AppServices.Hotkeys.Changed -= OnHotkeysChanged;
     }
+
+    private void OnHotkeysChanged() => Dispatcher.UIThread.Post(Paint);
 
     private async Task LoadNames()
     {
@@ -101,7 +106,8 @@ public sealed class ProfilesSettings : UserControl
     {
         var profiles = AppServices.Profiles.All;
         string? defaultId = AppServices.Profiles.DefaultId;
-        string shown = string.Join("\n", profiles.Select(p => $"{p.Id}|{p.Name}|{string.Join(",", p.AssignedApps.Select(app => Described(p, app)))}"))
+        string shown = string.Join("\n", profiles.Select(p =>
+            $"{p.Id}|{p.Name}|{string.Join(",", p.AssignedApps.Select(app => Described(p, app)))}|{p.Hotkey}|{AppServices.Hotkeys.ProfileTrouble(p.Id)}"))
             + $"\n{_confirmingDeleteId}\n{defaultId}\n{AppServices.Profiles.ActiveId}";
         if (shown == _shown) return;
         _shown = shown;
@@ -197,6 +203,20 @@ public sealed class ProfilesSettings : UserControl
             : Strings.Get("Profile_NoApps");
         AutomationProperties.SetHelpText(apps, assigned);
 
+        var actions = new StackPanel { Classes = { "gaprow" }, Children = { apps } };
+        string? shortcutText = profile.Hotkey is { } chord ? new Shortcut(chord.Modifiers, chord.Key).ToString() : null;
+        string? trouble = AppServices.Hotkeys.ProfileTrouble(profile.Id);
+        if (AppServices.Hotkeys.Supported)
+        {
+            var hotkey = Kept(new Button { Content = Icon("IconKeyboard"), Classes = { "iconbutton" } }, profile, Role.Hotkey);
+            string hotkeyName = Strings.Format("Profile_HotkeyNamed", profile.Name);
+            AutomationProperties.SetName(hotkey, hotkeyName);
+            ToolTip.SetTip(hotkey, shortcutText is null ? hotkeyName : Strings.Format("Profile_HotkeyTip", profile.Name, shortcutText));
+            AutomationProperties.SetHelpText(hotkey, trouble ?? shortcutText ?? Strings.Get("Profile_NoHotkey"));
+            hotkey.Click += async (_, _) => await OpenHotkeyDialog(profile);
+            actions.Children.Add(hotkey);
+        }
+
         var rename = Kept(new Button { Content = Icon("IconEdit"), Classes = { "iconbutton" } }, profile, Role.Rename);
         AutomationProperties.SetName(rename, Strings.Format("Profile_RenameNamed", profile.Name));
         rename.Click += async (_, _) =>
@@ -213,11 +233,18 @@ public sealed class ProfilesSettings : UserControl
             Paint();
         };
 
+        actions.Children.Add(rename);
+        actions.Children.Add(delete);
+
+        string description = shortcutText is null ? assigned
+            : trouble is null ? Strings.Format("Profile_SummaryWithHotkey", assigned, shortcutText)
+            : Strings.Format("Profile_SummaryWithHotkeyTrouble", assigned, shortcutText, trouble);
+
         var card = new SettingsCard
         {
             Header = profile.Name,
-            Description = assigned,
-            Content = new StackPanel { Classes = { "gaprow" }, Children = { apps, rename, delete } },
+            Description = description,
+            Content = actions,
         };
         if (profile.Id == AppServices.Profiles.ActiveId)
         {
@@ -319,6 +346,160 @@ public sealed class ProfilesSettings : UserControl
             CloseButtonText = Strings.Get("Dialog_OK"),
         }.ShowAsync(this);
     }
+
+    /// <summary>Opens a dialog to record or clear a profile's global keyboard shortcut.</summary>
+    private async Task OpenHotkeyDialog(Profile profile)
+    {
+        bool capturing = false;
+        var keyButton = new Button { MinWidth = 190 };
+        var clearButton = new Button { Content = Strings.Get("Profile_HotkeyClear") };
+        var notice = new Notice { Severity = Severity.Warning };
+        var limitNote = new TextBlock
+        {
+            Text = AppServices.Hotkeys.Limit ?? "",
+            Classes = { "caption", "secondary" },
+            TextWrapping = TextWrapping.Wrap,
+            IsVisible = AppServices.Hotkeys.Limit is not null,
+        };
+
+        void PaintDialog(bool preserveNotice = false)
+        {
+            var latest = AppServices.Profiles.All.FirstOrDefault(p => p.Id == profile.Id);
+            string label = capturing
+                ? Strings.Get("Mix_PressKeys")
+                : latest?.Hotkey is { } h ? new Shortcut(h.Modifiers, h.Key).ToString() : Strings.Get("Profile_NoHotkey");
+            keyButton.Content = label;
+            AutomationProperties.SetName(keyButton, Strings.Format("Mix_KeyName", Strings.Get("Profile_HotkeyRow"), label));
+            clearButton.IsEnabled = latest?.Hotkey is not null;
+            if (!preserveNotice)
+            {
+                string? refused = AppServices.Hotkeys.ProfileTrouble(profile.Id);
+                notice.Title = Strings.Get("Profile_HotkeyRefusedTitle");
+                notice.Message = refused;
+                notice.IsOpen = !capturing && refused is not null;
+            }
+        }
+
+        void StopCapturing(bool preserveNotice = false)
+        {
+            capturing = false;
+            AppServices.Hotkeys.Pause(false);
+            PaintDialog(preserveNotice);
+        }
+
+        void Say(string title, string message)
+        {
+            notice.Title = title;
+            notice.Message = message;
+            notice.IsOpen = true;
+        }
+
+        keyButton.Click += (_, _) =>
+        {
+            capturing = true;
+            notice.IsOpen = false;
+            AppServices.Hotkeys.Pause(true);
+            PaintDialog(preserveNotice: true);
+            keyButton.Focus();
+        };
+
+        keyButton.LostFocus += (_, _) =>
+        {
+            if (capturing) StopCapturing();
+        };
+
+        keyButton.AddHandler(KeyDownEvent, (_, args) =>
+        {
+            if (!capturing) return;
+            args.Handled = true;
+
+            if (args.Key == Key.Escape)
+            {
+                StopCapturing();
+                return;
+            }
+
+            if (Keys.IsModifier(args.Key)) return;
+
+            uint modifiers = 0;
+            if (args.KeyModifiers.HasFlag(KeyModifiers.Control)) modifiers |= Shortcut.Control;
+            if (args.KeyModifiers.HasFlag(KeyModifiers.Alt)) modifiers |= Shortcut.Alt;
+            if (args.KeyModifiers.HasFlag(KeyModifiers.Shift)) modifiers |= Shortcut.Shift;
+
+            if (Keys.VirtualKey(args.Key) is not uint key)
+            {
+                StopCapturing();
+                return;
+            }
+
+            var shortcut = new Shortcut(modifiers, key);
+            if (!shortcut.Sane)
+            {
+                Say(Strings.Get("Mix_NeedsModifierTitle"), Strings.Get("Mix_NeedsModifier"));
+                StopCapturing(preserveNotice: true);
+                return;
+            }
+
+            if (AppServices.Hotkeys.UsedByProfile(shortcut, profile.Id) is { } otherProfile)
+            {
+                Say(Strings.Get("Mix_KeyInUseTitle"), Strings.Format("Mix_KeyInUse", otherProfile));
+                StopCapturing(preserveNotice: true);
+                return;
+            }
+
+            if (AppServices.Hotkeys.UsedByMix(shortcut) is { } mixKey)
+            {
+                Say(Strings.Get("Mix_KeyInUseTitle"), Strings.Format("Mix_KeyInUse", MixKeyLabel(mixKey)));
+                StopCapturing(preserveNotice: true);
+                return;
+            }
+
+            capturing = false;
+            notice.IsOpen = false;
+            AppServices.Profiles.SetHotkey(profile.Id, new KeyChord(shortcut.Modifiers, shortcut.Key));
+            AppServices.Hotkeys.Pause(false);
+            PaintDialog();
+        }, RoutingStrategies.Tunnel);
+
+        clearButton.Click += (_, _) =>
+        {
+            capturing = false;
+            notice.IsOpen = false;
+            AppServices.Profiles.SetHotkey(profile.Id, null);
+            AppServices.Hotkeys.Pause(false);
+            PaintDialog();
+        };
+
+        PaintDialog();
+        var row = new StackPanel { Classes = { "gaprow" }, Children = { keyButton, clearButton } };
+        var body = new StackPanel
+        {
+            Classes = { "dialogflow" },
+            MinWidth = 340,
+            Children = { new TextBlock { Text = Strings.Get("Profile_HotkeyHint"), Classes = { "secondary" }, TextWrapping = TextWrapping.Wrap }, row, limitNote, notice },
+        };
+
+        try
+        {
+            await new NeapDialog
+            {
+                Heading = Strings.Format("Profile_HotkeyNamed", profile.Name),
+                Body = body,
+                CloseButtonText = Strings.Get("Dialog_OK"),
+            }.ShowAsync(this);
+        }
+        finally
+        {
+            AppServices.Hotkeys.Pause(false);
+        }
+    }
+
+    private static string MixKeyLabel(MixKey which) => which switch
+    {
+        MixKey.TowardGame => Strings.Get("Mix_GameRow.Header"),
+        MixKey.TowardChat => Strings.Get("Mix_ChatRow.Header"),
+        _ => Strings.Get("Mix_CentreRow.Header"),
+    };
 
     /// <summary>Asks for a program as a file, and names it the way a running one is named.</summary>
     private async Task<(string Process, string Display)?> PickProgram()

@@ -34,13 +34,13 @@ public sealed class HotkeyService : MixHotkeys
     private Thread? _pump;
     private uint _thread;
 
-    public HotkeyService(MixService mix) : base(mix)
+    public HotkeyService(MixService mix, ProfileService profiles) : base(mix, profiles)
     {
     }
 
-    protected override IReadOnlyDictionary<MixKey, string> Start(IReadOnlyDictionary<MixKey, Shortcut> wanted)
+    protected override IReadOnlyDictionary<int, string> Start(IReadOnlyDictionary<int, Shortcut> wanted)
     {
-        var refused = new Dictionary<MixKey, string>();
+        var refused = new Dictionary<int, string>();
         var ready = new ManualResetEventSlim();
 
         _pump = new Thread(() =>
@@ -48,10 +48,10 @@ public sealed class HotkeyService : MixHotkeys
             try
             {
                 _thread = GetCurrentThreadId();
-                foreach (var (which, shortcut) in wanted)
-                    if (!RegisterHotKey(IntPtr.Zero, (int)which + 1,
+                foreach (var (id, shortcut) in wanted)
+                    if (!RegisterHotKey(IntPtr.Zero, id + 1,
                             shortcut.Modifiers | ModNoRepeat, shortcut.Key))
-                        refused[which] = Marshal.GetLastWin32Error() == AlreadyRegistered
+                        refused[id] = Marshal.GetLastWin32Error() == AlreadyRegistered
                             ? Strings.Get("Key_Taken")
                             : Strings.Get("Key_Refused");
             }
@@ -60,12 +60,12 @@ public sealed class HotkeyService : MixHotkeys
             while (GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)
                 if (message.Kind == WmHotkey)
                 {
-                    // The id given to RegisterHotKey above, one more than the key.
-                    var which = (MixKey)(message.WParam.ToInt64() - 1);
-                    if (Enum.IsDefined(which)) Pressed(which);
+                    // The id given to RegisterHotKey above, one more than the internal id.
+                    int id = (int)(message.WParam.ToInt64() - 1);
+                    if (wanted.ContainsKey(id)) Pressed(id);
                 }
 
-            foreach (var which in wanted.Keys) UnregisterHotKey(IntPtr.Zero, (int)which + 1);
+            foreach (int id in wanted.Keys) UnregisterHotKey(IntPtr.Zero, id + 1);
         })
         { IsBackground = true, Name = "hotkeys" };
 

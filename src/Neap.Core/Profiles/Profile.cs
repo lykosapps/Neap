@@ -53,8 +53,9 @@ public sealed record ProfileSettings(
 /// they are using a microphone, rather than while they are open.
 /// </param>
 /// <param name="Settings">What it puts on the headset.</param>
+/// <param name="Hotkey">Optional global keyboard shortcut that switches to this profile, or null for none.</param>
 public sealed record Profile(string Id, string Name, IReadOnlyList<string> AssignedApps,
-    IReadOnlyList<string> MicrophoneApps, ProfileSettings Settings);
+    IReadOnlyList<string> MicrophoneApps, ProfileSettings Settings, KeyChord? Hotkey = null);
 
 /// <summary>Whether a profile's saved equaliser presets are still there to apply.</summary>
 public static class ProfileCheck

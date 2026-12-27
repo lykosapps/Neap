@@ -2621,6 +2621,37 @@
   <data name="Swarm_CloseFailed" xml:space="preserve">
     <value>Neap couldn't close Swarm II completely. Quit it from the notification area or Task Manager.</value>
   </data>
+  <data name="Profile_HotkeyNamed" xml:space="preserve">
+    <value>Keyboard shortcut for {0}</value>
+    <comment>{0} is a profile's name.</comment>
+  </data>
+  <data name="Profile_HotkeyTip" xml:space="preserve">
+    <value>Keyboard shortcut for {0}: {1}</value>
+    <comment>{0} is a profile's name and {1} is its shortcut.</comment>
+  </data>
+  <data name="Profile_HotkeyRow" xml:space="preserve">
+    <value>Shortcut</value>
+  </data>
+  <data name="Profile_NoHotkey" xml:space="preserve">
+    <value>No shortcut</value>
+  </data>
+  <data name="Profile_HotkeyClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Profile_HotkeyHint" xml:space="preserve">
+    <value>Choose the button, then press a key combination with Ctrl, Alt or Shift to switch to this profile from anywhere.</value>
+  </data>
+  <data name="Profile_HotkeyRefusedTitle" xml:space="preserve">
+    <value>Shortcut not available</value>
+  </data>
+  <data name="Profile_SummaryWithHotkey" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} is the profile's assigned apps and {1} is its keyboard shortcut.</comment>
+  </data>
+  <data name="Profile_SummaryWithHotkeyTrouble" xml:space="preserve">
+    <value>{0} · {1} ({2})</value>
+    <comment>{0} is the profile's assigned apps, {1} is its keyboard shortcut and {2} is why the system refused it.</comment>
+  </data>
   <data name="Mix_AppList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Chat apps</value>
   </data>

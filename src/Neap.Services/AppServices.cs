@@ -70,8 +70,9 @@ public static class AppServices
             : new AutoSwitchService(Profiles, Headset, AutoSwitchService.RunningPrograms, MicrophoneUsers.Now);
         Recorder = new SessionRecorder(Headset);
         MicFollow = new MicFollowsHeadset(Headset, AudioRoute);
-        Hotkeys = Platform.Current.CreateHotkeys(Mix);
+        Hotkeys = Platform.Current.CreateHotkeys(Mix, Profiles);
         Hotkeys.Enable(Hotkeys.Supported && AppSettings.Current.MixHotkeys && !Pretend.Active);
+        Hotkeys.Refresh();
         Updates = new UpdateService();
 
         // Pick up where the last run left off. Otherwise the mix starts only

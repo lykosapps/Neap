@@ -27,7 +27,7 @@ public interface IPlatform
     ISpatialAudio Spatial { get; }
 
     /// <summary>Keys that move the mix from inside a game.</summary>
-    IHotkeys CreateHotkeys(MixService mix);
+    IHotkeys CreateHotkeys(MixService mix, ProfileService profiles);
 
     /// <summary>Keeps the Charging Dock's status ring purple.</summary>
     IRing CreateRing(AudioRoute route);
@@ -81,7 +81,7 @@ public interface IUiThread
     IDisposable Every(TimeSpan interval, Action tick);
 }
 
-/// <summary>Global keys that move the mix.</summary>
+/// <summary>Global keys that move the mix and switch profiles.</summary>
 public interface IHotkeys : IDisposable
 {
     /// <summary>A key was registered, refused, changed, or given up.</summary>
@@ -97,18 +97,30 @@ public interface IHotkeys : IDisposable
     /// <summary>What the system said when it refused this one, or null.</summary>
     string? Trouble(MixKey which);
 
+    /// <summary>What the system said when it refused this profile's shortcut, or null.</summary>
+    string? ProfileTrouble(string profileId);
+
+    /// <summary>The name of a profile that already holds this shortcut, or null.</summary>
+    string? UsedByProfile(Shortcut shortcut, string? ignoreProfileId = null);
+
+    /// <summary>The mix shortcut that already holds this combination, or null.</summary>
+    MixKey? UsedByMix(Shortcut shortcut, MixKey? ignoreMix = null);
+
     /// <summary>Where the keys are not heard, when that is somewhere, to say where they are set; null when they are heard everywhere.</summary>
     string? Limit { get; }
 
     void Enable(bool enabled);
 
-    /// <summary>Lets the keys go while one is being set, and takes them again after; nothing while they are off.</summary>
-    /// <remarks>Held, a combination one of them uses never reaches Neap's window: it moves the mix instead of being recorded.</remarks>
+    /// <summary>Lets the keys go while one is being set, and takes them again after.</summary>
+    /// <remarks>Held, a combination one of them uses never reaches Neap's window: it acts instead of being recorded.</remarks>
     void Pause(bool paused);
 
     void Rebind(MixKey which, Shortcut shortcut);
 
     void ResetToDefaults();
+
+    /// <summary>Re-registers shortcuts after startup or profile changes.</summary>
+    void Refresh();
 }
 
 /// <summary>The Charging Dock's status ring.</summary>
@@ -175,7 +187,7 @@ public static class Unsupported
 {
     public static ISpatialAudio Spatial { get; } = new NoSpatial();
 
-    public static IHotkeys Hotkeys(MixService mix) => new NoHotkeys();
+    public static IHotkeys Hotkeys(MixService mix, ProfileService profiles) => new NoHotkeys();
 
     public static IRing Ring { get; } = new NoRing();
 
@@ -194,11 +206,15 @@ public static class Unsupported
         public bool Enabled => false;
         public Shortcut Key(MixKey which) => MixShortcuts.Defaults[which];
         public string? Trouble(MixKey which) => null;
+        public string? ProfileTrouble(string profileId) => null;
+        public string? UsedByProfile(Shortcut shortcut, string? ignoreProfileId = null) => null;
+        public MixKey? UsedByMix(Shortcut shortcut, MixKey? ignoreMix = null) => null;
         public string? Limit => null;
         public void Enable(bool enabled) { }
         public void Pause(bool paused) { }
         public void Rebind(MixKey which, Shortcut shortcut) { }
         public void ResetToDefaults() { }
+        public void Refresh() { }
         public void Dispose() { }
     }
 

@@ -188,6 +188,28 @@ public sealed class ProfileService : IDisposable
         return ApplyCore(profile);
     }
 
+    /// <summary>Switches to a profile because its global keyboard shortcut was pressed.</summary>
+    public async Task ApplyByHotkey(Profile profile)
+    {
+        if (_headset.Status.Link != Link.Connected)
+        {
+            AppLog.Write($"profiles: shortcut for {profile.Name} ignored while the headset is not connected");
+            return;
+        }
+
+        try
+        {
+            var missing = await Apply(profile);
+            AppLog.Write($"profiles: switched to {profile.Name} by keyboard shortcut");
+            if (missing.Count > 0)
+                AppLog.Write($"profiles: {profile.Name}'s saved presets are no longer on the headset: {string.Join(", ", missing)}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"profiles: shortcut for {profile.Name} failed: {ex.Message}");
+        }
+    }
+
     /// <summary>Switches to a profile because an app started or closed.</summary>
     /// <returns>The names of any saved presets that could not be found, applied or not.</returns>
     public Task<IReadOnlyList<string>> ApplyAutomatically(Profile profile) => ApplyCore(profile);
@@ -317,6 +339,18 @@ public sealed class ProfileService : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Sets or clears a profile's global keyboard shortcut.</summary>
+    public void SetHotkey(string id, KeyChord? hotkey)
+    {
+        if (hotkey is { Sane: false }) return;
+        AppSettings.Update(a =>
+        {
+            if (a.Profiles.FirstOrDefault(p => p.Id == id) is { } stored)
+                stored.Hotkey = hotkey is { } h ? [(int)h.Modifiers, (int)h.Key] : null;
+        });
+        Changed?.Invoke();
+    }
+
     /// <summary>Sets the profile for the desktop, or clears it with null.</summary>
     public void SetDefault(string? id)
     {
@@ -373,7 +407,8 @@ public sealed class ProfileService : IDisposable
         s.NoiseGate, s.NoiseGateThreshold, s.AiNoiseReduction, s.MicMonitoring,
         s.GamePreset, s.MicPreset, s.Spatial, s.AutoShutoff,
         new ModeChoice(s.ModeButtonFunction, s.ModeButtonCycles), s.DialFunction, s.Mix,
-        s.GameShape is { } shape ? new ParametricShape(shape) : null));
+        s.GameShape is { } shape ? new ParametricShape(shape) : null),
+        s.Hotkey is { Length: 2 } h && new KeyChord((uint)h[0], (uint)h[1]) is { Sane: true } chord ? chord : null);
 
     private static AppSettings.StoredProfile ToStored(Profile profile) => new()
     {
@@ -381,6 +416,7 @@ public sealed class ProfileService : IDisposable
         Name = profile.Name,
         AssignedApps = profile.AssignedApps.ToList(),
         MicrophoneApps = profile.MicrophoneApps.ToList(),
+        Hotkey = profile.Hotkey is { } h ? [(int)h.Modifiers, (int)h.Key] : null,
         NoiseMode = profile.Settings.NoiseMode,
         NoiseLevel = profile.Settings.NoiseLevel,
         SuperhumanHearing = profile.Settings.SuperhumanHearing,

@@ -146,6 +146,13 @@ public partial class MixKeysPanel : UserControl
                 return;
             }
 
+            if (AppServices.Hotkeys.UsedByProfile(shortcut) is { } profileName)
+            {
+                StopCapturing();
+                Say(Strings.Get("Mix_KeyInUseTitle"), Strings.Format("Mix_KeyInUse", profileName));
+                return;
+            }
+
             _capturing = null;
             Notice.IsOpen = false;
             AppServices.Hotkeys.Rebind(which, shortcut);

@@ -294,7 +294,6 @@ Needs the testers' replies on GitHub issue 1, not the owner's headset.
 
 ## 8. New features, not yet decided to build
 
-- **Profile hotkeys.** Switch profiles from the keyboard, as the mix can be.
 - Mode button presses that trigger actions on the PC.
 - **Where an imported parametric preset came from,** shown beside the preset
   (Equalizer APO or AutoEq, and the file).

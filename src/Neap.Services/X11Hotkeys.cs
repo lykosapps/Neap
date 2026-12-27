@@ -22,7 +22,7 @@ public sealed class X11Hotkeys : MixHotkeys
         X11KeyGrabber.Trouble = line => AppLog.Write($"keys: {line}");
     }
 
-    public X11Hotkeys(MixService mix) : base(mix)
+    public X11Hotkeys(MixService mix, ProfileService profiles) : base(mix, profiles)
     {
         if (X11Keys.OnlyX11Programs())
         {
@@ -37,15 +37,15 @@ public sealed class X11Hotkeys : MixHotkeys
     /// <remarks>Set on a Wayland desktop, where X is a compatibility layer that hears keys only for its own programs.</remarks>
     public override string? Limit { get; }
 
-    protected override IReadOnlyDictionary<MixKey, string> Start(IReadOnlyDictionary<MixKey, Shortcut> wanted)
+    protected override IReadOnlyDictionary<int, string> Start(IReadOnlyDictionary<int, Shortcut> wanted)
     {
-        var refused = new Dictionary<MixKey, string>();
+        var refused = new Dictionary<int, string>();
         var grabs = new List<KeyGrab>();
-        foreach (var (which, shortcut) in wanted)
+        foreach (var (id, shortcut) in wanted)
         {
             if (X11Keys.KeySym(shortcut.Key) is not uint keysym)
             {
-                refused[which] = Strings.Get("Key_Refused");
+                refused[id] = Strings.Get("Key_Refused");
                 continue;
             }
 
@@ -54,12 +54,12 @@ public sealed class X11Hotkeys : MixHotkeys
                 alt: (shortcut.Modifiers & Shortcut.Alt) != 0,
                 shift: (shortcut.Modifiers & Shortcut.Shift) != 0,
                 windows: (shortcut.Modifiers & Shortcut.Windows) != 0);
-            grabs.Add(new KeyGrab((int)which, keysym, modifiers));
+            grabs.Add(new KeyGrab(id, keysym, modifiers));
         }
 
-        _grabber = new X11KeyGrabber(grabs, id => Pressed((MixKey)id));
+        _grabber = new X11KeyGrabber(grabs, Pressed);
         foreach (var (id, why) in _grabber.Failed)
-            refused[(MixKey)id] = Strings.Get(why == GrabFailure.Taken ? "Key_Taken" : "Key_Refused");
+            refused[id] = Strings.Get(why == GrabFailure.Taken ? "Key_Taken" : "Key_Refused");
         return refused;
     }
 

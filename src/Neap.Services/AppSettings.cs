@@ -383,6 +383,7 @@ public sealed class AppSettings
         [JsonPropertyName("game_shape")] public List<StoredBand>? GameShape { get; set; }
         [JsonPropertyName("assigned_apps")] public List<string> AssignedApps { get; set; } = new();
         [JsonPropertyName("microphone_apps")] public List<string> MicrophoneApps { get; set; } = new();
+        [JsonPropertyName("hotkey")] public int[]? Hotkey { get; set; }
     }
 
     private static readonly string Path = System.IO.Path.Combine(AppFolder.Path, "app-settings.json");
