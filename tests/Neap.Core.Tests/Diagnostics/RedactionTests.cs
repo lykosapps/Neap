@@ -56,10 +56,10 @@ public class RedactionTests
     [Fact]
     public void ALinuxHomeFolderReadsAsTilde()
     {
-        var redaction = new Redaction([], profileFolder: "/home/sam/", account: "sam");
+        var redaction = new Redaction([], profileFolder: "/Users/sam/", account: "sam");
 
         Assert.Equal("could not read ~/.config/neap/settings.json",
-            redaction.Apply("could not read /home/sam/.config/neap/settings.json"));
+            redaction.Apply("could not read /Users/sam/.config/neap/settings.json"));
     }
 
     [Fact]

@@ -1,5 +1,72 @@
 # Decisions
 
+## 2026-12-27 — New headsets start in test builds
+
+- **Options:** recognise new headsets in public releases as read-only only;
+  enable them directly in public releases; gate new models behind
+  `TestBuildOnly` so they activate only in four-number test builds and
+  pretend runs.
+- **Chosen:** `TestBuildOnly` gating (`HeadsetModels.Active`,
+  `HeadsetModels.IsTestBuild`), with a release-build banner pointing owners
+  to test builds when a gated model connects.
+- **Why:** testers can verify reads and writes on real hardware without
+  exposing half-verified controls to everyone on a public release.
+- **Revisit if:** a headset's reads and writes are confirmed on Windows and
+  Linux, in which case `TestBuildOnly` comes off.
+
+## 2026-12-27 — Guided headset capture, Swarm II diffs, and in-app feedback
+
+- **Options:** keep only the manual Start/Stop recording flow and GitHub
+  link; build guided capture with Swarm II before-and-after diffs, surface
+  unsupported-headset banners across all headset pages, and add a dedicated
+  Send feedback entry in Settings.
+- **Chosen:** guided capture (`CaptureGuide`, `RecordingDialogs.RunGuided`)
+  with pre-flight checks, a power-cycle step, telemetry noise filtering, Back
+  and Discard on Cancel, optional Swarm II before/after comparison on Windows,
+  priority-ordered banners (`HeadsetNoticeLook`), and a three-card section in
+  Settings (`Help support another headset`, `Record a problem`, `Send
+  feedback`).
+- **Why:** manual "count slowly to five" recordings and USBPcap captures
+  added friction for non-technical owners, and unsupported-headset users had
+  no clear next step on Home or other pages.
+- **Revisit if:** a headset's key layout proves too dynamic for snapshot
+  diffs alone.
+
+## 2026-12-27 — Warn when Swarm II is running and offer to close it
+
+- **Options:** mention Swarm II only in the README; warn when Swarm II runs
+  and offer a button to close it (`SwarmService`).
+- **Chosen:** check every 10 seconds on Windows, show a warning banner on
+  headset pages (and inside guided capture pre-flight), and offer **Close
+  Swarm II**, falling back to manual instructions if it won't exit.
+- **Why:** Swarm II fights Neap for the same HID channel, producing empty or
+  contradictory readings that look like Neap bugs.
+- **Revisit if:** Swarm II changes its process names.
+
+## 2026-12-27 — Global keyboard shortcuts for profiles
+
+- **Options:** switch profiles only from the menu and automatic app rules;
+  allow optional global shortcuts per profile.
+- **Chosen:** store an optional `Shortcut` on each profile (`ProfileHotkey`),
+  registered through the same OS hotkey seam as the mix shortcuts, with
+  conflict warnings and clean release on delete.
+- **Why:** lets players jump between setups mid-game without alt-tabbing.
+- **Revisit if:** Wayland desktops gain a standard global-shortcut portal
+  worth supporting directly.
+
+## 2026-12-27 — Headset battery in the notification area
+
+- **Options:** keep Neap's static tray mark only; let people choose the tray
+  icon style (`Default`, `Battery`, `Percentage`) with an optional low-charge
+  threshold.
+- **Chosen:** `TrayBattery` settings in Settings, defaulting to Neap's mark
+  and switching to a battery icon or percentage while connected (optionally
+  only at or below a chosen threshold).
+- **Why:** requested in issue #14 so charge is readable at a glance without
+  opening Neap or the mini panel.
+- **Revisit if:** a desktop environment clips percentage text at small tray
+  sizes.
+
 ## 2026-11-12 — Transparency on the Mode button is one feature with two ways to it
 
 - **Options:** keep Neap's own cycle on Controls and the firmware's on the

@@ -16,20 +16,22 @@ Who it's for: see [USERS.md](USERS.md).
   Serves noise control, levels and microphone settings: the occasional
   changes, on one page.
 - **Equaliser** — the game and microphone equalisers, one tab each: presets
-  beside a large curve, and the ten bands. A true parametric equaliser for
-  the Stealth Pro II is in practice runs only, until it is released.
+  beside a large curve, the ten bands, and the true parametric equaliser for
+  both the Stealth Pro II and Atlas Air.
   Serves tuning sound, which is done occasionally and at length, and needs
   more room than a card on another page.
-- **Controls** — what the Mode button and lower dial are assigned to, a
+- **Controls** — what the Mode button and lower dial are assigned to, and a
   reference for the fixed controls (volume wheel, chat wheel, boom arm,
-  cross-play switch, Bluetooth button), and the chat-mix keyboard shortcuts.
+  cross-play switch, Bluetooth button). The game/chat mix settings and
+  keyboard shortcuts sit under Settings on Home's Game and chat card.
   Serves button and dial mapping.
 - **Profiles** — the saved setups: save the headset's current settings as a
-  new one, rename or delete them, choose which apps bring one on by
-  themselves, and pick the default that comes back. Switching stays in the
-  profile switcher at the top of the left menu, one move from wherever someone is; this is
-  where they are looked after. Serves keeping a handful of setups tidy,
-  which is occasional work that has outgrown a section of Settings.
+  new one, rename or delete them, assign optional global keyboard shortcuts,
+  choose which apps bring one on by themselves, and pick the default that
+  comes back. Switching stays in the profile switcher at the top of the left
+  menu, one move from wherever someone is; this is where they are looked
+  after. Serves keeping a handful of setups tidy, which is occasional work
+  that has outgrown a section of Settings.
 - **Device** — connected transmitter(s), audio format, ring lighting,
   auto shut-off, wake on motion, and firmware/serial/raw values behind an
   expander. Serves transmitter and device information.
@@ -37,14 +39,17 @@ Who it's for: see [USERS.md](USERS.md).
   date, with What's new (the newer version's while one is out, otherwise the
   running version's) and Update and restart (Download, on Linux), whether to
   check for updates by itself, whether it starts when you sign in, and
-  whether the icon opens the mini panel, with which controls it shows.
-  Then Problems and other
-  headsets: recording headset activity to send with a bug report, and a link
-  to the guide for helping support another headset. The licence line is at
-  the foot. Neap and its update come first because the update banner and the
-  notice by the clock both lead here. Serves keeping the app current and
-  reporting a problem, which happens rarely and is about the app as much as
-  the headset, so it gets a section rather than a place in the menu.
+  whether the icon opens the mini panel (with which controls it shows), and
+  whether the notification-area icon displays the headset's battery as an
+  icon or percentage (optionally only at or below a chosen charge level).
+  Then Problems, feedback and other headsets: **Help support another
+  headset** (guided capture and a link to the guide), **Record a problem**
+  (manual recording to send with a bug report), and **Send feedback**
+  (reporting a problem or suggesting a feature on GitHub). The licence line
+  is at the foot. Neap and its update come first because the update banner
+  and the notice by the clock both lead here. Serves keeping the app current
+  and reporting a problem, which happens rarely and is about the app as much
+  as the headset, so it gets a section rather than a place in the menu.
 
 ## How people move
 

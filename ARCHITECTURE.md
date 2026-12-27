@@ -44,9 +44,10 @@ is true: Core has a Windows class and a Linux class behind one interface
 sources), chosen by `OperatingSystem`; or the feature exists on one system
 only and says so, through `Unsupported`, so a screen leaves the control out
 rather than show one that does nothing. Today that is spatial sound, the
-audio format, Keep high-resolution audio (`IRing`), the mix's live side
-meters (`SideMeter`), and the survey of where sound is going that a problem
-recording takes, which are Windows' alone. Linux alone needs an access rule
+audio format, Keep high-resolution audio (`IRing`), and the mix's live side
+meters (`SideMeter`), which are Windows' alone. A problem recording surveys
+Windows audio on Windows and PulseAudio/PipeWire via
+`Audio/Pulse/PulseRouting.cs` on Linux. Linux alone needs an access rule
 and a way back for a silent transmitter, below.
 
 On Linux the pieces are:
@@ -119,19 +120,22 @@ one repeated fragment reads as the start of every reply after it.
 `HeadsetModels.cs` lists each headset: its USB product ids, the words in
 its speakers' and microphone's names, what it has of what Neap does, the
 groups of settings it lacks, and where it keeps a setting the Stealth Pro II
-keeps elsewhere. Screens offer only what the model has, so a second headset
-is a new entry and a few keys, not new screens. The title shows the USB product string
-of the device Neap talks through, the name the firmware gives it, and falls
-back to the model's name.
+keeps elsewhere. Models marked `TestBuildOnly` are recognised only in
+four-number test builds and pretend runs until confirmed on hardware. Screens
+offer only what the model has, so a second headset is a new entry and a few
+keys, not new screens. The title shows the USB product string of the device
+Neap talks through, the name the firmware gives it, and falls back to the
+model's name.
 
 ### Pretend mode
 
-`Pretend/` is a Stealth Pro II, or with `--atlas` an Atlas Air, with no
-hardware behind it: it answers the protocol from state it keeps, refuses
-what the real headset would, and records every frame. `--pretend` runs the
-whole app against it, with its own settings folder and no reach into the
-system's audio or the sign-in shortcut, which is how the screen checks run
-without a headset and beside the owner's own copy.
+`Pretend/` is a Stealth Pro II, with `--atlas` an Atlas Air, or with
+`--unknown` an unrecognised read-only headset (`Stealth 600 Gen 3`, product
+`0x224C`), with no hardware behind it: it answers the protocol from state it
+keeps, refuses what the real headset would, and records every frame.
+`--pretend` runs the whole app against it, with its own settings folder and
+no reach into the system's audio or the sign-in shortcut, which is how the
+screen checks run without a headset and beside the owner's own copy.
 
 ### Recordings
 
@@ -139,20 +143,24 @@ A recording (`Diagnostics/Recording.cs`) is what a tester sends: what the
 headset, its transmitters and the system showed at the start and the end,
 everything the headset said and every change Neap asked for in between, in
 time order, and the app log. It works for a headset Neap does not yet know
-as well as one it does. `Diagnostics/Redaction.cs` blanks the serial number,
-radio addresses, account and PC names before it is saved, since a bug report
-can be public.
+as well as one it does, probes every known extra setting group on
+unrecognised headsets, and records USB product names and Linux audio devices.
+`Diagnostics/CaptureGuide.cs` drives guided captures step by step (including
+optional Swarm II before-and-after diffs on Windows), and
+`Diagnostics/Redaction.cs` blanks the serial number, radio addresses, account
+and PC names (replacing home paths with `%USERPROFILE%` on Windows and `~` on
+Linux) before it is saved, since a bug report can be public.
 
 ### Firmware edits
 
 `Firmware/FirmwareEdit.cs` holds the rules for putting SP2Tools' firmware
 edits on a headset: which edits fit the firmware on the chip, which
 sections of flash a set of ticked edits needs written, and in what order,
-so a write stopped at any point leaves a headset that starts. It is built
-and tested against the pretend headset, and kept out of every release
-(`FirmwareEdit.Released`) until Neap's own writer is proven on a real
-headset. It is the one part of Neap that would write anything but a
-setting, and the riskiest: a firmware edit once stopped a headset starting.
+so a write stopped at any point leaves a headset that starts. It shipped on
+Windows in 0.5.0 for the Stealth Pro II and remains in test builds on Linux
+until verified on hardware there. It is the one part of Neap that writes
+anything but a setting, and the riskiest: a firmware edit once stopped a
+headset starting.
 
 ### Knowing what state the headset is in
 
@@ -163,9 +171,14 @@ the USB-C cable — whether the headset's own sound device is present in
 Windows. What came just before matters too: silence after a transmitter was
 unplugged means the settings left with it, and silence in place means the
 headset went. `Connection/LinkTracker.cs` holds those rules, each beside the
-observation that forced it, and is tested without hardware. The app's
-`Services/StateCopy.cs` explains each state, with its sentences in the
-resource file, so no two places can word one differently.
+observation that forced it, and is tested without hardware.
+`Connection/HeadsetNoticeLook.cs` decides the single priority-ordered banner
+shown across headset pages (Linux access denial, Swarm II running via
+`Services/SwarmService.cs`, test-build-only models, read-only unrecognised
+headsets, Turtle Beach USB devices without a Swarm II control channel, or
+nothing plugged in). The app's `Services/StateCopy.cs` explains each state,
+with its sentences in the resource file, so no two places can word one
+differently.
 
 The headset keeps its controls on the transmitter it was switched on with,
 and CrossPlay moves only its sound, so the device answering and the

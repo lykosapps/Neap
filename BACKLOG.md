@@ -273,8 +273,7 @@ Needs the testers' replies on GitHub issue 1, not the owner's headset.
 - **Other Swarm II headsets.** The Stealth 600 Gen 3, 700 Gen 3 and 500
   share the Stealth Pro II's platform (the Atlas Air has its own line above).
   Each needs an owner to capture its settings and run the checks, so ask for
-  help once public. The 600 Gen 3 first. Screens need to show only what a
-  headset has.
+  help once public. The 600 Gen 3 first.
 
 ## 7. Release and distribution
 

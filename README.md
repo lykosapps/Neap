@@ -26,18 +26,20 @@ quiet app.
   anywhere is its update check, and you can turn that off.
 - **Free and open source,** under the GPL.
 
-## New in 0.5.0
+## New in 0.6.0
 
-- **Transparency on the Mode button, even with Neap closed.** On Windows,
-  Neap can change the Stealth Pro II's own firmware so its Mode button steps
-  through off, transparency and noise cancellation, and its light stays dark
-  while it's disconnected. It backs up first, checks every change, and can
-  put the factory firmware back.
-- **A parametric equaliser for the Atlas Air,** the same one the Stealth
-  Pro II has.
-- **The mix on screen.** Turn the chat wheel in a game and a slim bar shows
-  where the game and chat balance sits, without taking your mouse or
-  keyboard.
+- **Battery in the notification area.** Choose in Settings to show the
+  headset's battery as an icon or percentage in place of Neap's icon while
+  connected, optionally switching only at or below a chosen charge level.
+- **Global keyboard shortcuts for profiles.** Give any profile a shortcut on
+  the Profiles page to switch to it from anywhere, including mid-game.
+- **Swarm II warning.** Neap spots when Turtle Beach Swarm II is running and
+  offers a button to close it so both apps don't fight over the headset.
+- **Guided headset capture and clearer unsupported-headset notices.** Every
+  headset page explains read-only, test-build-only, or non-Swarm-II USB
+  states with a direct button to start guided capture (including optional
+  Swarm II before-and-after comparison on Windows). Settings separates **Help
+  support another headset**, **Record a problem** and **Send feedback**.
 
 The [changelog](CHANGELOG.md) has every release.
 
@@ -102,7 +104,7 @@ your profile. You choose which ones it shows.
 ## Feature map
 
 What each headset gets, and where it works. **New** marks what arrived in
-0.5.0.
+0.6.0.
 
 ✓ works · **Try** the headset has it and Neap offers it, but can't read it
 back yet · — not on this headset or system
@@ -111,7 +113,7 @@ back yet · — not on this headset or system
 
 | Feature | Stealth Pro II | Atlas Air | Windows | Linux |
 |---|:-:|:-:|:-:|:-:|
-| Parametric equaliser | ✓ | ✓ **New** | ✓ | ✓ |
+| Parametric equaliser | ✓ | ✓ | ✓ | ✓ |
 | Ten-band game equaliser, presets on the headset | ✓ | ✓ | ✓ | ✓ |
 | Auto-EQ from a built-in measurement | ✓ | — ¹ | ✓ | ✓ |
 | Pre-gain | ✓ | — | ✓ | ✓ |
@@ -119,7 +121,7 @@ back yet · — not on this headset or system
 | Superhuman Hearing | ✓ | ✓ | ✓ | ✓ |
 | Spatial sound (Windows Sonic, Dolby Atmos) | ✓ | ✓ | ✓ | — |
 | Game and chat mix | ✓ | ✓ | ✓ | ✓ |
-| The mix on screen | ✓ | ✓ | ✓ **New** | — |
+| The mix on screen | ✓ | ✓ | ✓ | — |
 | Keyboard shortcuts for the mix | ✓ | ✓ | ✓ | ✓ ² |
 
 ### Microphone
@@ -138,8 +140,8 @@ back yet · — not on this headset or system
 |---|:-:|:-:|:-:|:-:|
 | Battery, and the Charging Dock's spare | ✓ | Battery | ✓ | ✓ |
 | Mode button, lower dial and chat wheel | ✓ | — | ✓ | ✓ |
-| Transparency on the Mode button without Neap ³ | ✓ **New** | — | ✓ | — |
-| Light off while disconnected ³ | ✓ **New** | — | ✓ | — |
+| Transparency on the Mode button without Neap ³ | ✓ | — | ✓ | — |
+| Light off while disconnected ³ | ✓ | — | ✓ | — |
 | Lights | ✓ | Try | ✓ | ✓ |
 | Auto shut-off and voice prompts | ✓ | ✓ | ✓ | ✓ |
 | Wake on motion | ✓ | — | ✓ | ✓ |
@@ -149,6 +151,9 @@ back yet · — not on this headset or system
 | Feature | Stealth Pro II | Atlas Air | Windows | Linux |
 |---|:-:|:-:|:-:|:-:|
 | Profiles that follow your games | ✓ | ✓ | ✓ | ✓ |
+| Keyboard shortcuts for profiles | ✓ **New** | ✓ **New** | ✓ | ✓ ² |
+| Battery in the notification area | ✓ **New** | ✓ **New** | ✓ | ✓ ⁴ |
+| Warns when Swarm II is running | ✓ **New** | ✓ **New** | ✓ | — |
 | Mini panel | ✓ | ✓ | ✓ | ✓ ⁴ |
 | Fixing sound sent to the wrong device | ✓ | ✓ | ✓ | Warns |
 | Updates itself | ✓ | ✓ | ✓ | ✓ |
@@ -174,8 +179,8 @@ The full detail, headset by headset and with how sure each part is, is in
 | Atlas Air | ✓, with two owners testing | ✓ |
 
 Neap shows only what your headset has. Own another Turtle Beach headset
-that works with Swarm II? A ten-minute recording made in Neap is how its
-support starts, and it needs no technical knowledge.
+that works with Swarm II? A five-minute guided recording made in Neap is how
+its support starts, and it needs no technical knowledge.
 **[Here's how](docs/MAPPING.md).**
 
 ## Install
@@ -217,7 +222,8 @@ Beach phone app updates its firmware.
 
 1. **Remove Swarm II,** or if you keep it, stop it starting with Windows, as
    the two apps fight over the headset: in Swarm II, Settings → App
-   Settings → turn off **Autostart Swarm II**, then close it.
+   Settings → turn off **Autostart Swarm II**, then close it. If Swarm II is
+   still running, Neap warns you and offers a **Close Swarm II** button.
 2. **Remove the Waves audio driver.** In Windows Settings → Apps, uninstall
    **Turtle Beach Audio Driver**.
 
@@ -234,10 +240,11 @@ Beach phone app updates its firmware.
 
 ## Help and feedback
 
-**Found a problem?** In **Settings → Problems and other headsets**, record
-while it happens, then choose **Report on GitHub**, or
-[open an issue](https://github.com/lykosapps/Neap/issues). For a security
-problem, see [SECURITY.md](SECURITY.md).
+**Found a problem or have an idea?** In **Settings → Problems, feedback and
+other headsets**, use **Record a problem** and **Report on GitHub** for bugs,
+**Send feedback** for ideas, or **Help support another headset** for a new
+headset. You can also [open an issue](https://github.com/lykosapps/Neap/issues).
+For a security problem, see [SECURITY.md](SECURITY.md).
 
 Neap is young and in daily use. It was written with AI assistance.
 

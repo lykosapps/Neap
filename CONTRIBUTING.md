@@ -84,9 +84,14 @@ into `TestResults\ui\snap`.
 
 To look at a screen while somebody works, launch it on that screen instead:
 `Neap.exe --pretend --behind --page audio` opens behind every window and
-never comes forward. The tags are `home`, `audio`, `mic`, `controls`,
-`device` and `settings`. Add `--parametric` with `--wired` to open the
-Stealth Pro II's game equaliser in its parametric mode, turned on.
+never comes forward. The tags are `home`, `audio`, `equaliser`, `controls`,
+`profiles`, `device` and `settings`. Add `--parametric` with `--wired` to
+open the Stealth Pro II's game equaliser in its parametric mode, turned on, or
+`--unknown` to simulate an unrecognised read-only headset.
+
+To summarise a recording submitted for another headset (settings seen, diffs
+around Swarm II changes, and a draft tracker skeleton), run
+`powershell -ExecutionPolicy Bypass -File tools\analyse-recording.ps1 -Path <recording.txt>`.
 
 ## The probe
 
@@ -132,8 +137,9 @@ A few more matter when something is not behaving:
 Read-first. The client writes nothing unless it is made with writes allowed,
 and even then it sends only settings in the confirmed registry, within their
 confirmed ranges. The one write known to cause harm, a transmitter slot's
-base address, is refused outright. The firmware edits, not yet released,
-write the headset's flash only in download mode, saving each section first.
+base address, is refused outright. The firmware edits (Windows, Stealth Pro
+II) write the headset's flash only in download mode, saving each section
+first.
 
 ## Working with the hardware
 
