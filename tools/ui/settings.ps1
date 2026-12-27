@@ -65,16 +65,27 @@ if ($Parts.Contains('A')) {
             Check ($texts -contains 'Problems, feedback and other headsets') 'the troubleshooting section is named plainly'
             Check ($texts -notcontains 'Default profile') 'the profile list has left this page'
             Check ($texts -notcontains 'Diagnostics') 'the old name for the troubleshooting section is gone'
-            # A row with multiple buttons exposes its description through its main button's help text.
-            Check ((Find-Named 'Start guided capture').Current.HelpText -match 'Stealth Pro II and Atlas Air') 'it says what has been tested, beside the invitation to help'
+            # A row with multiple buttons exposes its header/description through its main button's help text.
+            $mapStart = Find-Named 'Start guided capture'
+            $recordStart = Find-All 'Start' | Where-Object { $_.Current.HelpText -match 'Record a problem' } | Select-Object -First 1
+            $feedbackBtn = Find-Named 'Send feedback'
+            Check ($null -ne $mapStart -and $mapStart.Current.HelpText -match 'Stealth Pro II and Atlas Air') 'it says what has been tested, beside the invitation to help'
+            Check ($null -ne $recordStart) 'Record a problem is exposed on its Start button'
+            Check ($null -ne $feedbackBtn -and $feedbackBtn.Current.HelpText -match 'Report a problem or suggest a feature') 'Send feedback describes what it opens'
             Check (@($texts -match 'Free software under the GNU GPL').Count -gt 0) 'the licence line is on the page'
             foreach ($name in 'Start when you sign in', $anchor, 'Start guided capture', 'Send feedback') { Check ($null -ne (Find-Anywhere $name)) "$name is on the page" }
-            foreach ($heading in 'Help support another headset', 'Record a problem') { Check ($texts -contains $heading) "$heading is on the page" }
 
-            # Order, top to bottom: Neap's card, the two switches, the troubleshooting section, the licence line.
-            # Scroll the licence line into view briefly only if needed; here check the visible items via Find-All (includes offscreen Y coordinates).
+            # Order, top to bottom: Neap's card, the two switches, the troubleshooting section, and its three cards.
             $order = 'Neap', $anchor, 'Start when you sign in', 'Problems, feedback and other headsets', 'Start guided capture', 'Record a problem', 'Send feedback'
-            $ys = $order | ForEach-Object { (Get-Box (Find-All $_ | Select-Object -Last 1)).Y }
+            $ys = @(
+                (Get-Box (Find-All 'Neap' | Select-Object -Last 1)).Y,
+                (Get-Box (Find-All $anchor | Select-Object -Last 1)).Y,
+                (Get-Box (Find-All 'Start when you sign in' | Select-Object -Last 1)).Y,
+                (Get-Box (Find-All 'Problems, feedback and other headsets' | Select-Object -Last 1)).Y,
+                (Get-Box $mapStart).Y,
+                (Get-Box $recordStart).Y,
+                (Get-Box $feedbackBtn).Y
+            )
             Check (($ys -join ',') -eq (($ys | Sort-Object { [double]$_ }) -join ',')) "the page runs in the order: $($order -join ', ')"
 
             # Neap's card: the buttons beside the name when wide, under it when narrow.
