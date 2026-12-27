@@ -24,10 +24,19 @@ stays in the commit history.
   shortcut on the Profiles page to switch to it from anywhere, including
   mid-game.
 - **Guided headset capture.** Record an unrecognised headset step by step
-  from Settings, with skipped steps filled into the GitHub form and an
-  optional before-and-after Swarm II comparison on Windows. Recordings now
-  also probe every known setting group and include USB product names and
-  Linux audio device names.
+  from Settings or the top banner, with pre-flight checks (Linux access,
+  Swarm II and connection), a power-cycle step, Back, telemetry filtering,
+  discard on cancel, skipped steps and USB product names filled into the
+  GitHub form, and an optional before-and-after Swarm II comparison on
+  Windows. Recordings now also probe every known setting group and include
+  USB product names and Linux audio device names.
+- **Unsupported-headset notices and feedback.** Every headset page now
+  explains when a connected headset is read-only, gated to test builds, or
+  plugged in without a Swarm II control channel, with a direct button to
+  start guided capture or open test builds. Settings now separates **Help
+  support another headset**, **Record a problem** and **Send feedback**,
+  and shows a confirmation dialog with the filename, privacy summary,
+  drag-and-drop guidance and a copy fallback if the browser can't open.
 
 ### Fixed
 

@@ -14,9 +14,9 @@ body:
     attributes:
       label: Recording
       description: >-
-        Drag your recording from Neap here. To make one, go to Settings in
-        Neap, choose Start next to Record headset activity, make the problem
-        happen, then choose Stop and save.
+        Drag your recording from Neap here if you made one. In Neap, open
+        Settings → Problems, feedback and other headsets, choose Start next to
+        Record a problem, make the problem happen, then choose Stop and save.
   - type: input
     id: hardware
     attributes:

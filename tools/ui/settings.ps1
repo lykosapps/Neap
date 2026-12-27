@@ -30,7 +30,7 @@ function Get-Box($Element) { $Element.Current.BoundingRectangle }
 # same line.
 function Test-ContrastBesideControl($Bitmap, $Control, [string]$What) {
     $box = Get-Box $Control
-    $left = (Get-Box (Find-Text 'Problems and other headsets')).X
+    $left = (Get-Box (Find-Text 'Problems, feedback and other headsets')).X
     $strip = New-Object System.Windows.Rect $left, $box.Y, ($box.X - $left - 20), $box.Height
     $colours = Get-BoxColours $Bitmap $strip (Get-NeapRect)
     $ratio = Get-ContrastRatio $colours.Text $colours.Ground
@@ -62,16 +62,16 @@ if ($Parts.Contains('A')) {
             Check ($texts -contains 'Settings') 'the page is titled Settings'
             Check ($texts -contains 'Neap') "Neap's own name is on the page"
             Check (@($texts -match '^Version \d').Count -gt 0) 'its version is on the page'
-            Check ($texts -contains 'Problems and other headsets') 'the troubleshooting section is named plainly'
+            Check ($texts -contains 'Problems, feedback and other headsets') 'the troubleshooting section is named plainly'
             Check ($texts -notcontains 'Default profile') 'the profile list has left this page'
             Check ($texts -notcontains 'Diagnostics') 'the old name for the troubleshooting section is gone'
             # A row's own lines are read through its control, as its help text.
-            Check ((Find-Named 'Help support another headset').Current.HelpText -match 'only been tested with the Stealth Pro II') 'it says what has been tested, beside the invitation to help'
+            Check ((Find-Named 'Help support another headset').Current.HelpText -match 'Stealth Pro II and Atlas Air') 'it says what has been tested, beside the invitation to help'
             Check (@($texts -match 'Free software under the GNU GPL').Count -gt 0) 'the licence line is on the page'
-            foreach ($name in 'Start when you sign in', $anchor, 'Help support another headset') { Check ($null -ne (Find-Named $name)) "$name is on the page" }
+            foreach ($name in 'Start when you sign in', $anchor, 'Help support another headset', 'Start guided capture', 'Record a problem', 'Send feedback') { Check ($null -ne (Find-Anywhere $name)) "$name is on the page" }
 
             # Order, top to bottom: Neap's card, the two switches, the troubleshooting section, the licence line.
-            $order = 'Neap', $anchor, 'Start when you sign in', 'Problems and other headsets', 'Help support another headset'
+            $order = 'Neap', $anchor, 'Start when you sign in', 'Problems, feedback and other headsets', 'Help support another headset', 'Record a problem', 'Send feedback'
             $ys = $order | ForEach-Object { (Get-Box (Find-Anywhere $_)).Y }
             Check (($ys -join ',') -eq (($ys | Sort-Object { [double]$_ }) -join ',')) "the page runs in the order: $($order -join ', ')"
 
@@ -84,7 +84,7 @@ if ($Parts.Contains('A')) {
             try {
                 $status = Find-Text $offer
                 Test-Contrast $bitmap $status 'the status line'
-                Test-Contrast $bitmap (Find-Text 'Problems and other headsets') 'Problems and other headsets'
+                Test-Contrast $bitmap (Find-Text 'Problems, feedback and other headsets') 'Problems, feedback and other headsets'
                 Test-ContrastBesideControl $bitmap (Find-Named 'Start when you sign in') 'the name of Start when you sign in'
             }
             finally { $bitmap.Dispose() }
@@ -94,7 +94,7 @@ if ($Parts.Contains('A')) {
             # measured in a new picture, and the page scrolled back to its title.
             $licence = Find-Text 'Free software under the GNU GPL, version 3 or later, with no warranty. Not affiliated with or endorsed by Turtle Beach.'
             $licence.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView()
-            Wait-Stable { (Get-Box (Find-Text 'Problems and other headsets')).Y } | Out-Null
+            Wait-Stable { (Get-Box (Find-Text 'Problems, feedback and other headsets')).Y } | Out-Null
             $bitmap = Save-Shot "settings-licence-$theme" -Top 700
             try { Test-Contrast $bitmap (Find-Text $licence.Current.Name) 'the licence line' }
             finally { $bitmap.Dispose() }

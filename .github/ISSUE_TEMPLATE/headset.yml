@@ -7,10 +7,11 @@ body:
       value: >-
         Thanks for helping. Neap works only with headsets that work with
         Turtle Beach's Swarm II app, because it talks to the headset the way
-        Swarm II does. If yours doesn't work with Swarm II, Neap can't
-        support it. If you haven't made a recording yet, the
+        Swarm II does. Use **Help support this headset** in Neap's banner or
+        **Start guided capture** under **Settings → Problems, feedback and
+        other headsets** to make a recording. The
         [guide](https://github.com/lykosapps/Neap/blob/main/docs/MAPPING.md)
-        shows how. It takes about ten minutes.
+        covers everything, including optional Swarm II comparisons on Windows.
   - type: checkboxes
     id: swarm
     attributes:
@@ -22,14 +23,14 @@ body:
     id: headset
     attributes:
       label: Your headset
-      description: Its name as it appears on the box, for example Stealth 700 Gen 3.
+      description: Filled in from USB when available. Check it matches the name on the box, for example Stealth 700 Gen 3.
     validations:
       required: true
   - type: textarea
     id: recording
     attributes:
       label: Recording
-      description: Drag your recording from Neap here.
+      description: Drag your recording file from Neap here.
     validations:
       required: true
   - type: textarea
@@ -41,7 +42,7 @@ body:
     id: skipped
     attributes:
       label: Anything you skipped?
-      description: Steps from the guide's list your headset doesn't have, or that didn't seem to do anything.
+      description: Filled in automatically by guided capture. Add notes if a step didn't seem to register.
   - type: input
     id: hardware
     attributes:

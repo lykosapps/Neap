@@ -1,0 +1,28 @@
+name: Suggest a feature
+description: Share an idea to make Neap better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like Neap to do?
+      description: Describe the feature or improvement and the problem it would solve.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Optional examples, screenshots, or alternatives you've tried.
+  - type: input
+    id: hardware
+    attributes:
+      label: Headset hardware plugged in
+  - type: input
+    id: version
+    attributes:
+      label: Neap version
+  - type: input
+    id: windows
+    attributes:
+      label: Operating system
