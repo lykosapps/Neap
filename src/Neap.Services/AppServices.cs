@@ -1,3 +1,4 @@
+using Neap.Core;
 using Neap.Core.Audio;
 using Neap.Core.Hid;
 
@@ -46,6 +47,7 @@ public static class AppServices
         ToneOutput.Trouble = line => AppLog.Write($"tone: {line}");
 
         Pretend.Start();
+        HeadsetModels.IncludeTestBuilds = Pretend.Active || HeadsetModels.IsTestBuild(AppInfo.Version);
 
         // A practice run asked for the Parametric mode starts with it turned on, so a picture of it can be taken.
         if (Pretend.Parametric) AppSettings.Update(settings => (settings.ParametricOn, settings.ParametricActive, settings.ParametricTakenOver) = (true, true, false));

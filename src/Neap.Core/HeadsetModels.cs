@@ -107,6 +107,9 @@ public sealed record HeadsetModel(
     /// </remarks>
     public bool LogsParametricBands { get; init; }
 
+    /// <summary>Whether this headset is recognised only in test builds (four-number versions) and pretend runs.</summary>
+    public bool TestBuildOnly { get; init; }
+
     /// <summary>Whether a key is one of the equalisers', game, microphone or Bluetooth: presets, bands and saving.</summary>
     public static bool IsEqualiserKey(int key) => key is >= 0x1200 and < 0x1500;
 }
@@ -246,6 +249,16 @@ public static class HeadsetModels
 
     public static readonly IReadOnlyList<HeadsetModel> All = [StealthProII, AtlasAir];
 
+    /// <summary>Whether models marked <see cref="HeadsetModel.TestBuildOnly"/> are active in this run.</summary>
+    public static bool IncludeTestBuilds { get; set; }
+
+    /// <summary>Gets the models active in this run, excluding test-build-only models unless <see cref="IncludeTestBuilds"/> is set.</summary>
+    public static IReadOnlyList<HeadsetModel> Active =>
+        All.Where(model => !model.TestBuildOnly || IncludeTestBuilds).ToList();
+
+    /// <summary>Whether an app version is a four-number test build (a revision greater than zero).</summary>
+    public static bool IsTestBuild(Version? version) => version is { Revision: > 0 };
+
     /// <summary>Every known headset's <see cref="HeadsetModel.SoundName"/>, apart by |, for finding its speakers and microphone.</summary>
     /// <remarks>Written out rather than built from <see cref="All"/>, as it is the default of many a parameter; a test keeps the two the same.</remarks>
     public const string SoundNames = "stealth pro|atlas air";
@@ -348,5 +361,5 @@ public static class HeadsetModels
 
     /// <inheritdoc cref="Of(ushort)"/>
     public static HeadsetModel? Of(string product) =>
-        All.FirstOrDefault(model => model.Hardware.ContainsKey(product));
+        All.FirstOrDefault(model => (!model.TestBuildOnly || IncludeTestBuilds) && model.Hardware.ContainsKey(product));
 }

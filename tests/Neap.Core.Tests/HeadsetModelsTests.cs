@@ -298,4 +298,31 @@ public class HeadsetModelsTests
         Assert.Contains("TX", extra);
         Assert.Contains("NG", extra);
     }
+
+    [Fact]
+    public void FourNumberVersionsAreTestBuilds()
+    {
+        Assert.False(HeadsetModels.IsTestBuild(null));
+        Assert.False(HeadsetModels.IsTestBuild(new Version(0, 6, 0)));
+        Assert.False(HeadsetModels.IsTestBuild(new Version(0, 6, 0, 0)));
+        Assert.True(HeadsetModels.IsTestBuild(new Version(0, 6, 0, 1)));
+    }
+
+    [Fact]
+    public void TestBuildOnlyFlagGatesActiveModels()
+    {
+        try
+        {
+            HeadsetModels.IncludeTestBuilds = false;
+            Assert.All(HeadsetModels.Active, model => Assert.False(model.TestBuildOnly));
+            Assert.Equal(HeadsetModels.All.Count(model => !model.TestBuildOnly), HeadsetModels.Active.Count);
+
+            HeadsetModels.IncludeTestBuilds = true;
+            Assert.Equal(HeadsetModels.All.Count, HeadsetModels.Active.Count);
+        }
+        finally
+        {
+            HeadsetModels.IncludeTestBuilds = false;
+        }
+    }
 }
