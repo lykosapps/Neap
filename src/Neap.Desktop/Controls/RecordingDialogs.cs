@@ -140,10 +140,13 @@ public static class RecordingDialogs
             {
                 feedback.Text = before is null ? "" : Strings.Get("Guided_SwarmPaused");
             }
-            else if (!preparing)
+            else
             {
-                AppServices.Recorder.UnskipStep(heading.Text);
-                AppServices.Recorder.MarkStep(heading.Text);
+                if (!preparing)
+                {
+                    AppServices.Recorder.UnskipStep(heading.Text);
+                    AppServices.Recorder.MarkStep(heading.Text);
+                }
                 PaintFeedback();
             }
 
