@@ -234,6 +234,11 @@ public partial class SettingsPage : UserControl
         MapHeadset.Click += async (_, _) => await RecordingDialogs.OpenOrFallback(this, new Uri(MappingGuide));
         FeedbackButton.Click += async (_, _) => await RecordingDialogs.ShowFeedback(this);
 
+        // MapCard and Record wrap multiple buttons in a StackPanel, so SettingsCard
+        // cannot attach the row's description/context directly to a focusable control.
+        AutomationProperties.SetHelpText(MapStart, MapCard.Description);
+        AutomationProperties.SetHelpText(RecordButton, Record.Header);
+
         AppName.Text = AppInfo.Name;
         if (AppInfo.Version is { } version)
         {
