@@ -73,6 +73,7 @@
                 <!-- Information, not a setting, so it sits on the lit panel the cards on Home have; the expander inside is left clear. -->
                 <Border Classes="card compact" Padding="0" ClipToBounds="True">
                 <Expander
+                    x:Name="DetailsExpander"
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
                     Background="Transparent"
@@ -87,6 +88,7 @@
                     </Expander.Resources>
                     <Expander.Header>
                         <c:SettingsCard
+                            x:Name="DetailsHeader"
                             loc:Uid.Value="Device_Details"
                             Background="Transparent"
                             BorderThickness="0"

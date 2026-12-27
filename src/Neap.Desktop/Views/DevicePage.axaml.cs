@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -22,6 +23,11 @@ public partial class DevicePage : UserControl
         KeepRing.IsChecked = AppServices.Ring.KeepPurple;
         KeepRing.IsCheckedChanged += (_, _) => AppServices.Ring.KeepPurple = KeepRing.IsChecked == true;
         CopyReported.Click += async (_, _) => await CopyRaw();
+        DetailsExpander.TemplateApplied += (_, e) =>
+        {
+            if (e.NameScope.Find<Control>("ExpanderHeader") is { } header)
+                AutomationProperties.SetName(header, DetailsHeader.Header);
+        };
     }
 
     /// <summary>Puts everything the headset reports on the clipboard, a value a line, as it is listed.</summary>
