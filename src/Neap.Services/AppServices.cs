@@ -29,6 +29,7 @@ public static class AppServices
     public static FirmwareEditService Firmware { get; private set; } = null!;
     public static ParametricService Parametric { get; private set; } = null!;
     public static ParametricSetup ParametricOn { get; private set; } = null!;
+    public static SwarmService Swarm { get; private set; } = null!;
 
     /// <summary>Where the headset's transmitters are looked for.</summary>
     public static IDeviceSource Devices { get; } = (IDeviceSource?)Pretend.Headset ?? SystemDevices.Instance;
@@ -55,6 +56,9 @@ public static class AppServices
         Mix = new MixService(Headset);
         Firmware = new FirmwareEditService(Headset, Pretend.Active ? Pretend.Firmware : new BootRomFirmwareWriter(),
             Pretend.Windows is { } pretendWindows ? pretendWindows.Programs : AutoSwitchService.RunningPrograms);
+        Swarm = Pretend.Windows is { } pretendSwarm
+            ? new SwarmService(pretendSwarm.Programs, () => SwarmService.ClosePretend(pretendSwarm))
+            : new SwarmService(AutoSwitchService.RunningPrograms, SwarmService.CloseProcesses);
         Noise = new NoiseService(Headset, Firmware);
         Presets = new PresetService(Headset);
         Parametric = new ParametricService(Headset);
@@ -90,6 +94,7 @@ public static class AppServices
         if (Presets?.EndAllCompares() == true && Headset?.Flush(TimeSpan.FromSeconds(2)) == false)
             AppLog.Write("equaliser: closing before the curve taken off for a comparison was all put back");
         Updates?.Dispose();
+        Swarm?.Dispose();
         Recorder?.Dispose();
         MicFollow?.Dispose();
         Hotkeys?.Dispose();

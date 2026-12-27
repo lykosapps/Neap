@@ -2606,6 +2606,21 @@
   <data name="Parametric_TurnOffShh" xml:space="preserve">
     <value>Turn off</value>
   </data>
+  <data name="Swarm_Title" xml:space="preserve">
+    <value>Swarm II is running</value>
+  </data>
+  <data name="Swarm_Message" xml:space="preserve">
+    <value>Swarm II and Neap can interfere with each other's headset readings. Close Swarm II while using Neap.</value>
+  </data>
+  <data name="Swarm_Close" xml:space="preserve">
+    <value>Close Swarm II</value>
+  </data>
+  <data name="Swarm_Closing" xml:space="preserve">
+    <value>Closing…</value>
+  </data>
+  <data name="Swarm_CloseFailed" xml:space="preserve">
+    <value>Neap couldn't close Swarm II completely. Quit it from the notification area or Task Manager.</value>
+  </data>
   <data name="Mix_AppList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Chat apps</value>
   </data>

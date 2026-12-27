@@ -183,6 +183,14 @@ public class FirmwareEditTests
         Assert.Equal(Set(Light), FirmwareEdit.KnownInstalledIn(Edits, Build, flash));
     }
 
+    [Fact]
+    public void SwarmProcessesAreRecognisedByPrefix()
+    {
+        Assert.True(FirmwareEdit.IsSwarm("Turtle Beach Swarm II"));
+        Assert.True(FirmwareEdit.IsSwarm("turtle beach device service"));
+        Assert.False(FirmwareEdit.IsSwarm("Discord"));
+    }
+
     // -- what a section is written as -------------------------------------------
 
     private const int CodeSector = 0x08349000;

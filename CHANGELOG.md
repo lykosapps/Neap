@@ -18,6 +18,8 @@ stays in the commit history.
   headset's battery as an icon or as a percentage in place of Neap's icon
   while connected, with an option to switch only at or below a chosen
   charge level. ([#14](https://github.com/lykosapps/Neap/issues/14))
+- **Swarm II warning.** Neap spots when Turtle Beach Swarm II is running
+  and offers a button to close it so both apps don't fight over the headset.
 
 ### Fixed
 

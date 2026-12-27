@@ -35,7 +35,9 @@ public sealed class HeadsetNotice : Notice
         base.OnLoaded(e);
         AppServices.Headset.StatusChanged += OnStatus;
         AppServices.Headset.AccessChanged += Paint;
+        AppServices.Swarm.Changed += Paint;
         Paint();
+        _ = AppServices.Swarm.Check();
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
@@ -43,27 +45,34 @@ public sealed class HeadsetNotice : Notice
         base.OnUnloaded(e);
         AppServices.Headset.StatusChanged -= OnStatus;
         AppServices.Headset.AccessChanged -= Paint;
+        AppServices.Swarm.Changed -= Paint;
     }
 
     private void OnStatus(HeadsetStatus status) => Paint();
 
-    /// <summary>Asks the system to allow access, or puts the command to do it on the clipboard where it cannot be asked.</summary>
+    /// <summary>Asks the system to allow access, copies the manual command, or closes Swarm II.</summary>
     private async Task OnAction()
     {
-        if (!AppServices.Headset.AccessDenied) return;
-        if (_failed is null && HeadsetAccess.CanAsk)
+        if (AppServices.Headset.AccessDenied)
         {
-            var (result, why) = await HeadsetAccess.Grant();
-            if (result == AccessResult.Failed)
+            if (_failed is null && HeadsetAccess.CanAsk)
             {
-                _failed = why ?? "";
-                Paint();
+                var (result, why) = await HeadsetAccess.Grant();
+                if (result == AccessResult.Failed)
+                {
+                    _failed = why ?? "";
+                    Paint();
+                }
+                return;
             }
+
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+                await clipboard.SetTextAsync(UdevRule.ManualCommand);
             return;
         }
 
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-            await clipboard.SetTextAsync(UdevRule.ManualCommand);
+        if (AppServices.Swarm.Running && !AppServices.Swarm.Closing)
+            await AppServices.Swarm.Close();
     }
 
     private void Paint()
@@ -84,6 +93,17 @@ public sealed class HeadsetNotice : Notice
             return;
         }
         _failed = null;
+
+        if (AppServices.Swarm.Running)
+        {
+            Severity = Severity.Warning;
+            Title = Strings.Get("Swarm_Title");
+            Message = Strings.Get(AppServices.Swarm.CloseFailed ? "Swarm_CloseFailed" : "Swarm_Message");
+            ActionText = Strings.Get(AppServices.Swarm.Closing ? "Swarm_Closing" : "Swarm_Close");
+            IsOpen = true;
+            return;
+        }
+
         ActionText = null;
         Severity = Severity.Informational;
 
