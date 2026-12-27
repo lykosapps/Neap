@@ -12,17 +12,22 @@ stays in the commit history.
 
 ## Unreleased
 
-### Added
+## 0.6.0 — 2026-12-27
+
+**Battery in the notification area, profile shortcuts, Swarm II warning,
+guided headset capture, and clearer unsupported-headset guidance.**
+
+### Highlights
 
 - **Battery in the notification area.** Choose in Settings to show the
   headset's battery as an icon or as a percentage in place of Neap's icon
   while connected, with an option to switch only at or below a chosen
   charge level. ([#14](https://github.com/lykosapps/Neap/issues/14))
-- **Swarm II warning.** Neap spots when Turtle Beach Swarm II is running
-  and offers a button to close it so both apps don't fight over the headset.
 - **Profile keyboard shortcuts.** Give any profile a global keyboard
   shortcut on the Profiles page to switch to it from anywhere, including
   mid-game.
+- **Swarm II warning.** Neap spots when Turtle Beach Swarm II is running
+  and offers a button to close it so both apps don't fight over the headset.
 - **Guided headset capture.** Record an unrecognised headset step by step
   from Settings or the top banner, with pre-flight checks (Linux access,
   Swarm II and connection), a power-cycle step, Back, telemetry filtering,
