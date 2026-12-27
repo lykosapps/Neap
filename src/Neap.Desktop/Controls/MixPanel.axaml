@@ -31,6 +31,7 @@
             <!-- Outside the scaled dial, so its words keep their size as the dial changes. -->
             <TextBlock
                 x:Name="LeanText"
+                AutomationProperties.LiveSetting="Polite"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 FontWeight="SemiBold"

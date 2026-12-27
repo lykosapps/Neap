@@ -26,6 +26,8 @@ public abstract class MixHotkeys : IHotkeys
     private readonly object _gate = new();
     private readonly Dictionary<MixKey, Shortcut> _keys = new();
     private readonly Dictionary<MixKey, string> _trouble = new();
+    private bool _grabbed;
+    private bool _paused;
 
     protected MixHotkeys(MixService mix)
     {
@@ -33,6 +35,7 @@ public abstract class MixHotkeys : IHotkeys
         foreach (var (which, shortcut) in MixShortcuts.Defaults) _keys[which] = shortcut;
         foreach (var (which, shortcut) in AppSettings.Current.Shortcuts())
             if (shortcut.Sane) _keys[which] = shortcut;
+        _mix.Changed += Sync;
     }
 
     /// <summary>A key was registered, refused, changed, or given up.</summary>
@@ -58,17 +61,17 @@ public abstract class MixHotkeys : IHotkeys
     public void Enable(bool enabled)
     {
         if (enabled == Enabled) return;
-        if (enabled) Begin(); else End();
+        Enabled = enabled;
+        if (!enabled) _paused = false;
+        Sync(notifyAlways: true);
     }
 
     public void Pause(bool paused)
     {
         if (!Enabled || paused == _paused) return;
         _paused = paused;
-        if (paused) LetGo(); else Begin();
+        Sync(notifyAlways: false);
     }
-
-    private bool _paused;
 
     /// <summary>
     /// Rebind one of them. Takes the lot again rather than the one, which is
@@ -77,21 +80,21 @@ public abstract class MixHotkeys : IHotkeys
     public void Rebind(MixKey which, Shortcut shortcut)
     {
         if (!shortcut.Sane) return;
-        bool was = Enabled;
-        if (was) End();
+        Release();
+        _paused = false;
         lock (_gate) _keys[which] = shortcut;
         AppSettings.Update(s => s.SetShortcut(which, shortcut));
-        if (was) Begin(); else Changed?.Invoke();
+        Sync(notifyAlways: true);
     }
 
     public void ResetToDefaults()
     {
-        bool was = Enabled;
-        if (was) End();
+        Release();
+        _paused = false;
         lock (_gate)
             foreach (var (which, shortcut) in MixShortcuts.Defaults) _keys[which] = shortcut;
         AppSettings.Update(s => s.ClearShortcuts());
-        if (was) Begin(); else Changed?.Invoke();
+        Sync(notifyAlways: true);
     }
 
     /// <summary>Takes these keys, and says which could not be taken and why. Calls <see cref="Pressed"/> for each press from then on.</summary>
@@ -103,30 +106,45 @@ public abstract class MixHotkeys : IHotkeys
     /// <summary>One of the keys was pressed; may be called from any thread.</summary>
     protected void Pressed(MixKey which) => Platform.Post(() => Move(which));
 
-    private void Begin()
-    {
-        _paused = false;
-        Dictionary<MixKey, Shortcut> wanted;
-        lock (_gate) wanted = new Dictionary<MixKey, Shortcut>(_keys);
+    private void Sync() => Sync(notifyAlways: false);
 
-        var refused = Start(wanted);
-        lock (_gate)
+    /// <summary>
+    /// Holds the keys only while they are enabled, not paused for capture, and
+    /// a chat app is chosen so the mix can actually move.
+    /// </summary>
+    private void Sync(bool notifyAlways)
+    {
+        bool want = Enabled && !_paused && _mix.Running;
+        bool changed = notifyAlways;
+        if (want && !_grabbed)
         {
-            _trouble.Clear();
-            foreach (var (which, why) in refused) _trouble[which] = why;
+            Dictionary<MixKey, Shortcut> wanted;
+            lock (_gate) wanted = new Dictionary<MixKey, Shortcut>(_keys);
+
+            var refused = Start(wanted);
+            lock (_gate)
+            {
+                _trouble.Clear();
+                foreach (var (which, why) in refused) _trouble[which] = why;
+            }
+            _grabbed = true;
+            changed = true;
         }
-        Enabled = true;
-        Changed?.Invoke();
+        else if (!want && _grabbed)
+        {
+            Release();
+            changed = true;
+        }
+
+        if (changed) Changed?.Invoke();
     }
 
-    private void End()
+    private void Release()
     {
-        if (!Enabled) return;
-        Enabled = false;
-        _paused = false;
+        if (!_grabbed) return;
+        _grabbed = false;
         LetGo();
         lock (_gate) _trouble.Clear();
-        Changed?.Invoke();
     }
 
     /// <summary>
@@ -154,6 +172,8 @@ public abstract class MixHotkeys : IHotkeys
     /// <summary>Lets the keys go; a system with more to let go of adds to it.</summary>
     protected virtual void Dispose(bool disposing)
     {
-        if (disposing) End();
+        if (!disposing) return;
+        _mix.Changed -= Sync;
+        Enable(false);
     }
 }

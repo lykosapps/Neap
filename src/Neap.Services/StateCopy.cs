@@ -1,4 +1,5 @@
 using Neap.Core.Connection;
+using Neap.Core.Mix;
 
 namespace Neap.Services;
 
@@ -87,6 +88,20 @@ public static class StateCopy
 
     /// <summary>Windows is sending sound to a device the headset is not listening on.</summary>
     public static string SoundElsewhere => Strings.Get("State_SoundElsewhere");
+
+    /// <summary>The word on the dial's cap for how the mix leans.</summary>
+    public static string MixLeanText(int mix) => MixLevels.Lean(mix) switch
+    {
+        MixLean.GameOnly => Strings.Get("Mix_GameOnly"),
+        MixLean.TowardGame => Strings.Get("Mix_TowardGame"),
+        MixLean.Balanced => Strings.Get("Mix_Balanced"),
+        MixLean.TowardChat => Strings.Get("Mix_TowardChat"),
+        _ => Strings.Get("Mix_ChatOnly"),
+    };
+
+    /// <summary>The mix in plain words, for screen readers.</summary>
+    public static string MixSummary(int mix) =>
+        Strings.Format("Mix_Levels", MixLeanText(mix), MixLevels.Game(mix), MixLevels.Chat(mix));
 
     /// <summary>What still moves the mix when the wheel cannot.</summary>
     /// <remarks>

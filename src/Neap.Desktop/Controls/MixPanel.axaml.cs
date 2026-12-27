@@ -312,19 +312,15 @@ public partial class MixPanel : UserControl
         {
             int mix = AppServices.Mix.Mix;
             int game = MixLevels.Game(mix), chat = MixLevels.Chat(mix);
+            string lean = StateCopy.MixLeanText(mix);
+            string summary = StateCopy.MixSummary(mix);
             Dial.Value = mix;
             GameLevel.Text = game.ToString(CultureInfo.CurrentCulture);
             ChatLevel.Text = chat.ToString(CultureInfo.CurrentCulture);
-            LeanText.Text = MixLevels.Lean(mix) switch
-            {
-                MixLean.GameOnly => Strings.Get("Mix_GameOnly"),
-                MixLean.TowardGame => Strings.Get("Mix_TowardGame"),
-                MixLean.Balanced => Strings.Get("Mix_Balanced"),
-                MixLean.TowardChat => Strings.Get("Mix_TowardChat"),
-                _ => Strings.Get("Mix_ChatOnly"),
-            };
+            LeanText.Text = lean;
+            AutomationProperties.SetName(LeanText, chosen ? summary : lean);
             // The dial's number is its position; what it means is said with it.
-            AutomationProperties.SetHelpText(Dial, Strings.Format("Mix_Levels", LeanText.Text, game, chat));
+            AutomationProperties.SetHelpText(Dial, summary);
         }
         finally { _painting = false; }
     }

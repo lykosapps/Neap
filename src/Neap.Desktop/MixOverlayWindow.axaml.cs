@@ -81,6 +81,8 @@ public partial class MixOverlayWindow : Window
         Paint(mix);
         if (!IsVisible) Show();
         Place();
+        // Set after Show so the live region changes while the window is on screen.
+        Spoken.Text = StateCopy.MixSummary(mix);
         _going.Stop();
         _going.Start();
     }

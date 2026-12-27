@@ -34,46 +34,56 @@
         Classes="card"
         CornerRadius="16"
         IsHitTestVisible="False">
-        <StackPanel
-            VerticalAlignment="Center"
-            Orientation="Horizontal"
-            Spacing="{StaticResource NeapSpaceS}">
-            <PathIcon
-                Width="16"
-                Height="16"
+        <Grid>
+            <StackPanel
                 VerticalAlignment="Center"
-                Data="{StaticResource IconGame}"
-                Foreground="{DynamicResource NeapGameTextBrush}" />
-            <Canvas
-                x:Name="Track"
-                Width="60"
-                Height="10"
-                VerticalAlignment="Center">
-                <Rectangle
-                    Canvas.Top="3"
+                Orientation="Horizontal"
+                Spacing="{StaticResource NeapSpaceS}">
+                <PathIcon
+                    Width="16"
+                    Height="16"
+                    VerticalAlignment="Center"
+                    Data="{StaticResource IconGame}"
+                    Foreground="{DynamicResource NeapGameTextBrush}" />
+                <Canvas
+                    x:Name="Track"
                     Width="60"
-                    Height="4"
-                    RadiusX="2"
-                    RadiusY="2"
-                    Fill="{DynamicResource NeapControlTrackBrush}" />
-                <Rectangle
-                    x:Name="Fill"
-                    Canvas.Top="3"
-                    Height="4"
-                    RadiusX="2"
-                    RadiusY="2" />
-                <Ellipse
-                    x:Name="Mark"
-                    Width="10"
                     Height="10"
-                    Fill="{DynamicResource NeapSliderThumbBrush}" />
-            </Canvas>
-            <PathIcon
-                Width="16"
-                Height="16"
-                VerticalAlignment="Center"
-                Data="{StaticResource IconChat}"
-                Foreground="{DynamicResource NeapChatTextBrush}" />
-        </StackPanel>
+                    VerticalAlignment="Center">
+                    <Rectangle
+                        Canvas.Top="3"
+                        Width="60"
+                        Height="4"
+                        RadiusX="2"
+                        RadiusY="2"
+                        Fill="{DynamicResource NeapControlTrackBrush}" />
+                    <Rectangle
+                        x:Name="Fill"
+                        Canvas.Top="3"
+                        Height="4"
+                        RadiusX="2"
+                        RadiusY="2" />
+                    <Ellipse
+                        x:Name="Mark"
+                        Width="10"
+                        Height="10"
+                        Fill="{DynamicResource NeapSliderThumbBrush}" />
+                </Canvas>
+                <PathIcon
+                    Width="16"
+                    Height="16"
+                    VerticalAlignment="Center"
+                    Data="{StaticResource IconChat}"
+                    Foreground="{DynamicResource NeapChatTextBrush}" />
+            </StackPanel>
+            <!-- Unseen on screen, so a screen reader still hears the mix move away from Neap. -->
+            <TextBlock
+                x:Name="Spoken"
+                Width="1"
+                Height="1"
+                Opacity="0"
+                IsHitTestVisible="False"
+                AutomationProperties.LiveSetting="Polite" />
+        </Grid>
     </Border>
 </Window>

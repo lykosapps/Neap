@@ -19,6 +19,13 @@ stays in the commit history.
   while connected, with an option to switch only at or below a chosen
   charge level. ([#14](https://github.com/lykosapps/Neap/issues/14))
 
+### Fixed
+
+- Mix keyboard shortcuts stay free for other programs until a chat app is
+  chosen.
+- Screen readers announce the game and chat balance when the mix moves, and
+  clear a shortcut's warning once the shortcut is fixed.
+
 ## 0.5.1 — 2026-11-13
 
 **A fix for the Charging Dock's spare battery.**

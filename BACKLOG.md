@@ -36,9 +36,6 @@ say so. The seven worst were fixed before the tag.
 - **A Parametric edit made while the headset is away is lost without a
   word,** and the screen keeps showing a shape the headset doesn't have
   *(confirmed; also so in 0.4.0)*.
-- **Mix shortcuts with no chat app chosen** are still taken from every
-  other program while they move nothing; the card now says they need a chat
-  app, but they could let the keys go until one is chosen.
 - **Firmware edits, an edit whose state is unknown:** nothing is ticked, so
   Apply would remove an installed edit, and the question before it doesn't
   say which edits go on or off *(not yet verified)*.
@@ -57,9 +54,6 @@ say so. The seven worst were fixed before the tag.
   *(not verified)*.
 - **The mix bar shows on the main screen only,** so a game on another
   screen sees nothing (DECISIONS.md already says when to revisit).
-- **Screen readers and the mix:** nothing is announced when the mix moves,
-  and a refused shortcut's warning stays in a key's help text after it is
-  fixed *(the second confirmed)*.
 - **Noise control checks the firmware on every headset report.** It runs
   so the edit's state is judged once the firmware version arrives, which
   can be after the flash read; cheap, but it runs on every volume, battery

@@ -78,6 +78,9 @@ public class SettingsCard : ContentControl
 
     private Grid? _layout;
     private Control? _control;
+    private Control? _described;
+    private string? _appliedName;
+    private string? _appliedHelpText;
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
@@ -92,16 +95,36 @@ public class SettingsCard : ContentControl
     /// row's description: a switch or a button alone says what it does only
     /// through the text beside it, which a screen reader does not reach.
     /// </summary>
-    /// <remarks>A name or description the control has of its own is kept.</remarks>
+    /// <remarks>A name or description the control has of its own is kept; one set here follows later changes and clears when removed.</remarks>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property != HeaderProperty && change.Property != DescriptionProperty && change.Property != ContentProperty) return;
         if (Content is not Control control) return;
-        if (!string.IsNullOrEmpty(Header) && string.IsNullOrEmpty(AutomationProperties.GetName(control)))
-            AutomationProperties.SetName(control, Header);
-        if (!string.IsNullOrEmpty(Description) && string.IsNullOrEmpty(AutomationProperties.GetHelpText(control)))
-            AutomationProperties.SetHelpText(control, Description);
+        if (!ReferenceEquals(control, _described))
+        {
+            _described = control;
+            _appliedName = null;
+            _appliedHelpText = null;
+        }
+
+        string? currentName = AutomationProperties.GetName(control);
+        if (string.IsNullOrEmpty(currentName) || currentName == _appliedName)
+        {
+            string? nextName = string.IsNullOrEmpty(Header) ? null : Header;
+            if (nextName is not null) AutomationProperties.SetName(control, nextName);
+            else if (_appliedName is not null) control.ClearValue(AutomationProperties.NameProperty);
+            _appliedName = nextName;
+        }
+
+        string? currentHelp = AutomationProperties.GetHelpText(control);
+        if (string.IsNullOrEmpty(currentHelp) || currentHelp == _appliedHelpText)
+        {
+            string? nextHelp = string.IsNullOrEmpty(Description) ? null : Description;
+            if (nextHelp is not null) AutomationProperties.SetHelpText(control, nextHelp);
+            else if (_appliedHelpText is not null) control.ClearValue(AutomationProperties.HelpTextProperty);
+            _appliedHelpText = nextHelp;
+        }
     }
 
     // Placed while measuring, so the control is measured where it is drawn; placed

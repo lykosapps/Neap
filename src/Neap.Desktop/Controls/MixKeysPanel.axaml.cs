@@ -184,7 +184,7 @@ public partial class MixKeysPanel : UserControl
         _painting = true;
         KeysOn.IsChecked = AppServices.Hotkeys.Enabled;
         _painting = false;
-        // On with no chat app chosen, the keys are taken from every other program and move nothing, so that is said here.
+        // On with no chat app chosen, the keys stay free until a chat app is chosen, so that is said here.
         KeysCard.Description = AppServices.Hotkeys.Limit
             ?? Strings.Get(KeysOn.IsChecked == true && !AppServices.Mix.Running ? "Mix_KeysNeedChatApp" : "Mix_KeysCard.Description");
         KeyRows.IsVisible = KeysOn.IsChecked == true;
