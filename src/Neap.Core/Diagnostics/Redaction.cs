@@ -50,8 +50,13 @@ public sealed partial class Redaction
         string machine = "")
     {
         // The profile folder goes first: it contains the account name, and
-        // reads better as %USERPROFILE% than as C:\Users\(removed).
-        if (profileFolder.Length > 0) _exact.Add((profileFolder.TrimEnd('\\'), "%USERPROFILE%"));
+        // reads better as %USERPROFILE% (Windows) or ~ (Linux) than as (removed).
+        if (profileFolder.Length > 0)
+        {
+            string trimmed = profileFolder.TrimEnd('\\', '/');
+            string token = profileFolder.Contains('/') && !profileFolder.Contains('\\') ? "~" : "%USERPROFILE%";
+            _exact.Add((trimmed, token));
+        }
         foreach (string secret in secrets.Where(s => s.Trim().Length >= ShortestSecret).Distinct()
                      .OrderByDescending(s => s.Length))
             _exact.Add((secret, Removed));

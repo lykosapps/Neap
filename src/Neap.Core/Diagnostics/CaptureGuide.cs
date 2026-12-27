@@ -26,8 +26,11 @@ public sealed record ValueDiff(string Key, string? Before, string? After);
 /// </summary>
 public static class CaptureGuide
 {
-    /// <summary>Link signal strength keys that fluctuate constantly and would pollute a Swarm II comparison.</summary>
+    /// <summary>Link signal strength keys that fluctuate constantly and would pollute a Swarm II comparison or step feedback.</summary>
     private static readonly HashSet<string> VolatileKeys = new(StringComparer.OrdinalIgnoreCase) { "320", "330" };
+
+    /// <summary>Whether a key is routine wireless telemetry that should not count as user input or a Swarm II diff.</summary>
+    public static bool IsNoise(string key) => VolatileKeys.Contains(key);
 
     /// <summary>The steps to walk through during a guided capture.</summary>
     /// <param name="includeSwarmDiff">Whether to include the Windows-only Swarm II before/after comparison step.</param>
@@ -40,6 +43,7 @@ public static class CaptureGuide
             new("mic_mute", CaptureStepKind.Physical),
             new("mode_button", CaptureStepKind.Physical),
             new("other_buttons", CaptureStepKind.Physical),
+            new("power_cycle", CaptureStepKind.Physical),
         };
         if (includeSwarmDiff) steps.Add(new("swarm_diff", CaptureStepKind.SwarmDiff));
         return steps;

@@ -5,17 +5,27 @@ namespace Neap.Core.Tests.Diagnostics;
 public class CaptureGuideTests
 {
     [Fact]
-    public void StepsIncludeSwarmDiffOnlyWhenAsked()
+    public void StepsIncludePowerCycleAndSwarmDiffOnlyWhenAsked()
     {
         var without = CaptureGuide.Steps(includeSwarmDiff: false);
         Assert.DoesNotContain(without, step => step.Kind == CaptureStepKind.SwarmDiff);
-        Assert.Equal(5, without.Count);
+        Assert.Equal(6, without.Count);
+        Assert.Equal("power_cycle", without[^1].Id);
 
         var with = CaptureGuide.Steps(includeSwarmDiff: true);
-        Assert.Equal(6, with.Count);
+        Assert.Equal(7, with.Count);
+        Assert.Equal("power_cycle", with[^2].Id);
         Assert.Equal(CaptureStepKind.SwarmDiff, with[^1].Kind);
         Assert.Equal("swarm_diff", with[^1].Id);
     }
+
+    [Theory]
+    [InlineData("320", true)]
+    [InlineData("330", true)]
+    [InlineData("2a0", false)]
+    [InlineData("800", false)]
+    public void IsNoiseFiltersVolatileSignalKeysOnly(string key, bool noise) =>
+        Assert.Equal(noise, CaptureGuide.IsNoise(key));
 
     [Fact]
     public void DiffFindsChangedAddedAndRemovedKeysAndIgnoresSignalNoise()

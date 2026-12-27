@@ -85,4 +85,27 @@ public class IssueFormTests
         Assert.Equal("Mode button", Fields(IssueForm.For(["2201"], "Neap", "10", "Found: Battery", "Mode button"))["skipped"]);
         Assert.False(Fields(IssueForm.For(["229B"], "Neap", "10", skipped: "Mode button")).ContainsKey("skipped"));
     }
+
+    [Fact]
+    public void UnknownUsbProductNameLabelsHardwareAndPrefillsHeadsetField()
+    {
+        var names = new Dictionary<string, string> { ["224C"] = "Stealth 600 Gen 3" };
+        var fields = Fields(IssueForm.For(["224C"], "Neap 0.6.0", "Windows 11", "Found: Battery", productNames: names, headsetName: "Stealth 600 Gen 3"));
+
+        Assert.Equal(IssueForm.Headset, fields["template"]);
+        Assert.Equal("Stealth 600 Gen 3 (224C)", fields["hardware"]);
+        Assert.Equal("Stealth 600 Gen 3", fields["headset"]);
+    }
+
+    [Fact]
+    public void FeedbackLinksOpenTheRightTemplateWithPrefilledDetails()
+    {
+        var feature = Fields(IssueForm.Feedback(feature: true, ["229B"], "Neap 0.6.0", "Windows 11"));
+        var problem = Fields(IssueForm.Feedback(feature: false, ["224C"], "Neap 0.6.0", "Linux", new Dictionary<string, string> { ["224C"] = "Stealth 600 Gen 3" }));
+
+        Assert.Equal(IssueForm.FeatureRequest, feature["template"]);
+        Assert.Equal("Charging Dock (229B)", feature["hardware"]);
+        Assert.Equal(IssueForm.Problem, problem["template"]);
+        Assert.Equal("Stealth 600 Gen 3 (224C)", problem["hardware"]);
+    }
 }

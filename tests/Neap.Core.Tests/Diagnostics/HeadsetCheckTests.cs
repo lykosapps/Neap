@@ -86,6 +86,17 @@ public class HeadsetCheckTests
     }
 
     [Fact]
+    public void AFunctionUsingKnownAlternateKeysIsFound()
+    {
+        // Atlas Air keeps Superhuman Hearing at 0x800/0x810/0x820 and voice prompts at 0xc00.
+        var findings = HeadsetCheck.Of(Keys("800", "810", "820", "c00"), Keys("800"));
+
+        Assert.Contains(Feature.SuperhumanHearing, findings.Found);
+        Assert.Contains(Feature.VoicePrompts, findings.Found);
+        Assert.Contains(Feature.SuperhumanHearing, findings.Moved);
+    }
+
+    [Fact]
     public void TheSummaryListsEachGroup()
     {
         var findings = HeadsetCheck.Of(Keys("240", "2a0"), Keys("2a0"));

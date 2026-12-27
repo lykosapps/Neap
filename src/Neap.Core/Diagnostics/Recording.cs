@@ -205,6 +205,12 @@ public sealed class Recording(string app, string system)
         }
     }
 
+    /// <summary>Removes a step from the skipped list when the person goes back and completes it.</summary>
+    public void UnskipStep(string step)
+    {
+        lock (_gate) _skipped.Remove(step);
+    }
+
     /// <summary>Notes the headset values that changed between two snapshots around a Swarm II change.</summary>
     public void NoteDiff(DateTime at, string label, IReadOnlyList<ValueDiff> diffs)
     {
@@ -272,17 +278,36 @@ public sealed class Recording(string app, string system)
     }
 
     /// <summary>The form on GitHub to send this recording with, filled in; see <see cref="IssueForm"/>.</summary>
-    /// <remarks>A request to support another headset carries the <see cref="Findings"/> with it.</remarks>
+    /// <remarks>A request to support another headset carries the <see cref="Findings"/> and USB product name with it.</remarks>
     public Uri Issue()
     {
         lock (_gate)
         {
             var plugged = Plugged();
+            var names = ProductNames();
+            string? headsetName = plugged
+                .Select(p => names.TryGetValue(p, out var n) ? n : null)
+                .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
             bool support = IssueForm.SupportRequest(plugged);
             return IssueForm.For(plugged, app, system,
                 support ? Findings().Summary : null,
-                support && _skipped.Count > 0 ? string.Join(", ", _skipped) : null);
+                support && _skipped.Count > 0 ? string.Join(", ", _skipped) : null,
+                names,
+                support ? headsetName : null);
         }
+    }
+
+    /// <summary>USB product names by uppercase product id from the start and end snapshots. Under the gate.</summary>
+    private Dictionary<string, string> ProductNames()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var device in new[] { _start, _end }.SelectMany(s => s?.Plugged ?? []))
+        {
+            if (string.IsNullOrWhiteSpace(device.ProductName)) continue;
+            string id = device.ProductId.ToString("X4", CultureInfo.InvariantCulture);
+            names.TryAdd(id, device.ProductName.Trim());
+        }
+        return names;
     }
 
     /// <summary>The product ids plugged in at the start or the end. Under the gate.</summary>

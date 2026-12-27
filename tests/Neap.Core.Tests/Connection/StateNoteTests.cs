@@ -29,13 +29,13 @@ public class StateNoteTests
         Assert.Equal(Note.None, StateNote.For(new HeadsetStatus(Link.Connected, Route.UsbTransmitter, "", ""), stopped: true));
 
     [Fact]
-    public void AHeadsetNeapOnlyReadsSaysSo() =>
-        Assert.Equal(Note.ReadOnly, StateNote.For(new HeadsetStatus(Link.Connected, Route.ChargingDock, "", ""), readOnly: true));
+    public void AHeadsetNeapOnlyReadsShowsNoHomeNoteBecauseTheBannerExplainsIt() =>
+        Assert.Equal(Note.None, StateNote.For(new HeadsetStatus(Link.Connected, Route.ChargingDock, "", "")));
 
     [Fact]
-    public void NoSoundComesBeforeReadOnly() =>
+    public void NoSoundStillShowsOnHome() =>
         Assert.Equal(Note.NoSound,
-            StateNote.For(new HeadsetStatus(Link.Connected, Route.ChargingDock, "", "", NoSound: true), readOnly: true));
+            StateNote.For(new HeadsetStatus(Link.Connected, Route.ChargingDock, "", "", NoSound: true)));
 
     [Fact]
     public void WithOnlyItsCablePluggedInAQuietHeadsetIsOff() =>

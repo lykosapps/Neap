@@ -141,13 +141,17 @@ public enum ProfileReadiness
 
     /// <summary>The headset answers, but its settings have not all been read yet.</summary>
     Reading,
+
+    /// <summary>The headset is connected, but Neap only reads its settings so profiles cannot be saved or applied.</summary>
+    ReadOnly,
 }
 
 /// <summary>What makes a profile switchable.</summary>
 public static class ProfileGate
 {
-    public static ProfileReadiness Of(Link link, bool settingsRead) => link switch
+    public static ProfileReadiness Of(Link link, bool settingsRead, bool readOnly = false) => link switch
     {
+        Link.Connected when readOnly => ProfileReadiness.ReadOnly,
         Link.Connected when settingsRead => ProfileReadiness.Ready,
         Link.Connected => ProfileReadiness.Reading,
         _ => ProfileReadiness.HeadsetNotAnswering,

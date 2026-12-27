@@ -32,6 +32,9 @@ public static class IssueForm
     /// <summary>The form for supporting another headset.</summary>
     public const string Headset = "headset.yml";
 
+    /// <summary>The form for suggesting a feature or improvement.</summary>
+    public const string FeatureRequest = "feature_request.yml";
+
     /// <summary>Whether what is plugged in is Turtle Beach hardware, none of which Neap knows.</summary>
     /// <param name="plugged">The product ids of the Turtle Beach devices plugged in, as four hex digits.</param>
     public static bool SupportRequest(IReadOnlyCollection<string> plugged) =>
@@ -43,27 +46,64 @@ public static class IssueForm
     /// <param name="system">The operating system and its version.</param>
     /// <param name="found">What Neap found on another headset, or null for none to fill in.</param>
     /// <param name="skipped">Steps skipped during a guided headset capture, or null for none.</param>
-    public static Uri For(IReadOnlyCollection<string> plugged, string app, string system, string? found = null, string? skipped = null)
+    /// <param name="productNames">USB product names by uppercase four-digit product id, when reported.</param>
+    /// <param name="headsetName">The headset name to prefill on the new-headset form, when known.</param>
+    public static Uri For(
+        IReadOnlyCollection<string> plugged,
+        string app,
+        string system,
+        string? found = null,
+        string? skipped = null,
+        IReadOnlyDictionary<string, string>? productNames = null,
+        string? headsetName = null)
     {
         var products = plugged.Select(p => p.ToUpperInvariant()).Distinct().ToList();
+        bool support = SupportRequest(products);
 
         var fields = new List<(string Id, string Value)>
         {
-            ("template", SupportRequest(products) ? Headset : Problem),
+            ("template", support ? Headset : Problem),
             ("version", app),
             // The field keeps the id "windows" so that links from earlier versions still fill it.
             ("windows", system),
         };
-        if (products.Count > 0) fields.Add(("hardware", string.Join(", ", products.Select(Named))));
+        if (products.Count > 0) fields.Add(("hardware", string.Join(", ", products.Select(p => Named(p, productNames)))));
         if (found is not null) fields.Add(("found", found));
-        if (!string.IsNullOrWhiteSpace(skipped) && SupportRequest(products)) fields.Add(("skipped", skipped));
+        if (support && !string.IsNullOrWhiteSpace(headsetName)) fields.Add(("headset", headsetName.Trim()));
+        if (!string.IsNullOrWhiteSpace(skipped) && support) fields.Add(("skipped", skipped));
 
-        return new Uri(NewIssue + "?" + string.Join("&",
-            fields.Select(f => $"{f.Id}={Uri.EscapeDataString(f.Value)}")));
+        return Build(fields);
     }
 
-    private static string Named(string product) =>
-        Transmitters.Hardware.TryGetValue(product, out var name)
-            ? $"{name} ({product})"
-            : $"Unrecognised Turtle Beach device ({product})";
+    /// <summary>The link that opens the problem or feature-request form without a recording.</summary>
+    public static Uri Feedback(
+        bool feature,
+        IReadOnlyCollection<string> plugged,
+        string app,
+        string system,
+        IReadOnlyDictionary<string, string>? productNames = null)
+    {
+        var products = plugged.Select(p => p.ToUpperInvariant()).Distinct().ToList();
+        var fields = new List<(string Id, string Value)>
+        {
+            ("template", feature ? FeatureRequest : Problem),
+            ("version", app),
+            ("windows", system),
+        };
+        if (products.Count > 0)
+            fields.Add(("hardware", string.Join(", ", products.Select(p => Named(p, productNames)))));
+        return Build(fields);
+    }
+
+    private static Uri Build(IReadOnlyList<(string Id, string Value)> fields) =>
+        new(NewIssue + "?" + string.Join("&",
+            fields.Select(f => $"{f.Id}={Uri.EscapeDataString(f.Value)}")));
+
+    private static string Named(string product, IReadOnlyDictionary<string, string>? productNames)
+    {
+        if (Transmitters.Hardware.TryGetValue(product, out var known)) return $"{known} ({product})";
+        if (productNames is not null && productNames.TryGetValue(product, out var usb) && !string.IsNullOrWhiteSpace(usb))
+            return $"{usb.Trim()} ({product})";
+        return $"Unrecognised Turtle Beach device ({product})";
+    }
 }

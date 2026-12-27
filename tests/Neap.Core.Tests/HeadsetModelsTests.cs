@@ -319,6 +319,7 @@ public class HeadsetModelsTests
 
             HeadsetModels.IncludeTestBuilds = true;
             Assert.Equal(HeadsetModels.All.Count, HeadsetModels.Active.Count);
+            Assert.Null(HeadsetModels.TestBuildMatch("229B"));
         }
         finally
         {

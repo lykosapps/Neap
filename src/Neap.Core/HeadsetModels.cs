@@ -359,6 +359,14 @@ public static class HeadsetModels
     public static HeadsetModel? Of(ushort product) =>
         Of(product.ToString("X4", CultureInfo.InvariantCulture));
 
+    /// <summary>The test-build-only model a piece of hardware belongs to when test builds are off, or null.</summary>
+    public static HeadsetModel? TestBuildMatch(ushort product) =>
+        TestBuildMatch(product.ToString("X4", CultureInfo.InvariantCulture));
+
+    /// <summary>The test-build-only model a piece of hardware belongs to when test builds are off, or null.</summary>
+    public static HeadsetModel? TestBuildMatch(string product) =>
+        IncludeTestBuilds ? null : All.FirstOrDefault(model => model.TestBuildOnly && model.Hardware.ContainsKey(product));
+
     /// <inheritdoc cref="Of(ushort)"/>
     public static HeadsetModel? Of(string product) =>
         All.FirstOrDefault(model => (!model.TestBuildOnly || IncludeTestBuilds) && model.Hardware.ContainsKey(product));

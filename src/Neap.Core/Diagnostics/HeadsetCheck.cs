@@ -107,14 +107,23 @@ public static class HeadsetCheck
         var groups = reported.Select(hex => Group(Convert.ToInt32(hex, 16))).ToHashSet();
         foreach (var (feature, names) in Needs)
         {
-            var keys = names.Select(name => Registry.ByName[name].Key).ToList();
-            var hex = keys.Select(Hex).ToList();
-            if (hex.All(reported.Contains)) found.Add(feature);
-            else if (keys.Any(key => groups.Contains(Group(key)))) missing.Add(feature);
+            var accepted = names.Select(name => AcceptedKeys(Registry.ByName[name].Key)).ToList();
+            if (accepted.All(keys => keys.Any(key => reported.Contains(Hex(key))))) found.Add(feature);
+            else if (accepted.SelectMany(keys => keys).Any(key => groups.Contains(Group(key)))) missing.Add(feature);
             else unanswered.Add(feature);
-            if (hex.Any(moved.Contains)) changed.Add(feature);
+            if (accepted.SelectMany(keys => keys).Any(key => moved.Contains(Hex(key)))) changed.Add(feature);
         }
         return new HeadsetFindings(reported.Count > 0, found, missing, unanswered, changed);
+    }
+
+    /// <summary>All keys a known headset model uses for a standard setting key, including the standard key itself.</summary>
+    private static IReadOnlyList<int> AcceptedKeys(int standardKey)
+    {
+        var keys = new List<int> { standardKey };
+        foreach (var model in HeadsetModels.All)
+            if (model.OwnKeys.TryGetValue(standardKey, out int own) && !keys.Contains(own))
+                keys.Add(own);
+        return keys;
     }
 
     /// <summary>The groups of settings the headset gave no answer for, to be asked again.</summary>

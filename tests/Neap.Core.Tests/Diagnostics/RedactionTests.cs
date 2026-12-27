@@ -54,6 +54,15 @@ public class RedactionTests
     }
 
     [Fact]
+    public void ALinuxHomeFolderReadsAsTilde()
+    {
+        var redaction = new Redaction([], profileFolder: "/home/sam/", account: "sam");
+
+        Assert.Equal("could not read ~/.config/neap/settings.json",
+            redaction.Apply("could not read /home/sam/.config/neap/settings.json"));
+    }
+
+    [Fact]
     public void TheAccountNameIsBlankedOnlyAsAWordOfItsOwn()
     {
         var redaction = new Redaction([], account: "kai");

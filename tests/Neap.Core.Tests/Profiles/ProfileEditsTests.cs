@@ -132,14 +132,16 @@ public class ProfileEditsTests
         Assert.Equal(OnAnAtlasAir(), ProfileEdits.Keeping(OnAnAtlasAir(), null, HeadsetModels.AtlasAir));
 
     [Theory]
-    [InlineData(Link.Connected, true, ProfileReadiness.Ready)]
-    [InlineData(Link.Connected, false, ProfileReadiness.Reading)]
-    [InlineData(Link.Quiet, true, ProfileReadiness.HeadsetNotAnswering)]
-    [InlineData(Link.Silent, false, ProfileReadiness.HeadsetNotAnswering)]
-    [InlineData(Link.Absent, false, ProfileReadiness.HeadsetNotAnswering)]
-    [InlineData(Link.Connecting, false, ProfileReadiness.HeadsetNotAnswering)]
-    public void AProfileNeedsTheHeadsetAnsweringAndRead(Link link, bool read, ProfileReadiness expected) =>
-        Assert.Equal(expected, ProfileGate.Of(link, read));
+    [InlineData(Link.Connected, true, false, ProfileReadiness.Ready)]
+    [InlineData(Link.Connected, false, false, ProfileReadiness.Reading)]
+    [InlineData(Link.Connected, true, true, ProfileReadiness.ReadOnly)]
+    [InlineData(Link.Connected, false, true, ProfileReadiness.ReadOnly)]
+    [InlineData(Link.Quiet, true, false, ProfileReadiness.HeadsetNotAnswering)]
+    [InlineData(Link.Silent, false, false, ProfileReadiness.HeadsetNotAnswering)]
+    [InlineData(Link.Absent, false, false, ProfileReadiness.HeadsetNotAnswering)]
+    [InlineData(Link.Connecting, false, false, ProfileReadiness.HeadsetNotAnswering)]
+    public void AProfileNeedsTheHeadsetAnsweringReadAndWritable(Link link, bool read, bool readOnly, ProfileReadiness expected) =>
+        Assert.Equal(expected, ProfileGate.Of(link, read, readOnly));
 
     /// <summary>A profile that waited on a setting the headset lacks or Neap cannot read would never be ready.</summary>
     [Theory]
