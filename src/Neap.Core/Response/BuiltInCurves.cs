@@ -28,6 +28,14 @@ public static class BuiltInCurves
     public static FrequencyResponse? Measured(HeadsetModel? model, bool cancelling) =>
         model == HeadsetModels.StealthProII ? (cancelling ? AncOn : AncOff).Value : null;
 
+    /// <summary>Whether a loaded measurement belongs to this headset.</summary>
+    /// <remarks>Measurements saved before headsets were named belong to the Stealth Pro II.</remarks>
+    public static bool MeasurementFor(string? storedHeadset, HeadsetModel? model) =>
+        model is not null && string.Equals(storedHeadset ?? HeadsetModels.StealthProII.Name, model.Name, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a target curve can be shown: only alongside a measurement, since a target alone has nothing to compare against.</summary>
+    public static bool CanShowTarget(bool hasMeasurement) => hasMeasurement;
+
     private static FrequencyResponse Load(string name)
     {
         using var stream = typeof(BuiltInCurves).Assembly.GetManifestResourceStream($"Neap.Response.{name}.csv")

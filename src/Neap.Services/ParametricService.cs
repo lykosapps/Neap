@@ -40,11 +40,15 @@ public sealed class ParametricService
 
     private volatile Wanted? _wanted;
     private volatile bool _comparing;
+    private volatile bool _pendingSend;
     private int _queued;
 
     private bool _wasConnected;
 
     public ParametricService(HeadsetService headset) => _headset = headset;
+
+    /// <summary>Whether the latest edited shape has not reached the headset yet and will be sent when it connects.</summary>
+    public bool PendingSend => _pendingSend;
 
     /// <summary>Whether Neap offers the parametric equaliser: once it is in the release, in a pretend run, or while it is turned on.</summary>
     /// <remarks>
@@ -122,6 +126,7 @@ public sealed class ParametricService
 
         if (reset)
         {
+            _pendingSend = false;
             AppLog.Write($"parametric: turned off, as Swarm II reset the headset's equaliser (firmware {firmware ?? "unknown"})");
             AppSettings.Update(settings => (settings.ParametricOn, settings.ParametricFirmware, settings.ParametricReset) = (false, null, true));
             Reset?.Invoke();
@@ -182,10 +187,21 @@ public sealed class ParametricService
     }
 
     /// <summary>Asks for the ten bands to be sent, replacing any shape still waiting.</summary>
+    /// <remarks>While the headset is away, the shape is kept straight away so it is sent when it connects rather than lost.</remarks>
     /// <param name="bands">The ten bands.</param>
     public void Set(IReadOnlyList<ParametricBand> bands)
     {
         _wanted = new Wanted(bands, Shape: true);
+        if (_headset.Status.Link != Link.Connected)
+        {
+            AppSettings.Update(settings => settings.ParametricShape = [.. bands.Select(StoredBand.Of)]);
+            if (!_pendingSend)
+                AppLog.Write("parametric: the headset is not connected, so the shape is kept until it connects");
+            _pendingSend = true;
+            Announce();
+            return;
+        }
+
         Send();
     }
 
@@ -216,9 +232,15 @@ public sealed class ParametricService
             Interlocked.Exchange(ref _queued, 0);
             var latest = _wanted!;
             _sender.Send(latest.Bands, client.SetBand, () => Thread.Sleep(Pace));
+            bool wasPending = _pendingSend;
+            if (latest.Shape) _pendingSend = false;
             if (latest.Shape && Volatile.Read(ref _queued) == 0)
             {
                 AppSettings.Update(settings => settings.ParametricShape = [.. latest.Bands.Select(StoredBand.Of)]);
+                Announce();
+            }
+            else if (wasPending && !_pendingSend)
+            {
                 Announce();
             }
 
@@ -226,10 +248,18 @@ public sealed class ParametricService
         });
 
         // A job that failed before it ran never clears its own mark, which would stop every later change.
+        // Keep the edited shape on disk so a reconnect sends it rather than losing it.
         job.ContinueWith(failed =>
         {
             Interlocked.Exchange(ref _queued, 0);
             _sender.Forget();
+            if (_wanted is { Shape: true } unsent)
+            {
+                AppSettings.Update(settings => settings.ParametricShape = [.. unsent.Bands.Select(StoredBand.Of)]);
+                _pendingSend = true;
+                Announce();
+            }
+
             if (failed.Exception?.GetBaseException() is { } ex)
                 AppLog.Write($"parametric: the bands were not all sent: {ex.Message}");
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);

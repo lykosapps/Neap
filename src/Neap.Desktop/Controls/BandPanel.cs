@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Neap.Core.Connection;
 using Neap.Core.Presets;
 
 namespace Neap.Desktop.Controls;
@@ -53,6 +54,8 @@ public sealed class BandPanel : UserControl
     private bool _comparing;
     private Window? _window;
     private readonly Notice _level = new() { Severity = Severity.Warning };
+    private readonly Notice _offline = new() { Severity = Severity.Warning };
+    private readonly Notice _shh = new() { Severity = Severity.Informational };
     private readonly LoudnessBoostRow _preGain;
     private int _fittingBoost;
 
@@ -127,6 +130,9 @@ public sealed class BandPanel : UserControl
     {
         base.OnLoaded(e);
         AppServices.Headset.LoudnessChanged += PaintLevel;
+        AppServices.Headset.Changed += PaintNotices;
+        AppServices.Headset.StatusChanged += OnHeadsetStatus;
+        AppServices.Parametric.Changed += PaintNotices;
         AppServices.Parametric.ShapeChanged += ShowSaved;
         ShowSaved();
     }
@@ -135,10 +141,15 @@ public sealed class BandPanel : UserControl
     {
         base.OnUnloaded(e);
         AppServices.Headset.LoudnessChanged -= PaintLevel;
+        AppServices.Headset.Changed -= PaintNotices;
+        AppServices.Headset.StatusChanged -= OnHeadsetStatus;
+        AppServices.Parametric.Changed -= PaintNotices;
         AppServices.Parametric.ShapeChanged -= ShowSaved;
         _tone.Stop();
         StopCompare();
     }
+
+    private void OnHeadsetStatus(HeadsetStatus status) => PaintNotices();
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -197,6 +208,9 @@ public sealed class BandPanel : UserControl
         _hint.Classes.Add("caption");
         _hint.Classes.Add("secondary");
         _level.Message = Strings.Get("Parametric_LevelNotice");
+        _offline.Message = Strings.Get("Parametric_OfflineNotice");
+        _shh.Message = Strings.Get("Parametric_ShhNotice");
+        _shh.ActionText = Strings.Get("Parametric_TurnOffShh");
         AutomationProperties.SetName(_type, Strings.Get("Parametric_TypeLabel"));
 
         // Kept together at the left, whatever the width, so the dials sit under the band's own controls.
@@ -236,7 +250,7 @@ public sealed class BandPanel : UserControl
 
         // The curve takes the whole width; the table and the chosen band's dials share the row under it.
         _main.Children.AddRange([all, _editor]);
-        return new StackPanel { Spacing = Space.L, Children = { _tone, _presets, new StackPanel { Spacing = Space.XS, Children = { _preGain, _level } }, new StackPanel { Spacing = Space.S, Children = { _curvesBar, _curve } }, _main } };
+        return new StackPanel { Spacing = Space.L, Children = { _offline, _shh, _tone, _presets, new StackPanel { Spacing = Space.XS, Children = { _preGain, _level } }, new StackPanel { Spacing = Space.S, Children = { _curvesBar, _curve } }, _main } };
     }
 
     /// <summary>The table's label, with Add band at the end of its row.</summary>
@@ -355,6 +369,8 @@ public sealed class BandPanel : UserControl
         _undo.Click += (_, _) => Walk(_undoStack, _redoStack);
         _redo.Click += (_, _) => Walk(_redoStack, _undoStack);
         _level.ActionInvoked += (_, _) => LowerLevel();
+        _offline.ActionInvoked += (_, _) => Send();
+        _shh.ActionInvoked += (_, _) => AppServices.Headset.Set("superhuman_hearing", 0);
         _presets.ImportAsked += async () =>
         {
             if (await FilterImportDialog.Ask(this) is not { } imported) return;
@@ -515,6 +531,7 @@ public sealed class BandPanel : UserControl
             PaintValues();
             PaintHistory();
             PaintLevel();
+            PaintNotices();
             _presets.Paint();
         }
         finally { _painting = false; }
@@ -609,6 +626,20 @@ public sealed class BandPanel : UserControl
     {
         if (AppServices.Headset.Loudness is not { Available: true }) return;
         AppServices.Headset.SetLoudnessBoost(_fittingBoost);
+    }
+
+    /// <summary>Says when changes are waiting for the headset to reconnect, or when Superhuman Hearing silences Parametric.</summary>
+    private void PaintNotices()
+    {
+        bool pending = AppServices.Parametric.PendingSend;
+        _offline.IsOpen = pending;
+        _offline.ActionText = pending && AppServices.Headset.Status.Link == Link.Connected
+            ? Strings.Get("Parametric_RetrySend")
+            : null;
+
+        bool shhOn = AppServices.Headset.Model?.HearingOffAfterEqualiser is not null
+            && AppServices.Headset.TryGetNumber("superhuman_hearing", out int shh) && shh != 0;
+        _shh.IsOpen = shhOn;
     }
 
     private static string TypeKey(BandType type) => type switch

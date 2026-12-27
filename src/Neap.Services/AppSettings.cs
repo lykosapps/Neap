@@ -266,9 +266,29 @@ public sealed class AppSettings
     [JsonPropertyName("parametric_measurements")]
     public List<StoredCurve> ParametricMeasurements { get; set; } = [];
 
-    /// <summary>The name of the loaded measurement in use, or null for a built-in one.</summary>
+    /// <summary>The name of the loaded measurement in use for the Stealth Pro II, or null for a built-in one.</summary>
     [JsonPropertyName("parametric_measurement_name")]
     public string? ParametricMeasurementName { get; set; }
+
+    /// <summary>The name of the loaded measurement in use per headset model, or null for a built-in one.</summary>
+    [JsonPropertyName("parametric_measurement_by_headset"), JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
+    public Dictionary<string, string?> ParametricMeasurementByHeadset { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The chosen loaded measurement name for a headset, or null.</summary>
+    public string? ChosenMeasurement(HeadsetModel? model)
+    {
+        if (model is null) return null;
+        if (ParametricMeasurementByHeadset.TryGetValue(model.Name, out string? chosen)) return chosen;
+        return model == HeadsetModels.StealthProII ? ParametricMeasurementName : null;
+    }
+
+    /// <summary>Records the chosen loaded measurement name for a headset.</summary>
+    public void SetChosenMeasurement(HeadsetModel? model, string? name)
+    {
+        if (model is null) return;
+        ParametricMeasurementByHeadset[model.Name] = name;
+        if (model == HeadsetModels.StealthProII) ParametricMeasurementName = name;
+    }
 
     /// <summary>Whether the built-in measurement in use is the one with noise cancellation on.</summary>
     [JsonPropertyName("parametric_measured_anc_on")]
@@ -282,11 +302,12 @@ public sealed class AppSettings
     [JsonPropertyName("parametric_target_name")]
     public string? ParametricTargetName { get; set; }
 
-    /// <summary>A frequency response loaded from a file: its name and its text, read again each time it is shown.</summary>
+    /// <summary>A frequency response loaded from a file: its name, its text, and for measurements the headset it belongs to.</summary>
     public sealed class StoredCurve
     {
         [JsonPropertyName("name")] public string Name { get; set; } = "";
         [JsonPropertyName("text")] public string Text { get; set; } = "";
+        [JsonPropertyName("headset")] public string? Headset { get; set; }
     }
 
     /// <summary>A parametric preset as stored. <see cref="ParametricService"/> is the only reader and writer.</summary>

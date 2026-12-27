@@ -33,9 +33,6 @@ say so. The seven worst were fixed before the tag.
   headset says Swarm II reset the equaliser and turns Parametric off
   *(confirmed)*. Presets, the shape and equaliser backups are shared too,
   and the backups don't say which headset they came from.
-- **A Parametric edit made while the headset is away is lost without a
-  word,** and the screen keeps showing a shape the headset doesn't have
-  *(confirmed; also so in 0.4.0)*.
 - **Firmware edits, an edit whose state is unknown:** nothing is ticked, so
   Apply would remove an installed edit, and the question before it doesn't
   say which edits go on or off *(not yet verified)*.
@@ -46,10 +43,8 @@ say so. The seven worst were fixed before the tag.
   the edits are still on.
 - **Firmware edits, the run card at the smallest window** may push Close out
   of view *(not measured)*.
-- **Atlas Air, no measurement:** Auto-EQ is hidden with no word, a target
-  is drawn alone, and a measurement loaded for the Stealth Pro II stays
-  chosen. The screen checks cover Parametric's turn-on on the Atlas Air,
-  not editing, Compare or presets.
+- **Atlas Air, Parametric screen checks:** the screen checks cover
+  Parametric's turn-on on the Atlas Air, not editing, Compare or presets.
 - **The test tone** can play in the other headset when both are plugged in
   *(not verified)*.
 - **The mix bar shows on the main screen only,** so a game on another
@@ -285,8 +280,9 @@ Needs the testers' replies on GitHub issue 1, not the owner's headset.
   reading at start, which the headset refuses; sound stopping while
   connected; and the replug on Linux after Neap is started by hand.
 - **Parametric and Superhuman Hearing on the Atlas Air.** Parametric is on
-  from 0.5.0. Say on the Equaliser page that Superhuman Hearing silences
-  it, and ask a tester whether a band change turns Superhuman Hearing off.
+  from 0.5.0 and the Equaliser page now notes that Superhuman Hearing
+  silences it; ask a tester whether a band change turns Superhuman Hearing
+  off.
 - **Firmware edits on Linux.** Test build 0.5.0.1 turns them on for Linux
   testers. A Stealth Pro II owner on Linux runs headset check 44; once it
   passes, turn them on for Linux in a release.

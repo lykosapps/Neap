@@ -44,6 +44,7 @@ public sealed class CurvesBar : UserControl
     private readonly Line _targetSwatch = Swatch(new Line { StrokeThickness = 1.5, StrokeDashArray = [5, 4] }, "NeapTextSecondaryBrush");
     private readonly Button _autoEq = new() { HorizontalContentAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _autoEqTip = new() { Text = Strings.Get("Curves_AutoEqNeeds"), TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 260 };
+    private readonly TextBlock _targetTip = new() { Text = Strings.Get("Curves_TargetNeeds"), TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 260 };
     private readonly StackPanel _keyHeard;
 
     /// <summary>What each chosen curve was made from, so it is read and lined up again only when that changes.</summary>
@@ -77,6 +78,7 @@ public sealed class CurvesBar : UserControl
             if (Measured is { } measured && Target is { } target) AutoEqAsked?.Invoke(measured, target);
         };
         ToolTip.SetShowOnDisabled(_autoEq, true);
+        ToolTip.SetShowOnDisabled(_target, true);
 
         _measuredChoices = new ChoiceList(_measured);
         _targetChoices = new ChoiceList(_target);
@@ -97,7 +99,10 @@ public sealed class CurvesBar : UserControl
             choices.Deleted += deleted => Change(settings =>
             {
                 string name = ((AppSettings.StoredCurve)deleted).Name;
-                Files(settings, measurement).RemoveAll(f => Same(f.Name, name));
+                if (measurement)
+                    settings.ParametricMeasurements.RemoveAll(f => Same(f.Name, name) && BuiltInCurves.MeasurementFor(f.Headset, AppServices.Headset.Model));
+                else
+                    settings.ParametricTargets.RemoveAll(f => Same(f.Name, name));
                 if (ChosenFile(settings, measurement) is null) SetChosen(settings, measurement, null);
             });
         }
@@ -133,8 +138,8 @@ public sealed class CurvesBar : UserControl
     /// <summary>The measurement drawn, or null when hidden or there is none.</summary>
     public FrequencyResponse? Measured => AppSettings.Current.ParametricShowMeasured ? ChosenMeasured : null;
 
-    /// <summary>The target drawn, or null when hidden.</summary>
-    public FrequencyResponse? Target => AppSettings.Current.ParametricShowTarget ? ChosenTarget : null;
+    /// <summary>The target drawn, or null when hidden or when there is no measurement to compare it with.</summary>
+    public FrequencyResponse? Target => BuiltInCurves.CanShowTarget(Measured is not null) && AppSettings.Current.ParametricShowTarget ? ChosenTarget : null;
 
     /// <summary>Whether the curve draws the measurement with the bands added, so the key lists it only then.</summary>
     public bool WithChanges
@@ -180,9 +185,13 @@ public sealed class CurvesBar : UserControl
             ChosenTarget = Read(targetFrom, BuiltIn(settings, measurement: false));
         }
 
-        _autoEq.IsVisible = ChosenMeasured is not null;
+        bool canTarget = BuiltInCurves.CanShowTarget(Measured is not null);
+        _target.IsEnabled = canTarget;
+        ToolTip.SetTip(_target, canTarget ? null : _targetTip);
+        AutomationProperties.SetHelpText(_target, canTarget ? "" : Strings.Get("Curves_TargetNeeds"));
         _autoEq.IsEnabled = Measured is not null && Target is not null;
         ToolTip.SetTip(_autoEq, _autoEq.IsEnabled ? null : _autoEqTip);
+        AutomationProperties.SetHelpText(_autoEq, _autoEq.IsEnabled ? "" : Strings.Get("Curves_AutoEqNeeds"));
         _keyHeard.IsVisible = _withChanges;
         PaintChooser(settings, measurement: true);
         PaintChooser(settings, measurement: false);
@@ -192,8 +201,9 @@ public sealed class CurvesBar : UserControl
     /// <summary>Lists a curve's rows: None, the built-in ones, the files loaded and Load, with the one shown as the box's choice.</summary>
     private void PaintChooser(AppSettings settings, bool measurement)
     {
-        bool shown = (measurement ? settings.ParametricShowMeasured : settings.ParametricShowTarget)
-            && (measurement ? ChosenMeasured : ChosenTarget) is not null;
+        bool shown = measurement
+            ? settings.ParametricShowMeasured && ChosenMeasured is not null
+            : BuiltInCurves.CanShowTarget(Measured is not null) && settings.ParametricShowTarget && ChosenTarget is not null;
         var chosen = ChosenFile(settings, measurement);
         var builtIns = BuiltIns(measurement);
         object? builtInChosen = !measurement ? BuiltInTag : settings.ParametricMeasuredAncOn ? AncOnTag : AncOffTag;
@@ -241,18 +251,20 @@ public sealed class CurvesBar : UserControl
     }
 
     private static List<AppSettings.StoredCurve> Files(AppSettings settings, bool measurement) =>
-        measurement ? settings.ParametricMeasurements : settings.ParametricTargets;
+        measurement
+            ? settings.ParametricMeasurements.Where(f => BuiltInCurves.MeasurementFor(f.Headset, AppServices.Headset.Model)).ToList()
+            : settings.ParametricTargets;
 
     /// <summary>The loaded curve in use, or null for a built-in one.</summary>
     private static AppSettings.StoredCurve? ChosenFile(AppSettings settings, bool measurement)
     {
-        string? name = measurement ? settings.ParametricMeasurementName : settings.ParametricTargetName;
+        string? name = measurement ? settings.ChosenMeasurement(AppServices.Headset.Model) : settings.ParametricTargetName;
         return name is null ? null : Files(settings, measurement).FirstOrDefault(f => Same(f.Name, name));
     }
 
     private static void SetChosen(AppSettings settings, bool measurement, string? name)
     {
-        if (measurement) settings.ParametricMeasurementName = name;
+        if (measurement) settings.SetChosenMeasurement(AppServices.Headset.Model, name);
         else settings.ParametricTargetName = name;
     }
 
@@ -330,9 +342,17 @@ public sealed class CurvesBar : UserControl
 
         Change(settings =>
         {
-            var files = Files(settings, measurement);
-            files.RemoveAll(f => Same(f.Name, name));
-            files.Add(new AppSettings.StoredCurve { Name = name, Text = text });
+            if (measurement)
+            {
+                string? headset = AppServices.Headset.Model?.Name;
+                settings.ParametricMeasurements.RemoveAll(f => Same(f.Name, name) && BuiltInCurves.MeasurementFor(f.Headset, AppServices.Headset.Model));
+                settings.ParametricMeasurements.Add(new AppSettings.StoredCurve { Name = name, Text = text, Headset = headset });
+            }
+            else
+            {
+                settings.ParametricTargets.RemoveAll(f => Same(f.Name, name));
+                settings.ParametricTargets.Add(new AppSettings.StoredCurve { Name = name, Text = text });
+            }
         });
         Choose(measurement, Files(AppSettings.Current, measurement).First(f => Same(f.Name, name)));
         AppLog.Write($"parametric: loaded {(measurement ? "a measurement" : "a target")}, {name}, of {read.Curve.Points.Count} points");

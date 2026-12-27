@@ -84,4 +84,21 @@ public class FrequencyResponseTests
         Assert.NotSame(off, on);
         Assert.Null(BuiltInCurves.Measured(HeadsetModels.AtlasAir, cancelling: false));
     }
+
+    [Fact]
+    public void LoadedMeasurementsStayWithTheirHeadset()
+    {
+        Assert.True(BuiltInCurves.MeasurementFor(null, HeadsetModels.StealthProII));
+        Assert.False(BuiltInCurves.MeasurementFor(null, HeadsetModels.AtlasAir));
+        Assert.True(BuiltInCurves.MeasurementFor("Atlas Air", HeadsetModels.AtlasAir));
+        Assert.False(BuiltInCurves.MeasurementFor("Stealth Pro II", HeadsetModels.AtlasAir));
+        Assert.False(BuiltInCurves.MeasurementFor("Atlas Air", null));
+    }
+
+    [Fact]
+    public void TargetShowsOnlyWithAMeasurement()
+    {
+        Assert.False(BuiltInCurves.CanShowTarget(hasMeasurement: false));
+        Assert.True(BuiltInCurves.CanShowTarget(hasMeasurement: true));
+    }
 }

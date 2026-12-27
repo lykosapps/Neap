@@ -25,6 +25,12 @@ stays in the commit history.
   chosen.
 - Screen readers announce the game and chat balance when the mix moves, and
   clear a shortcut's warning once the shortcut is fixed.
+- Parametric equaliser edits made while the headset is disconnected are kept
+  and sent once it connects, with a notice while changes are waiting.
+- On headsets without a built-in measurement, such as the Atlas Air, Auto-EQ
+  stays visible with an explanation, no target curve is drawn without a
+  measurement, measurements stay tied to the headset they were loaded for,
+  and Parametric warns when Superhuman Hearing is silencing it.
 
 ## 0.5.1 — 2026-11-13
 
