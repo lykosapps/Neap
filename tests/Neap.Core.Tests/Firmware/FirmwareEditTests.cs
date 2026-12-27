@@ -175,6 +175,14 @@ public class FirmwareEditTests
         Assert.Null(FirmwareEdit.InstalledIn(Edits, Build,
             Flash((CycleCode, false), (CycleCall, true), (Light.Changes[0], true))));
 
+    [Fact]
+    public void KnownInstalledKeepsConfirmedEditsEvenWhenAnotherIsUnknown()
+    {
+        var flash = Flash((Light.Changes[0], true));
+        Assert.Null(FirmwareEdit.InstalledIn(Edits, Build, flash));
+        Assert.Equal(Set(Light), FirmwareEdit.KnownInstalledIn(Edits, Build, flash));
+    }
+
     // -- what a section is written as -------------------------------------------
 
     private const int CodeSector = 0x08349000;

@@ -33,28 +33,12 @@ say so. The seven worst were fixed before the tag.
   headset says Swarm II reset the equaliser and turns Parametric off
   *(confirmed)*. Presets, the shape and equaliser backups are shared too,
   and the backups don't say which headset they came from.
-- **Firmware edits, an edit whose state is unknown:** nothing is ticked, so
-  Apply would remove an installed edit, and the question before it doesn't
-  say which edits go on or off *(not yet verified)*.
-- **Firmware edits, every failure ends the same:** a run that wrote nothing
-  and one whose put-back also failed both say "The change didn't finish".
-- **Firmware edits, the Settings switch turned off with edits on the
-  headset:** the page goes, Controls loses its way there, and nothing says
-  the edits are still on.
-- **Firmware edits, the run card at the smallest window** may push Close out
-  of view *(not measured)*.
 - **Atlas Air, Parametric screen checks:** the screen checks cover
   Parametric's turn-on on the Atlas Air, not editing, Compare or presets.
 - **The test tone** can play in the other headset when both are plugged in
   *(not verified)*.
 - **The mix bar shows on the main screen only,** so a game on another
   screen sees nothing (DECISIONS.md already says when to revisit).
-- **Noise control checks the firmware on every headset report.** It runs
-  so the edit's state is judged once the firmware version arrives, which
-  can be after the flash read; cheap, but it runs on every volume, battery
-  and wheel report.
-- **The Firmware page reads each listed backup file** on every redraw of
-  the list, on the window's thread, to say what it holds.
 - **Two Stealth Pro IIs, one edited:** connecting the edited one turns
   Neap's own Mode button cycle off for the other for good.
 - **Some screen checks still wait 2 s per action.** On the desktop

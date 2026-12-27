@@ -32,7 +32,13 @@ public enum ApplyResult
     /// <summary>Putting back one section alone would leave an edit half on, so nothing was written; see <see cref="FirmwareEdit.LeftHalfOn"/>.</summary>
     LeavesHalfOn,
 
-    /// <summary>A step failed for another reason; the app log says which.</summary>
+    /// <summary>A step failed before anything was written to the headset; the app log says why.</summary>
+    FailedBeforeWrite,
+
+    /// <summary>A section did not read back as written, and putting back what was there did not read back either.</summary>
+    PutBackFailed,
+
+    /// <summary>A step failed after writing began; the app log says why.</summary>
     Failed,
 }
 
@@ -92,6 +98,9 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
 
     /// <summary>Gets the edits on now, or null where that is not known.</summary>
     public IReadOnlySet<FirmwareEdit>? Installed => FirmwareEdit.InstalledIn(Edits, Build, Flash);
+
+    /// <summary>Gets the edits confirmed as installed, even when another edit's state is not known.</summary>
+    public IReadOnlySet<FirmwareEdit> KnownInstalled => FirmwareEdit.KnownInstalledIn(Edits, Build, Flash);
 
     /// <summary>Gets what Neap knows of the headset before writing.</summary>
     /// <remarks>
@@ -259,7 +268,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         {
             say(EditStep.Check, 0);
             var blockers = FirmwareEdit.Blockers(plan.Changing, Readiness with { SwarmRunning = SwarmRunning() });
-            if (blockers.Count > 0) return Stop(ApplyResult.Failed, $"not ready: {string.Join(", ", blockers)}");
+            if (blockers.Count > 0) return Stop(ApplyResult.FailedBeforeWrite, $"not ready: {string.Join(", ", blockers)}");
 
             int session = 0;
             foreach (var sectors in sessions)
@@ -294,7 +303,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
                 await PlugIn(say, session, cancel);
                 return await WriteAndCheck(before, say, session)
                     ? Stop(ApplyResult.Reverted, "a section did not read back as written; what was there before is back")
-                    : Stop(ApplyResult.Failed, "a section did not read back as written, and putting back what was there did not read back either");
+                    : Stop(ApplyResult.PutBackFailed, "a section did not read back as written, and putting back what was there did not read back either");
             }
             return Stop(ApplyResult.Done, "every section written and read back");
         });
@@ -310,7 +319,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         {
             byte[] saved = await File.ReadAllBytesAsync(backup.File, cancel);
             if (saved.Length != FirmwareEdit.SectorSize) return Stop(ApplyResult.Refused, $"{Path.GetFileName(backup.File)} is not a whole section");
-            if (SwarmRunning()) return Stop(ApplyResult.Failed, "not ready: SwarmRunning");
+            if (SwarmRunning()) return Stop(ApplyResult.FailedBeforeWrite, "not ready: SwarmRunning");
             await PlugIn(say, 1, cancel);
             say(EditStep.Backup, 1);
             // The sections an edit shares with this one are read as the headset holds them now, to see what putting this one back leaves.
@@ -493,7 +502,7 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
         catch (Exception ex)
         {
             AppLog.Write($"firmware edits: {ex}");
-            return Stop(ApplyResult.Failed, ex.Message);
+            return Stop(_written ? ApplyResult.Failed : ApplyResult.FailedBeforeWrite, ex.Message);
         }
         finally
         {

@@ -276,6 +276,11 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
             : null;
     }
 
+    /// <summary>The edits confirmed as installed in the flash, even while another edit's state is unknown.</summary>
+    /// <remarks>Used to keep already-installed edits ticked when a single read is missing, so applying never silently removes them.</remarks>
+    public static IReadOnlySet<FirmwareEdit> KnownInstalledIn(IReadOnlyList<FirmwareEdit> edits, string? firmwareBuild, IReadOnlyDictionary<int, byte[]>? flash) =>
+        edits.Where(edit => edit.StatusIn(firmwareBuild, flash) == EditStatus.Installed).ToHashSet();
+
     /// <summary>The bytes at each place the edits change, from whole sections read, laid over what was known before.</summary>
     /// <param name="edits">The edits whose places are wanted.</param>
     /// <param name="sections">Whole sections as read, by address.</param>

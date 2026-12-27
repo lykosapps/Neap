@@ -21,27 +21,34 @@
         <Border
             x:Name="Card"
             Grid.Row="1"
-            Width="480"
+            MaxWidth="480"
             Margin="16"
-            HorizontalAlignment="Center"
+            HorizontalAlignment="Stretch"
             VerticalAlignment="Center"
             BorderBrush="{DynamicResource NeapPopupStrokeBrush}"
             Classes="card"
             Focusable="True">
-            <StackPanel Spacing="{StaticResource NeapSpaceL}">
+            <!-- Heading and Close stay pinned while the body scrolls, so Close is never pushed out of view at the smallest window. -->
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{StaticResource NeapSpaceL}">
                 <TextBlock
                     x:Name="HeadingText"
                     AutomationProperties.HeadingLevel="1"
-                    Classes="title" />
-                <ContentControl x:Name="Body" />
+                    Classes="title"
+                    TextWrapping="Wrap" />
+                <ScrollViewer
+                    Grid.Row="1"
+                    VerticalScrollBarVisibility="Auto">
+                    <ContentControl x:Name="Body" />
+                </ScrollViewer>
                 <Button
                     x:Name="CloseButton"
+                    Grid.Row="2"
                     HorizontalAlignment="Right"
                     AutomationProperties.AutomationId="TakeoverCloseButton"
                     Classes="dialogbutton"
                     IsVisible="False"
                     loc:Uid.Value="Takeover_Close" />
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

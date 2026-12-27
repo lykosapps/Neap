@@ -1629,6 +1629,10 @@
     <value>Open Firmware page</value>
     <comment>A button that opens the page named Firmware.</comment>
   </data>
+  <data name="Mode_OpenFirmwareSettings" xml:space="preserve">
+    <value>Open Settings</value>
+    <comment>A button that opens Settings when the Firmware page is hidden while an edit is installed.</comment>
+  </data>
   <data name="Equaliser_Mode.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Shape the sound by</value>
   </data>
@@ -1856,6 +1860,9 @@
   <data name="Settings_FirmwareEdits.Description" xml:space="preserve">
     <value>Adds the Firmware page, for changing how the headset works.</value>
   </data>
+  <data name="Settings_FirmwareEditsStillOn" xml:space="preserve">
+    <value>The Firmware page is hidden. Edits already on the headset stay on until you remove them.</value>
+  </data>
   <data name="Firmware_Title.Text" xml:space="preserve">
     <value>Firmware</value>
   </data>
@@ -2020,6 +2027,21 @@
     <value>Neap checks the headset's firmware first and changes only what's needed. Plug-ins needed: up to {0}.</value>
     <comment>{0} is the most times the headset is plugged in, 1 or more.</comment>
   </data>
+  <data name="Firmware_PlanUnknown" xml:space="preserve">
+    <value>Some edits couldn't be read. Choose Check again, or tick the edits you want.</value>
+  </data>
+  <data name="Firmware_ConfirmOn" xml:space="preserve">
+    <value>Turn on: {0}.</value>
+  </data>
+  <data name="Firmware_ConfirmOff" xml:space="preserve">
+    <value>Remove: {0}.</value>
+  </data>
+  <data name="Firmware_ConfirmKeepOn" xml:space="preserve">
+    <value>Keep or turn on: {0}.</value>
+  </data>
+  <data name="Firmware_ConfirmRemoveIfOn" xml:space="preserve">
+    <value>Remove if installed: {0}.</value>
+  </data>
   <data name="Firmware_ApplyTitle" xml:space="preserve">
     <value>Apply these edits?</value>
   </data>
@@ -2155,6 +2177,12 @@
   </data>
   <data name="Firmware_OutcomeFailed" xml:space="preserve">
     <value>The change didn't finish. If the headset doesn't start, restore the newest backups.</value>
+  </data>
+  <data name="Firmware_OutcomeFailedBeforeWrite" xml:space="preserve">
+    <value>The change couldn't start. Nothing was written to the headset.</value>
+  </data>
+  <data name="Firmware_OutcomePutBackFailed" xml:space="preserve">
+    <value>Neap couldn't confirm the change, and couldn't confirm putting back what was there. Restore the newest backups before using the headset.</value>
   </data>
   <data name="Firmware_BackupLinePart" xml:space="preserve">
     <value>{0}, part {1} of {2}, saved {3}</value>

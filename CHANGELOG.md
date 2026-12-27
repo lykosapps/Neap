@@ -31,6 +31,11 @@ stays in the commit history.
   stays visible with an explanation, no target curve is drawn without a
   measurement, measurements stay tied to the headset they were loaded for,
   and Parametric warns when Superhuman Hearing is silencing it.
+- Firmware edits keep confirmed edits ticked when another edit's state is
+  unknown, list which edits go on or off before applying, separate runs that
+  wrote nothing from failed rollbacks, keep Close in view at the smallest
+  window, and keep a way from Controls and a note in Settings when the
+  Firmware page is hidden with edits still installed.
 
 ## 0.5.1 — 2026-11-13
 

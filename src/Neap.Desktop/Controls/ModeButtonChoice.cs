@@ -74,7 +74,11 @@ public sealed class ModeButtonChoice : UserControl
         };
         // A screen reader meets the sentence and then the word, and is told when the word changes.
         AutomationProperties.SetLiveSetting(_firmwareWord, AutomationLiveSetting.Polite);
-        _openFirmware.Click += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.Open("firmware");
+        _openFirmware.Click += (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is not MainWindow window) return;
+            window.Open(window.FirmwareListed ? "firmware" : "settings");
+        };
         var about = new TextBlock
         {
             Text = Strings.Get("Mode_FirmwareCycle"),
@@ -190,13 +194,14 @@ public sealed class ModeButtonChoice : UserControl
         PaintFirmware();
     }
 
-    /// <summary>Shows the firmware's own cycle under the jobs, with whether it is on the headset and the way to the Firmware page.</summary>
+    /// <summary>Shows the firmware's own cycle under the jobs, with whether it is on the headset and the way to the Firmware page or Settings.</summary>
     private void PaintFirmware()
     {
         bool listed = TopLevel.GetTopLevel(this) is MainWindow { FirmwareListed: true };
         var status = AppServices.Firmware.StatusOf(FirmwareEdit.NoiseCycle);
         _firmware.IsVisible = ModeButton.ShowsFirmwareCycle(FirmwareEdit.Offered(AppServices.Headset.Model), listed, status);
-        _openFirmware.IsVisible = listed;
+        _openFirmware.IsVisible = listed || status == EditStatus.Installed;
+        _openFirmware.Content = Strings.Get(listed ? "Mode_OpenFirmware" : "Mode_OpenFirmwareSettings");
         _firmwareDot.Classes.Replace(["statusdot", FirmwarePage.StateTone(status)]);
         _firmwareWord.Text = FirmwarePage.StateWords(status);
     }

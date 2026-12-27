@@ -201,6 +201,7 @@ public partial class SettingsPage : UserControl
             AppSettings.Update(s => s.ShowFirmwareEdits = on);
             AppLog.Write(on ? "firmware edits: the Firmware page is in the menu" : "firmware edits: the Firmware page is out of the menu");
             (TopLevel.GetTopLevel(this) as MainWindow)?.FirmwareSettingChanged();
+            PaintAdvanced();
         };
 
         CheckForUpdates.IsCheckedChanged += (_, _) =>
@@ -257,8 +258,9 @@ public partial class SettingsPage : UserControl
     {
         base.OnLoaded(e);
         // Followed while the page shows, not set once: the page is kept, and often first opened before the headset connects.
-        AppServices.Headset.StatusChanged += PaintAdvanced;
-        PaintAdvanced(AppServices.Headset.Status);
+        AppServices.Headset.StatusChanged += OnHeadsetStatus;
+        AppServices.Firmware.Changed += PaintAdvanced;
+        PaintAdvanced();
         AppServices.Recorder.Changed += PaintRecording;
         PaintRecording();
         AppServices.Updates.Changed += PaintUpdates;
@@ -268,15 +270,22 @@ public partial class SettingsPage : UserControl
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
-        AppServices.Headset.StatusChanged -= PaintAdvanced;
+        AppServices.Headset.StatusChanged -= OnHeadsetStatus;
+        AppServices.Firmware.Changed -= PaintAdvanced;
         AppServices.Recorder.Changed -= PaintRecording;
         AppServices.Updates.Changed -= PaintUpdates;
         _ticking.Stop();
     }
 
-    /// <summary>Shows the Firmware edits switch where edits are offered for the headset connected or last seen.</summary>
-    private void PaintAdvanced(Core.Connection.HeadsetStatus status) =>
+    private void OnHeadsetStatus(Core.Connection.HeadsetStatus status) => PaintAdvanced();
+
+    /// <summary>Shows the Firmware edits switch where edits are offered for the headset connected or last seen, and notes when installed edits stay active while hidden.</summary>
+    private void PaintAdvanced()
+    {
         Advanced.IsVisible = AppServices.Firmware.Offered || Pretend.Active;
+        bool hiddenWithEdits = !AppSettings.Current.ShowFirmwareEdits && AppServices.Firmware.KnownInstalled.Count > 0;
+        FirmwareCard.Description = Strings.Get(hiddenWithEdits ? "Settings_FirmwareEditsStillOn" : "Settings_FirmwareEdits.Description");
+    }
 
     /// <summary>
     /// Puts the card's buttons beside its name when there is room, and under

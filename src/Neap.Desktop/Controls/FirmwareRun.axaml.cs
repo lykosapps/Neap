@@ -169,6 +169,8 @@ public partial class FirmwareRun : UserControl
         ApplyResult.Refused => Strings.Get("Firmware_OutcomeRefused"),
         ApplyResult.Reverted => Strings.Get("Firmware_OutcomeReverted"),
         ApplyResult.LeavesHalfOn => Strings.Get("Firmware_OutcomeLeavesHalfOn"),
+        ApplyResult.FailedBeforeWrite => Strings.Get("Firmware_OutcomeFailedBeforeWrite"),
+        ApplyResult.PutBackFailed => Strings.Get("Firmware_OutcomePutBackFailed"),
         _ => Strings.Get("Firmware_OutcomeFailed"),
     };
 }

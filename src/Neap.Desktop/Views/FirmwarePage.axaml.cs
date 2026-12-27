@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Neap.Core.Firmware;
 using Neap.Desktop.Controls;
@@ -58,6 +59,12 @@ public partial class FirmwarePage : UserControl
 
     /// <summary>Set while the rows are put in step, so a tick set from the headset's state is not taken as the person's.</summary>
     private bool _painting;
+
+    /// <summary>What each backup file holds, read off the window thread once per file and edit.</summary>
+    private readonly Dictionary<string, string> _backupHolds = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Backup files whose contents are currently being read off the window thread.</summary>
+    private readonly HashSet<string> _readingBackups = new(StringComparer.OrdinalIgnoreCase);
 
     public FirmwarePage()
     {
@@ -125,9 +132,9 @@ public partial class FirmwarePage : UserControl
 
     private bool _connected = AppServices.Headset.Status.Link == Core.Connection.Link.Connected;
 
-    /// <summary>The edits ticked: as set by the person, or else what is on.</summary>
+    /// <summary>The edits ticked: as set by the person, or else those confirmed installed.</summary>
     private IReadOnlySet<FirmwareEdit> Wanted =>
-        _wanted ?? (IReadOnlySet<FirmwareEdit>?)AppServices.Firmware.Installed ?? new HashSet<FirmwareEdit>();
+        _wanted ?? AppServices.Firmware.KnownInstalled;
 
     private void Paint()
     {
@@ -135,12 +142,14 @@ public partial class FirmwarePage : UserControl
         var edits = firmware.Edits;
         var plan = firmware.Plan(Wanted);
         var blockers = FirmwareEdit.Blockers(plan.Changing, firmware.Readiness);
+        bool chosen = firmware.Installed is not null || _wanted is not null;
+        var backups = FirmwareBackup.NewestOfEach(FirmwareEditService.Backups);
         string shown = string.Join("|",
-            firmware.CanWrite, firmware.Busy, firmware.Build, firmware.Readiness, _connected, _checking,
+            firmware.CanWrite, firmware.Busy, firmware.Build, firmware.Readiness, _connected, _checking, chosen,
             string.Join(",", edits.Select(firmware.StatusOf)),
             string.Join(",", Wanted.Select(edit => edit.Id).Order()),
             string.Join(",", edits.Select(edit => edit.Id)),
-            string.Join(",", FirmwareEditService.Backups.Select(backup => backup.File)));
+            string.Join(",", backups.Select(backup => $"{backup.File}={CachedHolds(backup)}")));
         if (shown == _drawn) return;
         _drawn = shown;
 
@@ -162,23 +171,23 @@ public partial class FirmwarePage : UserControl
         foreach (var paintRow in _paintRows) paintRow();
         _painting = false;
 
-        PlanText.Text = PlanWords(plan);
+        PlanText.Text = chosen ? PlanWords(plan) : Strings.Get("Firmware_PlanUnknown");
         // During a run the plan is worked out again from each section as it is read back, so it would say something
         // other than the run card; the run card alone says what is happening.
         PlanText.IsVisible = !firmware.Busy;
         BlockersText.Text = blockers.Count == 0
             ? ""
             : blockers.Select(BlockerWords).Aggregate((before, next) => Strings.Format("Firmware_BlockersJoin", before, next));
-        BlockersText.IsVisible = !firmware.Busy && !plan.Nothing && blockers.Count > 0;
+        BlockersText.IsVisible = !firmware.Busy && chosen && !plan.Nothing && blockers.Count > 0;
         bool free = firmware.CanWrite && !firmware.Busy;
-        ApplyButton.IsEnabled = free && !plan.Nothing && blockers.Count == 0;
+        ApplyButton.IsEnabled = free && chosen && !plan.Nothing && blockers.Count == 0;
         var factory = firmware.Plan(new HashSet<FirmwareEdit>());
         FactoryButton.IsEnabled = free && !factory.Nothing
             && FirmwareEdit.Blockers(factory.Changing, firmware.Readiness).Count == 0;
         CheckAgainButton.IsVisible = FirmwareEdit.OffersCheckAgain(edits.Select(firmware.StatusOf), _connected);
         CheckAgainButton.IsEnabled = free && !_checking;
 
-        var backups = FirmwareBackup.NewestOfEach(FirmwareEditService.Backups);
+        LoadBackupHolds(backups);
         Refill(BackupList, () =>
         {
             foreach (var backup in backups) BackupList.Children.Add(BackupRow(backup, free));
@@ -283,24 +292,21 @@ public partial class FirmwarePage : UserControl
         _ => Strings.Get("Firmware_StateUnknown"),
     };
 
-    /// <summary>Asks before writing, with the plan and what can go wrong, then runs it.</summary>
+    /// <summary>Asks before writing, naming each edit going on or off, the plan and what can go wrong, then runs it.</summary>
     private async Task AskToApply(HashSet<FirmwareEdit> wanted, bool toFactory)
     {
         if (await SwarmInTheWay()) return;
         var plan = AppServices.Firmware.Plan(wanted);
+        var body = new StackPanel { MaxWidth = 440, Spacing = Space.S };
+        foreach (string line in ChangeSummary(plan, wanted))
+            body.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = PlanWords(plan), Classes = { "bodystrong" }, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = Strings.Get("Firmware_ApplyWarning"), TextWrapping = TextWrapping.Wrap });
+
         bool go = await new NeapDialog
         {
             Heading = Strings.Get(toFactory ? "Firmware_RestoreStockTitle" : "Firmware_ApplyTitle"),
-            Body = new StackPanel
-            {
-                MaxWidth = 440,
-                Spacing = Space.S,
-                Children =
-                {
-                    new TextBlock { Text = PlanWords(plan), Classes = { "bodystrong" }, TextWrapping = TextWrapping.Wrap },
-                    new TextBlock { Text = Strings.Get("Firmware_ApplyWarning"), TextWrapping = TextWrapping.Wrap },
-                },
-            },
+            Body = body,
             PrimaryButtonText = Strings.Get(toFactory ? "Firmware_RestoreStock" : "Firmware_Apply"),
             CloseButtonText = Strings.Get("Dialog_Cancel"),
         }.ShowAsync(this);
@@ -314,6 +320,19 @@ public partial class FirmwarePage : UserControl
         // A run that did not finish keeps what was ticked, so Apply finishes it; a finished one shows what is on.
         _wanted = outcome.Result is ApplyResult.Done || toFactory ? null : wanted.ToHashSet();
         Paint();
+    }
+
+    /// <summary>Plain lines naming which edits go on and which come off, for the confirmation dialog.</summary>
+    private static List<string> ChangeSummary(EditPlan plan, HashSet<FirmwareEdit> wanted)
+    {
+        var lines = new List<string>();
+        var on = plan.Changing.Where(wanted.Contains).Select(EditName).ToList();
+        var off = plan.Changing.Where(edit => !wanted.Contains(edit)).Select(EditName).ToList();
+        if (on.Count > 0)
+            lines.Add(Strings.Format(plan.UpToSectors ? "Firmware_ConfirmKeepOn" : "Firmware_ConfirmOn", Strings.List(on)));
+        if (off.Count > 0)
+            lines.Add(Strings.Format(plan.UpToSectors ? "Firmware_ConfirmRemoveIfOn" : "Firmware_ConfirmOff", Strings.List(off)));
+        return lines;
     }
 
     private async Task AskToRestore(FirmwareBackup backup)
@@ -441,7 +460,7 @@ public partial class FirmwarePage : UserControl
     private Border BackupRow(FirmwareBackup backup, bool free)
     {
         string what = BackupWords(backup);
-        string holds = HoldsWords(backup);
+        string holds = CachedHolds(backup);
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap });
         if (holds.Length > 0)
@@ -476,10 +495,46 @@ public partial class FirmwarePage : UserControl
         return Strings.Format("Firmware_BackupLinePart", EditName(edit), part, edit.Sectors.Count, saved);
     }
 
-    /// <summary>Whether a backup holds its edit or the factory firmware, or nothing for one that cannot be read or belongs to no edit.</summary>
-    private static string HoldsWords(FirmwareBackup backup)
+    /// <summary>What a backup holds if already read, or empty while it is still being read off the window thread.</summary>
+    private string CachedHolds(FirmwareBackup backup) =>
+        EditOf(backup) is { } edit && _backupHolds.TryGetValue(BackupKey(backup, edit), out string? holds) ? holds : "";
+
+    private static string BackupKey(FirmwareBackup backup, FirmwareEdit edit) => $"{backup.File}|{edit.Id}";
+
+    /// <summary>Reads any listed backup files not yet cached off the window thread, then repaints once.</summary>
+    private void LoadBackupHolds(IReadOnlyList<FirmwareBackup> backups)
     {
-        if (EditOf(backup) is not { } edit) return "";
+        var missing = new List<(string Key, FirmwareBackup Backup, FirmwareEdit Edit)>();
+        foreach (var backup in backups)
+        {
+            if (EditOf(backup) is not { } edit) continue;
+            string key = BackupKey(backup, edit);
+            if (_backupHolds.ContainsKey(key) || !_readingBackups.Add(key)) continue;
+            missing.Add((key, backup, edit));
+        }
+
+        if (missing.Count == 0) return;
+        _ = Task.Run(() =>
+        {
+            var found = new List<(string Key, string Words)>(missing.Count);
+            foreach (var (key, backup, edit) in missing)
+                found.Add((key, HoldsWords(backup, edit)));
+            Dispatcher.UIThread.Post(() =>
+            {
+                foreach (var (key, words) in found)
+                {
+                    _backupHolds[key] = words;
+                    _readingBackups.Remove(key);
+                }
+
+                if (this.InWindow()) Paint();
+            });
+        });
+    }
+
+    /// <summary>Whether a backup holds its edit or the factory firmware, or nothing for one that cannot be read.</summary>
+    private static string HoldsWords(FirmwareBackup backup, FirmwareEdit edit)
+    {
         byte[] bytes = Read(backup.File);
         if (bytes.Length == 0) return "";
         return edit.HeldIn(backup.Sector, bytes) switch

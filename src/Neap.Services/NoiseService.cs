@@ -1,4 +1,5 @@
 using System.Globalization;
+using Neap.Core;
 using Neap.Core.Connection;
 using Neap.Core.Firmware;
 using Neap.Core.Settings;
@@ -32,6 +33,9 @@ public sealed class NoiseService : IDisposable
     private readonly FirmwareEditService _firmware;
     private readonly NoiseControl _noise;
     private bool _connected;
+    private HeadsetModel? _checkedModel;
+    private string? _checkedBuild;
+    private bool _firmwareChecked;
 
     public NoiseService(HeadsetService headset, FirmwareEditService firmware)
     {
@@ -112,6 +116,7 @@ public sealed class NoiseService : IDisposable
 
     private void OnFirmware()
     {
+        _firmwareChecked = false;
         if (FollowFirmware()) Changed?.Invoke();
     }
 
@@ -119,6 +124,9 @@ public sealed class NoiseService : IDisposable
     private bool FollowFirmware()
     {
         if (_headset.Model is not { } model) return false;
+        _checkedModel = model;
+        _checkedBuild = _firmware.Build;
+        _firmwareChecked = true;
         // An edit made for another headset is not on this one, whatever its firmware is numbered.
         var edit = FirmwareEdit.For(model).Contains(FirmwareEdit.NoiseCycle)
             ? _firmware.StatusOf(FirmwareEdit.NoiseCycle)
@@ -136,8 +144,10 @@ public sealed class NoiseService : IDisposable
 
     private void OnChanged()
     {
-        // The flash can be read before the headset has reported the firmware version it is judged against.
-        FollowFirmware();
+        // The flash can be read before the headset has reported the firmware version it is judged against;
+        // re-check only when the headset model or firmware version actually changed, not on every report.
+        if (!_firmwareChecked || _headset.Model != _checkedModel || _firmware.Build != _checkedBuild)
+            FollowFirmware();
         var before = _noise.Mode;
         int? anc = Number(NoiseControl.AncKey), level = Number(NoiseControl.LevelKey);
         var writes = _noise.Observe(anc, level);
