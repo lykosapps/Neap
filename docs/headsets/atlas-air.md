@@ -1,11 +1,11 @@
 # Atlas Air
 
-Supported from the release after 0.3.0, with every function Neap has for
-it (DECISIONS.md, 31 October 2026). It connects and stays connected on
-Windows and Linux; on Linux, Neap started by hand some time after it last
-read the transmitter needs the transmitter plugged in again once, which Home
-asks for. SP2Tools has read the headset's firmware for every open question
-(F114 to F126).
+Supported from 0.4.0 with every function Neap has for it (DECISIONS.md,
+31 October 2026), and Parametric from 0.5.0 (DECISIONS.md, 6 November 2026).
+It connects and stays connected on Windows and Linux; on Linux, Neap started
+by hand some time after it last read the transmitter needs the transmitter
+plugged in again once, which Home asks for. SP2Tools has read the headset's
+firmware for every open question (F114 to F126).
 
 - **Hardware:** USB Transmitter `225E`; the headset reports itself as `2260`;
   firmware 6.163.1646.0. No dock.
@@ -13,9 +13,9 @@ asks for. SP2Tools has read the headset's firmware for every open question
   [Atlas Air – Swarm II App (Desktop Version)](https://support.turtlebeach.com/s/?language=en_US&co=en_US#/331/Atlas-Air/1/PC/article/a32UR0000025kijYAA),
   updated 20 March 2026.
 - **Testers:** one on Windows, one on Linux (CachyOS), on
-  [issue 1](https://github.com/lykosapps/Neap/issues/1).
-- **Latest test build:** 0.2.1.9, published 24 October 2026: main with the
-  Atlas Air turned on, in one commit under the tag.
+  [issue 1](https://github.com/lykosapps/Neap/issues/1) (closed 28 December 2026).
+- **Latest test build:** 0.4.0.1, published 31 October 2026 (Parametric for the
+  Atlas Air; superseded by 0.5.0).
 - **SP2Tools:** the questions and answers are in its
   `knowledge/iceman-neap-asks.md`, the findings in
   `side-session-notes/iceman-re/`. All are read from the firmware; none has
@@ -52,7 +52,7 @@ asks for. SP2Tools has read the headset's firmware for every open question
 | Microphone mute | Listed | Yes | Has | Seen | Blocked | Done on the PC. The headset's own is `0x600`, refused while the boom's switch is low (F120, Read) | No key reports the boom, and which position the switch is low in is not known. 0.2.1.7 also turns monitoring down while Neap has the microphone muted, as the headset's own mute does, and logs the headset's record of its inputs, which shows each contact of the mute switch move (answered on a Stealth Pro II, Seen; the Atlas Air's bits from SP2Tools F126, Read). Ask the tester to flip the boom up and down once while recording. |
 | Sensitivity | Listed | Yes | Has | Confirmed | Blocked | Done on the PC; the transmitter copies the PC's level into `0x610` (F120, Read) | The tester says it works (0.2.1.5). |
 | Monitoring, on/off | Listed | Yes, at `0x620` (F120, Read) | Hidden | Untried | Blocked | `0x620`, 1 off, 0 on | The level at 0 is off, so no switch is offered. |
-| Monitoring, level | Listed | Yes | Has, test | Seen | Blocked | `0x630`, 0–100: −30 dB to 0 dB, 0 off, 20 as shipped (F120, Read) | Every level read back as the gain F120 gives, 100 as 0 dB, the most the headset's own key allows (Seen, 22 October). The tester hears a difference between 0% and 100%, but not his own voice clearly. Ask whether Swarm II at 100% is any louder; see Problems. |
+| Monitoring, level | Listed | Yes | Has | Seen | Blocked | `0x630`, 0–100: −30 dB to 0 dB, 0 off, 20 as shipped (F120, Read) | Every level read back as the gain F120 gives, 100 as 0 dB, the most the headset's own key allows (Seen, 22 October). The tester hears a difference between 0% and 100%, but not his own voice clearly. Ask whether Swarm II at 100% is any louder; see Problems. |
 | Noise gate, on/off | Listed | Yes | Has | Confirmed | Blocked | `0x700` | Reported when it changes, not at start. The headset refuses a read of group `NG`, and of `TX`, with an empty reset (`70 00`), on every connect seen on both systems (Seen, 23, 24 and 30 October), though SP2Tools read the firmware as serving it (F125). So the switch shows no reading until it is changed or reported; turning it on or off works. Every request Neap sends carries the same message id, `FB 00`, which a CoAP server may take as a repeat: a lead, untried. |
 | Noise gate, level | Listed | Yes | Has | Confirmed | Blocked | `0x710` | Heard clear at 0%, cut at 50%, almost muted at 100%. As the on/off for reading it. |
 | High Bandwidth Microphone | Listed | Yes, through the PC's sound format | Has | Seen | Missing | The PC's sound format: the transmitter offers 16 and 48 kHz | As High Bandwidth Audio. |
@@ -115,7 +115,7 @@ From the quick start guide. Neap describes them; it doesn't set them.
 
 | Problem | Found in | Status | Next |
 |---|---|---|---|
-| Sound stops while the headset stays connected; changing the sound format, or another option in the system's sound settings, brings it back | Before Neap | Open, on Windows 11 and CachyOS. Not Neap's: the tester has had it since getting the headset. Changing the format restarts the sound stream, so the transmitter stops playing a stream the PC is still sending. | Ask the tester, the next time it happens and before changing anything, to save Neap's log, to see whether the headset reports its sound link (`0x230`) dropping. |
+| Sound stops while the headset stays connected; changing the sound format, or another option in the system's sound settings, brings it back | Before Neap | Open, on Windows 11 and CachyOS. Not Neap's: both testers saw it before Neap (including under Swarm II). Changing the format or toggling Spatial Sound restarts the sound stream, so the transmitter stops playing a stream the PC is still sending. | On 18 November the Linux tester attached two `app.log` files (before and after switching output profiles); on 13 December the owner asked whether replugging the transmitter fixes it. Issue 1 closed on 28 December 2026; track in a separate issue if it recurs. |
 | Windows: Not connected every 20 seconds to two minutes, with the headset on and nothing touched | 0.2.1.7 | Fixed in 0.2.1.8, confirmed: 17 minutes with no drop (22 October). 0.2.1.7 read the headset's inputs after every report it sent, several times a second, and while each read waited the transmitter seems to have handed back its last report again (Seen in the recording; the cause is inferred): one signal report came back 4,998 times in under a second, where 0.2.1.2's recording has one every ten seconds. The headset then missed two heartbeats in a row, and Neap let go of it. The inputs are now read once at connect, a repeated report is taken once, the heartbeat waits its turn after other requests, and the log says when two heartbeats go unanswered. | — |
 | Linux: Not connected for about 5 seconds in every 24 | 0.2.1.8 | Fixed in 0.2.1.9, confirmed: 10 minutes with no drop (24 October), and a whole evening in the 30 October trace. The transmitter hands back its last report until it has a new one. The first part of the long Prm reply at connect came back again and again, and each copy was taken in as the start of another reply that never closed. Every reply after it was then read as part of that one: TX and NG, which come next, gave "no answer", and so did every heartbeat, so Neap let go 16.4 seconds after each connect (Seen, 23 October: both groups "sent" Prm's first part, byte for byte, and six drops came 16.4 seconds after a connect). A copy of the report before is now taken in once on every read, not only during the RACE requests 0.2.1.8 covered, and a reply left unfinished is dropped when the next request goes out. Neap also no longer asks for `SAF`, which this headset does not have, about once a second while connected. Tests repeat the tester's case. When the headset sent its signal strength every few seconds, the heartbeat was never needed, which is why the session after the replug stayed connected. | — |
 | Linux: the transmitter stops answering | 0.2.1.2 | Open, and narrowed. A day's USB trace (30 October) has three starts with the PC, each answered at once, and no start where it was silent. The transmitter keeps its power and its unread replies through a shutdown: at the next start it hands back the end of the last session's replies before Neap asks anything. Quitting Neap and asking again 8 seconds later was answered too. So the silence comes only when Neap starts by hand some time after it last read the transmitter, as on 24 October, when 0.2.1.9's restart read nothing and Home asked for the replug, which worked. It happens when Neap starts long after the transmitter was plugged in: on every start by hand since 20 October, not on 23 October's start with the PC. Neap's one restart brought nothing back under the new rule (23 October, 0 reports); unplugging it and plugging it back in did, at once. That matches the Stealth Pro II's dock, which answers only when something has read it since it was plugged in (SP2Tools, proven on the dock). The ~445 reports earlier restarts "read" were one old report handed back again, not answers. In 0.2.1.9: a transmitter restarted once and still silent is asked whether the headset is linked again, and with no answer, Home asks the person to unplug it and plug it back in. | Left as it is: with Neap starting with the PC, as is the default, no replug is needed. Not yet known is what the transmitter misses while nothing reads it; Linux reads a USB device's reports only while a program has it open, where Windows always does, which would fit (untried). |
@@ -144,7 +144,7 @@ From the quick start guide. Neap describes them; it doesn't set them.
       preset, auto shut-off, the volume's mute, profiles with different mixes).
 - [x] Publish test build 0.2.1.9: the Linux drops, the replug asked for on
       Home, and `SAF` no longer watched.
-- [ ] Linux tester, 0.2.1.9: start Neap by hand with the headset on,
+- [x] Linux tester, 0.2.1.9: start Neap by hand with the headset on,
       follow what Home asks, then leave it ten minutes while recording.
 - [ ] Ask the Windows tester to check the equalisers, a custom preset and
       auto shut-off.
@@ -160,6 +160,13 @@ From the quick start guide. Neap describes them; it doesn't set them.
 
 Newest first.
 
+- 2026-12-28 — GitHub issue 1 closed as completed after Atlas Air support
+  shipped in 0.4.0 and Parametric in 0.5.0, inviting separate issues for
+  any remaining bugs.
+- 2026-11-18 — Linux tester attached two `app.log` files from a
+  sound-stopping incident (before and after switching output profiles),
+  noting nothing new appeared; another user (10 November) reported the same
+  symptom on Windows at start-up, including under Swarm II.
 - 2026-11-06 — Parametric goes into 0.5.0, the owner's call. On GitHub
   issue 1 both testers said a band change is heard with 0.4.0.1; one hears
   crackling while dragging a band, which the headset's filter swap explains.

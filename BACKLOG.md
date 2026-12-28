@@ -257,12 +257,13 @@ Needs a Linux machine or the WSL distros, and for the Deck lines the Steam Deck.
 
 ## 6. Another headset: the Atlas Air and the rest
 
-Needs the testers' replies on GitHub issue 1, not the owner's headset.
+Needs tester reports, not the owner's headset.
 
 - **The Atlas Air's open questions.** It ships with every function
-  (DECISIONS.md, 31 October). Left, on GitHub issue 1: the noise gate's
-  reading at start, which the headset refuses; sound stopping while
-  connected; and the replug on Linux after Neap is started by hand.
+  (DECISIONS.md, 31 October) and Parametric from 0.5.0. Left from GitHub
+  issue 1 (closed 28 December 2026): the noise gate's reading at start,
+  which the headset refuses; sound stopping while connected; and the replug
+  on Linux after Neap is started by hand.
 - **Parametric and Superhuman Hearing on the Atlas Air.** Parametric is on
   from 0.5.0 and the Equaliser page now notes that Superhuman Hearing
   silences it; ask a tester whether a band change turns Superhuman Hearing

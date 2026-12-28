@@ -8,7 +8,7 @@ keeps the evidence in full; these files are the working list.
 | Headset | File | Where it stands |
 |---|---|---|
 | Stealth Pro II | [stealth-pro-ii.md](stealth-pro-ii.md) | Supported on Windows and the Steam Deck. |
-| Atlas Air | [atlas-air.md](atlas-air.md) | Supported on Windows and Linux from 0.4.0, every function included; Parametric in testing. |
+| Atlas Air | [atlas-air.md](atlas-air.md) | Supported on Windows and Linux from 0.4.0, with Parametric from 0.5.0. |
 
 ## Keeping a file up to date
 
