@@ -12,6 +12,12 @@ stays in the commit history.
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-28
+
+**Transmitter firmware edits for the Stealth Pro II.**
+
+### Highlights
+
 - **Transmitter firmware edits (Stealth Pro II).** The Firmware page now
   separates Headset and Transmitter edits into their own cards and adds two
   transmitter edits: keep the status ring dark while the headset is off
