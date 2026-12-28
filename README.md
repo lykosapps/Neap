@@ -21,7 +21,7 @@ GPL-3.0.
 
 | Headset | Windows | Linux | Notes |
 | --- | --- | --- | --- |
-| Stealth Pro II (Xbox & PlayStation) | Supported | Supported | Includes Charging Dock spare battery and optional Windows firmware edits for the Mode button and idle LED |
+| Stealth Pro II (Xbox & PlayStation) | Supported | Supported | Includes Charging Dock spare battery and optional Windows-only firmware edits (Mode button, idle LED, and transmitter lights) |
 | Atlas Air | Supported | Supported | Tested with community owners; noise gate and light readback fix in [test build 0.6.1.1](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) |
 | Stealth 600 Gen 3 (600X & 600PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) | Available in four-number test builds (`0.6.1.1`) while owners verify controls — see [docs/headsets/stealth-600-gen-3.md](docs/headsets/stealth-600-gen-3.md) |
 
@@ -94,9 +94,11 @@ Full details and privacy notes (serial numbers are stripped before saving):
    `~/.local/share/Neap`, and the udev rule if installed.
 
 Linux notes: Steam Deck works in Desktop Mode (not Gaming Mode); Windows-only
-features (spatial sound, audio format picker, on-screen mix bar, firmware
-edits) are omitted; Wayland global shortcuts work only while an X11 window is
-focused.
+features (spatial sound, audio format picker, on-screen mix bar) are omitted;
+applying firmware edits is Windows-only (hidden on Linux until tested on real
+hardware), though edits already applied on Windows stay on the headset or
+transmitter and Neap detects them automatically on Linux; Wayland global
+shortcuts work only while an X11 window is focused.
 
 ## Privacy, feedback & development
 

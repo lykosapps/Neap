@@ -158,9 +158,11 @@ edits on a Stealth Pro II headset (`EditTarget.Headset`) or its wireless
 transmitter (`EditTarget.Transmitter`): which edits fit the firmware on the
 chip, which sections of flash a set of ticked edits needs written, and in
 what order, so a write stopped at any point leaves a device that starts.
-Headset edits shipped on Windows in 0.5.0, transmitter edits (dark while
-disconnected and mic-mute light) followed in 0.6.1, and Linux remains in
-test builds until verified on hardware there. It is the one part of Neap
+Headset edits shipped on Windows in 0.5.0 and transmitter edits (dark while
+disconnected and mic-mute light) followed in 0.6.1. Writing is gated to
+Windows (`FirmwareEdit.Released`) until the Linux download-mode path is
+verified on real hardware; Neap still reads flash state on Linux so edits
+applied on Windows are detected automatically. It is the one part of Neap
 that writes anything but a setting, and the riskiest: a firmware edit once
 stopped a headset starting.
 
