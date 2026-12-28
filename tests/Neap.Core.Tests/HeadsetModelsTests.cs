@@ -317,8 +317,12 @@ public class HeadsetModelsTests
             Assert.All(HeadsetModels.Active, model => Assert.False(model.TestBuildOnly));
             Assert.Equal(HeadsetModels.All.Count(model => !model.TestBuildOnly), HeadsetModels.Active.Count);
             Assert.Null(HeadsetModels.Of("2232"));
+            Assert.Null(HeadsetModels.Of("2262"));
+            Assert.Null(HeadsetModels.Of("2264"));
             Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.TestBuildMatch("2232"));
             Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.TestBuildMatch("224C"));
+            Assert.Same(HeadsetModels.Stealth700Gen3, HeadsetModels.TestBuildMatch("2262"));
+            Assert.Same(HeadsetModels.Stealth700Gen3, HeadsetModels.TestBuildMatch("2264"));
 
             HeadsetModels.IncludeTestBuilds = true;
             Assert.Equal(HeadsetModels.All.Count, HeadsetModels.Active.Count);
@@ -326,8 +330,11 @@ public class HeadsetModelsTests
             Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("2235"));
             Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("224C"));
             Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("224E"));
+            Assert.Same(HeadsetModels.Stealth700Gen3, HeadsetModels.Of("2262"));
+            Assert.Same(HeadsetModels.Stealth700Gen3, HeadsetModels.Of("2264"));
             Assert.Null(HeadsetModels.TestBuildMatch("229B"));
             Assert.Null(HeadsetModels.TestBuildMatch("2232"));
+            Assert.Null(HeadsetModels.TestBuildMatch("2262"));
         }
         finally
         {
@@ -355,5 +362,31 @@ public class HeadsetModelsTests
         Assert.Equal(0x800, HeadsetModels.KeyOnHeadset(model, 0x720));
         Assert.Equal(0xC00, HeadsetModels.KeyOnHeadset(model, 0x2D0));
         Assert.Equal(0x430, HeadsetModels.KeyOnHeadset(model, 0x401));
+    }
+
+    [Fact]
+    public void Stealth700Gen3MatchesPcEditionSoundNamesAndFeatures()
+    {
+        var model = HeadsetModels.Stealth700Gen3;
+
+        Assert.True(HeadsetModels.SoundMatches("Speakers (Stealth 700PC Gen 3)"));
+        Assert.True(HeadsetModels.SoundMatches("Haut-parleurs (Stealth 700PC Gen 3)"));
+        Assert.Contains(Feature.ModeButton, model.Features);
+        Assert.Contains(Feature.LowerDial, model.Features);
+        Assert.DoesNotContain(Feature.NoiseControl, model.Features);
+        Assert.DoesNotContain(Feature.AiNoiseReduction, model.Features);
+        Assert.DoesNotContain(Feature.ChatWheel, model.Features);
+        Assert.Empty(model.Unread);
+        Assert.True(model.CrossPlay);
+        Assert.Equal(0x2A0, HeadsetModels.VolumeKeyOf(model));
+        Assert.False(model.LinkStateIsSource);
+        Assert.Equal("SHH", model.HearingOffAfterEqualiser);
+        Assert.True(model.QuietsMonitoringWhileMuted);
+        Assert.Equal(0x430, model.LightReadFromTransmitter);
+        Assert.Equal(0x630, HeadsetModels.KeyOnHeadset(model, 0x620));
+        Assert.Equal(0x800, HeadsetModels.KeyOnHeadset(model, 0x720));
+        Assert.Equal(0xC00, HeadsetModels.KeyOnHeadset(model, 0x2D0));
+        Assert.Equal(0x430, HeadsetModels.KeyOnHeadset(model, 0x401));
+        Assert.Contains("Ver", model.MissingCategories);
     }
 }

@@ -316,7 +316,70 @@ public static class HeadsetModels
         TestBuildOnly = true,
     };
 
-    public static readonly IReadOnlyList<HeadsetModel> All = [StealthProII, AtlasAir, Stealth600Gen3];
+    /// <summary>The Stealth 700 Gen 3, from owners' Windows recordings (issue #19) and Turtle Beach's support pages.</summary>
+    /// <remarks>
+    /// <para>
+    /// The recorded PC edition (700PC: transmitter 2262, headset 2264) runs
+    /// firmware 6.163.1646.0 (the Atlas Air's) and answers for the same extra
+    /// groups (SHH, Prm, TX, NG) without SAF, 3DT or Ver. Unlike the Atlas Air
+    /// and 600 Gen 3, turning the upper dial moves 0x2A0 (WindowsVolume) with
+    /// Windows Speakers while 0x260 stays fixed, and 0x290 stays 0 on the
+    /// transmitter with simultaneous Bluetooth (0x310 RSSI and 0x340 live).
+    /// </para>
+    /// <para>
+    /// Its Mode button (0xB20) maps 0 to next game equaliser preset, 1 to noise
+    /// gate and 2 to Chat Boost (0x270 toggled live on hardware, matching
+    /// SP2Tools F126). Gated behind <see cref="HeadsetModel.TestBuildOnly"/>
+    /// until testers confirm writes on real hardware.
+    /// </para>
+    /// </remarks>
+    public static readonly HeadsetModel Stealth700Gen3 = new(
+        "Stealth 700 Gen 3", "stealth 700", Writable: true,
+        new Dictionary<string, Piece>(StringComparer.OrdinalIgnoreCase)
+        {
+            // PC (700PC), issue #19
+            ["2262"] = Piece.Transmitter,
+            ["2264"] = Piece.Headset,
+        },
+        new HashSet<Feature>
+        {
+            Feature.Battery, Feature.MasterVolume, Feature.GameEqualiser, Feature.Microphone,
+            Feature.MicMonitoring, Feature.MicrophoneEqualiser,
+            Feature.AutoShutOff, Feature.SuperhumanHearing, Feature.NoiseGate,
+            Feature.VoicePrompts, Feature.Lights, Feature.ModeButton, Feature.LowerDial,
+        },
+        new HashSet<Feature>(),
+        [FixedControl.VolumeWheel, FixedControl.FlipToMute, FixedControl.CrossPlay, FixedControl.BluetoothCallButton])
+    {
+        VolumeKey = 0x2A0,
+        LinkStateIsSource = false,
+        OwnKeys = new Dictionary<int, int>
+        {
+            [0x720] = 0x800,
+            [0x730] = 0x810,
+            [0x740] = 0x820,
+            [0x2D0] = 0xC00,
+            [0x620] = 0x630,
+            [0x401] = 0x430,
+        },
+        ExtraCategories = ["SHH", "Prm", "TX", "NG"],
+        MissingCategories = ["SAF", "3DT", "Ver"],
+        ModeButtonActions = new Dictionary<int, ModeAction>
+        {
+            [0] = ModeAction.NextPreset,
+            [1] = ModeAction.NoiseGate,
+            [2] = ModeAction.ChatBoost,
+        },
+        QuietsMonitoringWhileMuted = true,
+        HearingOffAfterEqualiser = "SHH",
+        LightReadFromTransmitter = 0x430,
+        ReadsMonitoringBack = true,
+        LogsInputs = true,
+        LogsParametricBands = true,
+        TestBuildOnly = true,
+    };
+
+    public static readonly IReadOnlyList<HeadsetModel> All = [StealthProII, AtlasAir, Stealth600Gen3, Stealth700Gen3];
 
     /// <summary>Whether models marked <see cref="HeadsetModel.TestBuildOnly"/> are active in this run.</summary>
     public static bool IncludeTestBuilds { get; set; }
@@ -330,7 +393,7 @@ public static class HeadsetModels
 
     /// <summary>Every known headset's <see cref="HeadsetModel.SoundName"/>, apart by |, for finding its speakers and microphone.</summary>
     /// <remarks>Written out rather than built from <see cref="All"/>, as it is the default of many a parameter; a test keeps the two the same.</remarks>
-    public const string SoundNames = "stealth pro|atlas air|stealth 600";
+    public const string SoundNames = "stealth pro|atlas air|stealth 600|stealth 700";
 
     /// <summary>Whether a speaker or microphone's name holds any of the fragments in <paramref name="match"/>, apart by |.</summary>
     public static bool SoundMatches(string name, string match = SoundNames) =>

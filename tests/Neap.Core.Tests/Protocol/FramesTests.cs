@@ -104,4 +104,33 @@ public class FramesTests
     {
         Assert.True(Frames.PayloadOf(new byte[] { 0x06, 0x05, 0x00, 1, 2, 3, 4, 5 }).IsEmpty);
     }
+
+    [Fact]
+    public void BuildBlockOmitsObserveAndEncodesUriPathAndBlock2()
+    {
+        byte[] frame = Frames.BuildBlock("Inf", blockNumber: 1, szx: 3, counter: 0x0102);
+
+        Assert.Equal(24, frame[1] | (frame[2] << 8));
+        Assert.Equal(20, frame[5] | (frame[6] << 8));
+        Assert.Equal(new byte[] { 0x48, 0x01, 0xFB, 0x01, 0x02, 0, 0, 0, 0, 0, 0, 0 }, frame[9..21]);
+        Assert.Equal(new byte[] { 0xB3, (byte)'I', (byte)'n', (byte)'f', 0xC1, 0x13 }, frame[21..]);
+    }
+
+    [Fact]
+    public void BuildBlockHandlesTwoCharacterGroupsAndTwoByteBlockNumbers()
+    {
+        byte[] tx = Frames.BuildBlock("TX", blockNumber: 2, szx: 3);
+        Assert.Equal(new byte[] { 0xB2, (byte)'T', (byte)'X', 0xC1, 0x23 }, tx[21..]);
+
+        byte[] wide = Frames.BuildBlock("Inf", blockNumber: 16, szx: 3);
+        Assert.Equal(new byte[] { 0xB3, (byte)'I', (byte)'n', (byte)'f', 0xC2, 0x01, 0x03 }, wide[21..]);
+    }
+
+    [Fact]
+    public void BuildBlockRefusesUnknownCategoriesAndInvalidBlockParameters()
+    {
+        Assert.Throws<ProtocolException>(() => Frames.BuildBlock("LED", blockNumber: 1, szx: 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Frames.BuildBlock("Inf", blockNumber: 0, szx: 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Frames.BuildBlock("Inf", blockNumber: 1, szx: 7));
+    }
 }

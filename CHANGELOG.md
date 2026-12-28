@@ -18,10 +18,18 @@ stays in the commit history.
   on/off) and a release-build banner pointing owners to test builds
   ([#25](https://github.com/lykosapps/Neap/issues/25),
   [#27](https://github.com/lykosapps/Neap/issues/27)).
+- **Stealth 700 Gen 3 (test builds).** Added initial support for the Stealth
+  700PC Gen 3 (`2262`/`2264`) in four-number test builds, with volume tracked
+  on `0x2A0` and Mode button options for Next equaliser preset, Noise gate
+  on/off, and Chat Boost on/off
+  ([#19](https://github.com/lykosapps/Neap/issues/19)).
 - **Noise gate and transmitter light reads.** Fixed the read verbs for the
   two-letter `NG` and `TX` groups (`RNG` and `RTX`) so the Atlas Air and
   Stealth 600 Gen 3 can report noise gate and transmitter light settings at
   connect.
+- **Multi-block settings replies (CoAP Block2).** Added follow-up requests for
+  CoAP Block2 replies so headsets with a second CrossPlay transmitter paired
+  do not time out reading `Inf` or drop every second heartbeat.
 
 ## 0.6.1 — 2026-12-28
 

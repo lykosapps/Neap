@@ -62,4 +62,20 @@ public class ModeButtonTests
         Assert.Equal(
             new ModeChoice(0, false),
             ModeButton.Shown(HeadsetModels.Stealth600Gen3, 0, cycling: true, headsetCycles: false));
+
+    [Fact]
+    public void Stealth700Gen3OffersNextPresetNoiseGateAndChatBoostWithoutNoiseCycle()
+    {
+        var model = HeadsetModels.Stealth700Gen3;
+
+        Assert.Equal(
+            [new ModeChoice(0, false), new ModeChoice(1, false), new ModeChoice(2, false)],
+            ModeButton.ChoicesOf(model));
+        Assert.Equal(ModeAction.NextPreset, ModeButton.ActionOf(model, 0));
+        Assert.Equal(ModeAction.NoiseGate, ModeButton.ActionOf(model, 1));
+        Assert.Equal(ModeAction.ChatBoost, ModeButton.ActionOf(model, 2));
+        Assert.Equal(
+            new ModeChoice(2, false),
+            ModeButton.Shown(model, 2, cycling: true, headsetCycles: false));
+    }
 }

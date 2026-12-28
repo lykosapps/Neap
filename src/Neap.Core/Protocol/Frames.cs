@@ -103,6 +103,70 @@ public static class Frames
               },
               counter);
 
+    /// <summary>Frame requesting block <paramref name="blockNumber"/> of a CoAP Block2 category read.</summary>
+    /// <param name="category">The confirmed category name from <see cref="Verbs.Readers"/>.</param>
+    /// <param name="blockNumber">The zero-based block index to fetch (1 or higher).</param>
+    /// <param name="szx">The block size exponent (0–6) advertised in the previous Block2 reply.</param>
+    /// <param name="counter">The message counter placed in the CoAP header.</param>
+    /// <remarks>
+    /// RFC 7641 section 3.6 forbids sending an Observe option when requesting follow-up blocks, so
+    /// this encodes only Uri-Path (option 11) and Block2 (option 23, delta 12) with the <c>M</c> bit cleared.
+    /// </remarks>
+    public static byte[] BuildBlock(string category, int blockNumber, int szx, int counter = 0)
+    {
+        if (!Verbs.Readers.ContainsKey(category))
+            throw new ProtocolException(
+                $"unknown category '{category}' — anything not confirmed against the "
+                + "device is refused rather than guessed at");
+        ArgumentOutOfRangeException.ThrowIfLessThan(blockNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(blockNumber, 0xFFFFF);
+        ArgumentOutOfRangeException.ThrowIfNegative(szx);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(szx, 6);
+
+        var body = new List<byte>();
+        body.AddRange(RaceCommandId);
+        body.Add(0x48);
+        body.Add(0x01);
+        body.Add(0xFB);
+        body.Add((byte)((counter >> 8) & 0xFF));
+        body.Add((byte)(counter & 0xFF));
+        body.AddRange(new byte[7]);
+        body.Add((byte)(0xB0 | category.Length));
+        body.AddRange(Encoding.ASCII.GetBytes(category));
+
+        uint raw = ((uint)blockNumber << 4) | ((uint)szx & 0x07);
+        if (raw <= 0xFF)
+        {
+            body.Add(0xC1);
+            body.Add((byte)raw);
+        }
+        else if (raw <= 0xFFFF)
+        {
+            body.Add(0xC2);
+            body.Add((byte)(raw >> 8));
+            body.Add((byte)(raw & 0xFF));
+        }
+        else
+        {
+            body.Add(0xC3);
+            body.Add((byte)(raw >> 16));
+            body.Add((byte)((raw >> 8) & 0xFF));
+            body.Add((byte)(raw & 0xFF));
+        }
+
+        var frame = new List<byte> { OutReportId };
+        int inner = body.Count;
+        int total = 4 + inner;
+        frame.Add((byte)(total & 0xFF));
+        frame.Add((byte)((total >> 8) & 0xFF));
+        frame.Add(RaceStart);
+        frame.Add(RaceCommand);
+        frame.Add((byte)(inner & 0xFF));
+        frame.Add((byte)((inner >> 8) & 0xFF));
+        frame.AddRange(body);
+        return frame.ToArray();
+    }
+
     /// <summary>
     /// Builds a raw RACE command frame: a command id and a binary payload,
     /// wrapped in the same report-6 envelope as <see cref="Build"/>.

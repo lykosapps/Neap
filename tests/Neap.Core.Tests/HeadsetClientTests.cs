@@ -350,6 +350,85 @@ public class HeadsetClientTests
         Assert.Equal("72", client.ReadCategory("GSI", Slow)["240"].GetString());
     }
 
+    [Fact]
+    public void ABlock2ReplyIsReassembledAcrossFollowUpRequests()
+    {
+        const string inf = "{\"OR\":\"Inf\",\"KVP\":{\"100\":\"10F5\",\"110\":\"2264\",\"120\":\"000000000000\",\"130\":\"6.163.1646.0\",\"140\":\"10F5\",\"150\":\"2262\",\"160\":\"000000000000\",\"170\":\"6.163.1646.0\",\"180\":\"10F5\",\"190\":\"2262\",\"1a0\":\"\",\"1b0\":\"\"}}";
+        var bytes = Encoding.ASCII.GetBytes(inf);
+        Assert.Equal(200, bytes.Length);
+        var block0 = Block2Frame(bytes[..128], number: 0, more: true, szx: 3, totalSize: bytes.Length);
+        var block1 = Block2Frame(bytes[128..], number: 1, more: false, szx: 3);
+
+        var transmitter = new Scripted();
+        transmitter.Answer(Fragments(block0, repeatFirst: 2));
+        transmitter.Answer(Fragments(block1));
+        using var client = new HeadsetClient(transport: transmitter);
+
+        var values = client.ReadCategory("Inf", Slow);
+
+        Assert.Equal(12, values.Count);
+        Assert.Equal("10F5", values["180"].GetString());
+        Assert.Equal("2262", values["190"].GetString());
+        Assert.Equal(2, transmitter.Sent.Count);
+        Assert.Equal(Core.Protocol.Frames.BuildBlock("Inf", 1, 3, counter: 2), transmitter.Sent[1]);
+    }
+
+    [Fact]
+    public void ANotificationBetweenBlock2FragmentsIsKept()
+    {
+        const string inf = "{\"OR\":\"Inf\",\"KVP\":{\"100\":\"10F5\",\"110\":\"2264\",\"120\":\"000000000000\",\"130\":\"6.163.1646.0\",\"140\":\"10F5\",\"150\":\"2262\",\"160\":\"000000000000\",\"170\":\"6.163.1646.0\",\"180\":\"10F5\",\"190\":\"2262\",\"1a0\":\"\",\"1b0\":\"\"}}";
+        var bytes = Encoding.ASCII.GetBytes(inf);
+        var block0 = Block2Frame(bytes[..128], number: 0, more: true, szx: 3, totalSize: bytes.Length);
+        var block1 = Block2Frame(bytes[128..], number: 1, more: false, szx: 3);
+        var notify = Encoding.ASCII.GetBytes("{\"UP\":\"BT\",\"KVP\":{\"310\":\"-42\"}}");
+
+        var transmitter = new Scripted();
+        transmitter.Answer(Fragments(block0));
+        transmitter.Answer(Fragments([.. notify, .. block1]));
+        using var client = new HeadsetClient(transport: transmitter);
+
+        var values = client.ReadCategory("Inf", Slow);
+        var kept = Assert.Single(client.ReadOnce());
+
+        Assert.Equal("2262", values["190"].GetString());
+        Assert.Equal("BT", kept.Category);
+        Assert.Equal("-42", kept.Values["310"].GetString());
+    }
+
+    [Fact]
+    public void ATimedOutBlock2FollowUpReportsWhatWasHeard()
+    {
+        var block0 = Block2Frame(Encoding.ASCII.GetBytes("{\"OR\":\"Inf\",\"KVP\":{\"100\":\"10F5\","), number: 0, more: true, szx: 3, totalSize: 200);
+        var transmitter = new Scripted();
+        transmitter.Answer(Fragments(block0));
+        transmitter.Answer([]);
+        transmitter.Answer(Fragments(Encoding.ASCII.GetBytes("{\"OR\":\"GSI\",\"KVP\":{\"240\":\"72\"}}")));
+        using var client = new HeadsetClient(transport: transmitter);
+
+        Assert.Empty(client.ReadCategory("Inf", Window));
+        Assert.NotNull(client.Unanswered);
+        Assert.Equal("72", client.ReadCategory("GSI", Slow)["240"].GetString());
+    }
+
+    [Fact]
+    public void ABlock2ReplyThatDoesNotDecodeIsReportedAsUnparsed()
+    {
+        const string broken = "{\"OR\":\"Inf\",\"KVP\":{\"100\":10x}}";
+        var bytes = Encoding.ASCII.GetBytes(broken);
+        var block0 = Block2Frame(bytes[..16], number: 0, more: true, szx: 0, totalSize: bytes.Length);
+        var block1 = Block2Frame(bytes[16..], number: 1, more: false, szx: 0);
+        var transmitter = new Scripted();
+        transmitter.Answer(Fragments(block0));
+        transmitter.Answer(Fragments(block1));
+        using var client = new HeadsetClient(transport: transmitter);
+        var told = new List<string>();
+        client.Undecoded += told.Add;
+
+        Assert.Empty(client.ReadCategory("Inf", Window));
+        Assert.Equal(broken, client.Unparsed);
+        Assert.Equal([broken], told);
+    }
+
     /// <summary>Long enough for the reads of a few repeated reports however coarse the machine's sleeps.</summary>
     private static readonly TimeSpan Slow = TimeSpan.FromMilliseconds(1000);
 
@@ -357,10 +436,41 @@ public class HeadsetClientTests
     private const string LongReply =
         "{\"OR\":\"Prm\",\"KVP\":{\"c00\":\"50\",\"c10\":\"1\",\"c20\":\"2\",\"c30\":\"3\",\"c40\":\"4\",\"c50\":\"5\",\"c60\":\"6\",\"c70\":\"7\",\"c80\":\"8\"}}";
 
-    /// <summary>A reply split into reports of at most 59 bytes, the first one given <paramref name="repeatFirst"/> more times, as an Atlas Air's transmitter hands back its last report while the next is on its way.</summary>
-    private static List<byte[]> Fragments(string json, int repeatFirst = 0)
+    private static byte[] Block2Frame(byte[] payload, int number, bool more, int szx, int? totalSize = null)
     {
-        var bytes = Encoding.ASCII.GetBytes(json);
+        var pdu = new List<byte> { 0x68, 0x45, 0xFB, 0x00, 0x0B, 0, 0, 0, 0, 0, 0, 0 };
+        if (totalSize is not null) pdu.AddRange(Convert.FromHexString("410121026232312101"));
+        pdu.Add(totalSize is not null ? (byte)0x91 : (byte)0xD1);
+        if (totalSize is null) pdu.Add(0x0A); // delta 13 + 10 = option 23 (Block2)
+        pdu.Add((byte)((number << 4) | (more ? 0x08 : 0) | szx));
+        if (totalSize is int size)
+        {
+            pdu.Add(0x51);
+            pdu.Add((byte)size);
+        }
+        pdu.Add(0xFF);
+        pdu.AddRange(payload);
+
+        int inner = 2 + pdu.Count;
+        var frame = new List<byte>
+        {
+            Core.Protocol.Frames.RaceStart,
+            Core.Protocol.Frames.RaceReply,
+            (byte)(inner & 0xFF),
+            (byte)((inner >> 8) & 0xFF),
+            0x02,
+            0x99,
+        };
+        frame.AddRange(pdu);
+        return frame.ToArray();
+    }
+
+    /// <summary>A reply split into reports of at most 59 bytes, the first one given <paramref name="repeatFirst"/> more times, as an Atlas Air's transmitter hands back its last report while the next is on its way.</summary>
+    private static List<byte[]> Fragments(string json, int repeatFirst = 0) =>
+        Fragments(Encoding.ASCII.GetBytes(json), repeatFirst);
+
+    private static List<byte[]> Fragments(byte[] bytes, int repeatFirst = 0)
+    {
         var reports = new List<byte[]>();
         for (int at = 0; at < bytes.Length; at += 59)
         {
@@ -381,6 +491,8 @@ public class HeadsetClientTests
         private readonly Queue<List<byte[]>> _answers = new();
         private readonly Queue<byte[]> _waiting = new();
 
+        public List<byte[]> Sent { get; } = [];
+
         public ushort ProductId => 0x225E;
 
         public string Name => "";
@@ -391,6 +503,7 @@ public class HeadsetClientTests
 
         public void SendOutput(ReadOnlySpan<byte> report)
         {
+            Sent.Add(report.ToArray());
             _waiting.Clear();
             if (_answers.TryDequeue(out var reports))
                 foreach (var each in reports) _waiting.Enqueue((byte[])each.Clone());

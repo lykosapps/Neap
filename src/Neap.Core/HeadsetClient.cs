@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Neap.Core.Audio;
 using Neap.Core.Firmware;
@@ -86,6 +87,9 @@ public sealed class HeadsetClient : IDisposable
 
     /// <summary>The events that did not decode since the last <see cref="ReadCategory"/> began.</summary>
     private readonly List<(string Category, string Fragment)> _undecoded = [];
+
+    /// <summary>Complete CoAP Block2 chunks pulled from the inbound stream before JSON parsing.</summary>
+    private readonly List<CoapBlock> _blocks = [];
 
     /// <param name="allowWrites">Whether this client may write to the headset at all.</param>
     /// <param name="transport">The channel to the device, or the first plugged in to ask when none is given.</param>
@@ -240,7 +244,24 @@ public sealed class HeadsetClient : IDisposable
         if (payload.IsEmpty) return [];
 
         _buffer.AddRange(payload.ToArray());
+        // Extract complete Block2 frames before EventParser consumes any
+        // trailing notification in the same report and drops earlier bytes.
+        while (CoapBlock.TryTake(CollectionsMarshal.AsSpan(_buffer), out var block, out int start, out int end))
+        {
+            _blocks.Add(block);
+            _buffer.RemoveRange(start, end - start);
+        }
         var (events, remainder, undecoded) = EventParser.Consume(_buffer.ToArray());
+        RecordUndecoded(undecoded);
+        _buffer.Clear();
+        // Keep the tail bounded: a reply we never complete must not grow
+        // without limit.
+        _buffer.AddRange(remainder.Length > 8192 ? remainder[^8192..] : remainder);
+        return events;
+    }
+
+    private void RecordUndecoded(List<(string Category, string Fragment)> undecoded)
+    {
         // One that did not decode stays in the buffer, so it is found again
         // with each report read until the next request clears it.
         foreach (var each in undecoded.Where(each => !_undecoded.Contains(each)))
@@ -248,11 +269,6 @@ public sealed class HeadsetClient : IDisposable
             _undecoded.Add(each);
             Undecoded?.Invoke(each.Fragment);
         }
-        _buffer.Clear();
-        // Keep the tail bounded: a reply we never complete must not grow
-        // without limit.
-        _buffer.AddRange(remainder.Length > 8192 ? remainder[^8192..] : remainder);
-        return events;
     }
 
     /// <summary>
@@ -283,6 +299,7 @@ public sealed class HeadsetClient : IDisposable
         var sinceWrite = Stopwatch.GetElapsedTime(_lastSet);
         if (_lastSet != 0 && sinceWrite < AfterWrite) Thread.Sleep(AfterWrite - sinceWrite);
         _buffer.Clear();
+        _blocks.Clear();
         _transport.SendOutput(Frames.Build(verb, counter: NextCounter()));
 
         _heard = null;
@@ -291,12 +308,13 @@ public sealed class HeadsetClient : IDisposable
         Unparsed = null;
         _undecoded.Clear();
         var values = new Dictionary<string, JsonElement>();
-        var clock = Stopwatch.StartNew();
-        var sinceRead = new Stopwatch();
-        while (clock.Elapsed < wait)
+        List<byte>? assembled = null;
+        int expectedBlock = 0;
+        const int maxBlocks = 16;
+
+        bool TakeEvents(List<DeviceEvent> batch)
         {
-            sinceRead.Restart();
-            foreach (var evt in Receive())
+            foreach (var evt in batch)
             {
                 if (evt.Category != category)
                 {
@@ -304,7 +322,25 @@ public sealed class HeadsetClient : IDisposable
                     continue;
                 }
                 foreach (var pair in evt.Values) values[pair.Key] = pair.Value;
-                if (evt.Kind == "OR") return values;
+                if (evt.Kind == "OR") return true;
+            }
+            return false;
+        }
+
+        var clock = Stopwatch.StartNew();
+        var sinceRead = new Stopwatch();
+        while (clock.Elapsed < wait)
+        {
+            sinceRead.Restart();
+            if (TakeEvents(Receive())) return values;
+            while (TryAdvanceBlock(category, ref assembled, ref expectedBlock, maxBlocks, out var blockEvents))
+            {
+                if (blockEvents is null)
+                {
+                    clock.Restart();
+                    break;
+                }
+                if (TakeEvents(blockEvents)) return values;
             }
             // Rounded up: a sleep is whole milliseconds, and rounding down
             // asks faster than the interval allows.
@@ -314,6 +350,33 @@ public sealed class HeadsetClient : IDisposable
         if (values.Count == 0 && _heard is not null) Unanswered = Convert.ToHexString(_heard);
         if (values.Count == 0) Unparsed = _undecoded.Find(u => u.Category == category).Fragment;
         return values;
+    }
+
+    private bool TryAdvanceBlock(
+        string category, ref List<byte>? assembled, ref int expectedBlock, int maxBlocks,
+        out List<DeviceEvent>? completed)
+    {
+        completed = null;
+        if (_blocks.Count == 0) return false;
+        var block = _blocks[0];
+        _blocks.RemoveAt(0);
+        if (block.Number != expectedBlock || expectedBlock >= maxBlocks) return false;
+
+        assembled ??= [];
+        assembled.AddRange(block.Payload.Span);
+        if (block.More)
+        {
+            expectedBlock++;
+            _transport.SendOutput(Frames.BuildBlock(category, expectedBlock, block.Szx, NextCounter()));
+            return true;
+        }
+
+        var (events, _, undecoded) = EventParser.Consume(CollectionsMarshal.AsSpan(assembled));
+        RecordUndecoded(undecoded);
+        assembled = null;
+        expectedBlock = 0;
+        completed = events;
+        return true;
     }
 
     /// <summary>

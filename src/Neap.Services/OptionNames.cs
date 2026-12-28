@@ -44,6 +44,7 @@ public static class OptionNames
         ModeAction.NoiseCancellation => "Mode_Noise",
         ModeAction.NextPreset => "Mode_NextPreset",
         ModeAction.NoiseGate => "Mode_NoiseGate",
+        ModeAction.ChatBoost => "Mode_ChatBoost",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
     });
 }

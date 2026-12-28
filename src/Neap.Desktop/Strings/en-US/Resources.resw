@@ -1782,6 +1782,9 @@
   <data name="Mode_NoiseGate" xml:space="preserve">
     <value>Noise gate on/off</value>
   </data>
+  <data name="Mode_ChatBoost" xml:space="preserve">
+    <value>Chat Boost on/off</value>
+  </data>
   <data name="Shh_Legacy" xml:space="preserve">
     <value>Legacy</value>
     <comment>A kind of Superhuman Hearing.</comment>

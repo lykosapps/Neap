@@ -95,8 +95,8 @@ public class PretendBandTests
     }
 
     [Fact]
-    public void TheAtlasAirAndStealth600Gen3LogTheirBandsAtConnect() =>
-        Assert.Equal(["Atlas Air", "Stealth 600 Gen 3"], HeadsetModels.All.Where(model => model.LogsParametricBands).Select(model => model.Name));
+    public void HeadsetsLoggingStockBandsAtConnect() =>
+        Assert.Equal(["Atlas Air", "Stealth 600 Gen 3", "Stealth 700 Gen 3"], HeadsetModels.All.Where(model => model.LogsParametricBands).Select(model => model.Name));
 
     [Fact]
     public void BothHeadsetsHaveParametricBands() =>

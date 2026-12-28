@@ -10,7 +10,7 @@ keeps the evidence in full; these files are the working list.
 | Stealth Pro II | [stealth-pro-ii.md](stealth-pro-ii.md) | Supported on Windows and the Steam Deck. |
 | Atlas Air | [atlas-air.md](atlas-air.md) | Supported on Windows and Linux from 0.4.0, with Parametric from 0.5.0. |
 | Stealth 600 Gen 3 | [stealth-600-gen-3.md](stealth-600-gen-3.md) | In test builds (`TestBuildOnly`), from 600X and 600PC Linux recordings. |
-| Stealth 700 Gen 3 | [stealth-700-gen-3.md](stealth-700-gen-3.md) | Not recognised yet; two Windows `700PC` (`2262`/`2264`) `0.6.1.1` captures (issue 19): one full recording ready for a test-build model once CoAP Block2 `Inf` is handled, second unit stayed `Quiet`. |
+| Stealth 700 Gen 3 | [stealth-700-gen-3.md](stealth-700-gen-3.md) | In test builds (`TestBuildOnly`), from Windows `700PC` recordings (issue 19); second unit stayed `Quiet`. |
 
 ## Keeping a file up to date
 

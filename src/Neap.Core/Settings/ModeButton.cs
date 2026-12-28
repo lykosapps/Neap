@@ -8,6 +8,7 @@ public enum ModeAction
     NoiseCancellation,
     NextPreset,
     NoiseGate,
+    ChatBoost,
 }
 
 /// <summary>A job the Mode button can be given.</summary>
