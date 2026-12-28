@@ -370,6 +370,15 @@ audio. The article says the firmware must first be updated from the mobile
 Swarm II before the desktop app can change settings. No noise cancellation,
 dock or spatial sound.
 
+The headset values from a 0.6.0 guided capture arrived in December 2026
+(issue 19), without the rest of the file: headset `2264`, transmitter `2262`,
+firmware `6.163.1646.0` (the Atlas Air's). It answers for the 600 Gen 3's
+standard groups, but differs in places: `0x2A0` reads `24` beside `0x260` at
+`28` rather than sitting at `100`, `0xA20` and `0xB20` both read `2`, and
+`0x2B0` (`86`) and `0x2C0` (`50`) appear on no other headset. Whether `SHH`,
+`Prm`, `NG` and `TX` answered is in the part not sent; see
+`docs/headsets/stealth-700-gen-3.md`.
+
 ### The Stealth 500
 
 From the Xbox version's article, updated 23 June 2026 *(research)*: the

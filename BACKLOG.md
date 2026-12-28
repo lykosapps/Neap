@@ -274,7 +274,9 @@ Needs tester reports, not the owner's headset.
 - **Other Swarm II headsets.** The Stealth 600 Gen 3 (600X and 600PC) is now
   in test build `0.6.1.1` (`TestBuildOnly`, issues #25 and #27) awaiting
   write verification and a PlayStation (`600P`) capture. The Stealth 700 Gen 3
-  and Stealth 500 share the same platform and still need owner captures.
+  has one partial capture (issue 19, `docs/headsets/stealth-700-gen-3.md`)
+  and needs the full recording file. The Stealth 500 still needs an owner
+  capture.
 
 ## 7. Release and distribution
 
