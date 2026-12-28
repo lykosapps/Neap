@@ -12,6 +12,7 @@ GPL-3.0.
 
 [Download the latest release](https://github.com/lykosapps/Neap/releases/latest)
 (Windows 10 2004+ 64-bit, Linux x86_64 with PulseAudio or PipeWire) ·
+[Test builds](https://github.com/lykosapps/Neap/releases) ·
 [Changelog](CHANGELOG.md)
 
 ![Parametric equaliser in Neap](docs/screenshots/parametric.png)
@@ -21,14 +22,34 @@ GPL-3.0.
 | Headset | Windows | Linux | Notes |
 | --- | --- | --- | --- |
 | Stealth Pro II (Xbox & PlayStation) | Supported | Supported | Includes Charging Dock spare battery and optional Windows firmware edits for the Mode button and idle LED |
-| Atlas Air | Supported | Supported | Tested with community owners; noise gate and lights are write-only until readback is confirmed |
+| Atlas Air | Supported | Supported | Tested with community owners; noise gate and light readback fix in [test build 0.6.1.1](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) |
+| Stealth 600 Gen 3 (600X & 600PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) | Available in four-number test builds (`0.6.1.1`) while owners verify controls — see [docs/headsets/stealth-600-gen-3.md](docs/headsets/stealth-600-gen-3.md) |
 
-Only features your headset actually has are shown. Full per-feature breakdown:
-[docs/headsets](docs/headsets) and [docs/SUPPORT-MATRIX.md](docs/SUPPORT-MATRIX.md).
+Only features your headset actually has are shown. New headsets start in
+four-number [test builds](https://github.com/lykosapps/Neap/releases) (pre-releases)
+until owners confirm reads and writes on real hardware, then move into regular
+releases. Full per-feature breakdown: [docs/headsets](docs/headsets) and
+[docs/SUPPORT-MATRIX.md](docs/SUPPORT-MATRIX.md).
 
-Have another Turtle Beach headset that works with Swarm II? Open **Settings →
-Help support another headset → Start guided capture** in Neap to record a short
-hardware profile — see [docs/MAPPING.md](docs/MAPPING.md).
+## Help support more Swarm II headsets
+
+Many Turtle Beach Swarm II headsets share the same hardware platform — including
+the **Stealth 600 Gen 3** (PlayStation edition still needed), **Stealth 700 Gen 3**,
+and **Stealth 500**. Neap connects to any unrecognised Swarm II headset in
+**read-only mode** (it never changes settings on a headset it doesn't know) and
+includes a built-in guided capture that takes about two minutes — no developer
+tools required:
+
+1. Download and run Neap with your headset's USB transmitter plugged in (on
+   Linux, click **Allow access** once if prompted).
+2. Click **Start guided capture** in the top banner (or open **Settings → Help
+   support another headset → Start guided capture**) and follow the prompts
+   (wheels, mute, buttons, power cycle, plus an optional Swarm II before-and-after
+   check on Windows).
+3. Attach the saved recording to the pre-filled GitHub issue Neap opens.
+
+Full details and privacy notes (serial numbers are stripped before saving):
+[docs/MAPPING.md](docs/MAPPING.md).
 
 ## What it does
 

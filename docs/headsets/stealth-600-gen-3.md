@@ -18,7 +18,7 @@ cycling Game EQ presets).
   [issue 25](https://github.com/lykosapps/Neap/issues/25) (600PC) and
   Debian/Fedora on [issue 27](https://github.com/lykosapps/Neap/issues/27)
   (600X). No Windows tester yet.
-- **Latest test build:** pending (`0.6.1.1`).
+- **Latest test build:** `0.6.1.1`, published 28 December 2026.
 
 ## Connection
 
