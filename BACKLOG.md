@@ -2,8 +2,8 @@
 
 Bugs, features and work still to do. When something is done, its line goes,
 and the commit that did it says so. Each line says what is wrong or wanted,
-not how to fix it. Items needing the headset say so. When the project moves
-to GitHub, these become issues.
+not how to fix it. Items needing the headset say so. Public bugs and feature
+requests also live in GitHub Issues.
 
 The list is grouped by the sitting that would do the work, so one pass can
 clear several lines. Each group says what it needs. A line belongs to one
@@ -261,9 +261,9 @@ Needs tester reports, not the owner's headset.
 
 - **The Atlas Air's open questions.** It ships with every function
   (DECISIONS.md, 31 October) and Parametric from 0.5.0. Left from GitHub
-  issue 1 (closed 28 December 2026): the noise gate's reading at start,
-  which the headset refuses; sound stopping while connected; and the replug
-  on Linux after Neap is started by hand.
+  issue 1 (closed 28 December 2026): confirm the `RNG`/`RTX` noise gate and
+  transmitter light readback fix in test build `0.6.1.1`; sound stopping while
+  connected; and the replug on Linux after Neap is started by hand.
 - **Parametric and Superhuman Hearing on the Atlas Air.** Parametric is on
   from 0.5.0 and the Equaliser page now notes that Superhuman Hearing
   silences it; ask a tester whether a band change turns Superhuman Hearing
@@ -271,10 +271,10 @@ Needs tester reports, not the owner's headset.
 - **Firmware edits on Linux.** Test build 0.5.0.1 turns them on for Linux
   testers. A Stealth Pro II owner on Linux runs headset check 44; once it
   passes, turn them on for Linux in a release.
-- **Other Swarm II headsets.** The Stealth 600 Gen 3, 700 Gen 3 and 500
-  share the Stealth Pro II's platform (the Atlas Air has its own line above).
-  Each needs an owner to capture its settings and run the checks, so ask for
-  help once public. The 600 Gen 3 first.
+- **Other Swarm II headsets.** The Stealth 600 Gen 3 (600X and 600PC) is now
+  in test build `0.6.1.1` (`TestBuildOnly`, issues #25 and #27) awaiting
+  write verification and a PlayStation (`600P`) capture. The Stealth 700 Gen 3
+  and Stealth 500 share the same platform and still need owner captures.
 
 ## 7. Release and distribution
 

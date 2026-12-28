@@ -84,10 +84,11 @@ into `TestResults\ui\snap`.
 
 To look at a screen while somebody works, launch it on that screen instead:
 `Neap.exe --pretend --behind --page audio` opens behind every window and
-never comes forward. The tags are `home`, `audio`, `equaliser`, `controls`,
-`profiles`, `device` and `settings`. Add `--parametric` with `--wired` to
-open the Stealth Pro II's game equaliser in its parametric mode, turned on, or
-`--unknown` to simulate an unrecognised read-only headset.
+never comes forward. The tags are `home`, `audio`, `equaliser`, `controls`, `profiles`, `device`,
+`firmware` and `settings`. Add `--parametric` with `--wired` to open the
+Stealth Pro II's game equaliser in its parametric mode, turned on, `--atlas`
+for an Atlas Air, or `--unknown` to simulate an unrecognised read-only
+headset.
 
 To summarise a recording submitted for another headset (settings seen, diffs
 around Swarm II changes, and a draft tracker skeleton), run
@@ -138,8 +139,8 @@ Read-first. The client writes nothing unless it is made with writes allowed,
 and even then it sends only settings in the confirmed registry, within their
 confirmed ranges. The one write known to cause harm, a transmitter slot's
 base address, is refused outright. The firmware edits (Windows, Stealth Pro
-II) write the headset's flash only in download mode, saving each section
-first.
+II) write the headset's or transmitter's flash only in download mode, saving
+each section first.
 
 ## Working with the hardware
 
@@ -275,9 +276,9 @@ in front, signing out and updating from an installed copy stay by hand.
     the notification area with no window (minimised, on a desktop with no
     notification area). Move the program or, for an AppImage, run a new file
     once: the entry points at it.
-11. **Updating.** On Windows, an installed older copy updates through
-    **Update and restart** and comes back as the new app with its settings.
-    On Linux the banner and Settings card offer What's new and Download, and
+11. **Updating.** On Windows and on a Linux AppImage, an installed older copy
+    updates through **Update and restart** and comes back as the new app with
+    its settings. A non-AppImage Linux copy offers What's new and Download, and
     nothing is installed. With the window closed, a newer version shows a
     notice (Windows: from the notification area; Linux: a desktop
     notification).

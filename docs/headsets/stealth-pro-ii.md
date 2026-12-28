@@ -17,7 +17,7 @@ and its battery warnings.
   The PlayStation edition: several users on Reddit report it working (31
   October); which ids it has is not recorded, and Swarm II's catalogue names
   none for PlayStation, so it is probably the PC set.
-- **Latest release:** 0.3.0, 24 October 2026.
+- **Latest release:** 0.6.1, 28 December 2026.
 
 ## Connection
 
@@ -74,7 +74,7 @@ system tried with a real headset.
 | Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |
 |---|---|---|---|---|---|---|---|
 | Game equaliser, 4 presets and 10 bands | Listed | Yes | Has | Confirmed | Confirmed | `0x1210`–`0x12C0` | The fitted parametric equaliser and its test tone are removed; the true one is in the next row. |
-| Parametric game equaliser: each band's filter, frequency, width and gain, live | Not listed | Yes, over RACE `0x000A` (apm `0x0007_01pp`), and the stored record `0x500B` | Has | Untried | Untried | `0x000A`, `0x500B` | On from 0.4.0 (DECISIONS.md, 31 October), with headset checks 32 to 36 passed and 31, a Swarm II flash, skipped for 0.4.0: turning on and off from the Equaliser page, through the dock or the cable, Neap's own presets, filter import, profiles that hold a shape, giving way to another app's ten-band equaliser, turning off after a Swarm II flash, and the measured response, a target and Auto-EQ drawn on the curve. SP2Tools proved the live commands on the owner's headset; Neap read and wrote the stored record through the dock on the owner's headset (28 October); its other writes wait for the headset checks, and the record write has not been tried on Linux. |
+| Parametric game equaliser: each band's filter, frequency, width and gain, live | Not listed | Yes, over RACE `0x000A` (apm `0x0007_01pp`), and the stored record `0x500B` | Has | Confirmed | Untried | `0x000A`, `0x500B` | On from 0.4.0 (DECISIONS.md, 31 October), with headset checks 32 to 36 passed and 31, a Swarm II flash, skipped for 0.4.0: turning on and off from the Equaliser page, through the dock or the cable, Neap's own presets, filter import, profiles that hold a shape, giving way to another app's ten-band equaliser, turning off after a Swarm II flash, and the measured response, a target and Auto-EQ drawn on the curve. SP2Tools proved the live commands on the owner's headset; Neap read and wrote the stored record through the dock on the owner's headset (28 October); the record write has not been tried on Linux. |
 | Mic equaliser, 4 presets and 10 bands | Listed | Yes | Has | Confirmed | Confirmed | `0x1310`–`0x13C0` | — |
 | Custom presets on the headset, save and delete | Listed | Yes | Has | Confirmed | Confirmed | `0x1600`–`0x1630` | Swarm II's software-only presets aren't in Neap; Neap's are all on the headset. |
 
@@ -95,20 +95,20 @@ system tried with a real headset.
 | Connection, transmitter status, platform | Listed | Yes | Has | Confirmed | Confirmed | `0x290`, `0x400`–`0x460` | — |
 | Headset name | Not listed | Shown; changing it is unknown | Has | Confirmed on the dock | Untried; the reading passes a test laid out as sysfs is, on Linux | The USB product string of the piece Neap talks through: "Stealth Pro II Xbox" from the white Xbox dock (Seen, and read by Neap on the headset); "Stealth Pro II Xbox Headset" from the headset on its cable (Seen in Windows' device list). Shown as the firmware gives it, so the cable alone shows the longer name. With the dock answering too, Neap goes on talking through the dock and shows its name. `0x220`, "My Headset" from the factory, is no longer shown | Check the name on the USB Transmitter and the PC edition, and on Linux. A rename of the Bluetooth name (SP2Tools: NVKey `0xF202`) is not offered. |
 | Pop-up battery warnings | Listed | Yes, on the PC | Missing | — | — | Done on the PC | Decide whether Neap should warn. |
-| Battery in the notification area | Listed | Yes | Has | Confirmed | Confirmed | — | Shown in the icon's status. |
+| Battery in the notification area | Listed | Yes | Has | Confirmed | Confirmed | — | Shown in the icon's tooltip, and from 0.6.0 optionally as a battery icon or percentage in place of Neap's tray icon (always or at/below a chosen level). |
 | Auto shut-off (off, 5, 10, 20, 30 min) | Listed | Yes | Has | Confirmed | Confirmed | `0x280` | — |
 | Wake on motion | Listed | Yes | Has | Confirmed | Confirmed | `0x2E0` | Turtle Beach's article lists it in Swarm II's desktop app. |
-| Hotkeys: volume mute, Superhuman Hearing, noise gate, mic mute, noise cancellation | Listed | Yes, on the PC | Missing | — | — | — | Neap has hotkeys for the mix only. Profile hotkeys are on the backlog. |
+| Hotkeys: volume mute, Superhuman Hearing, noise gate, mic mute, noise cancellation | Listed | Yes, on the PC | Missing | — | — | — | Neap has global shortcuts for the game/chat mix and for switching profiles (0.6.0); per-setting hotkeys are not built. |
 | Voice prompt for each transmitter (none, 1–4) | Listed | Unknown: not yet found | Missing | — | — | Unknown | Turtle Beach's article lists it under Charging Hub. Find where it's kept. |
 | Voice prompt volume | Listed; mobile app only since June 2026 | Yes | Has | Confirmed | Confirmed | `0x2D0` | Swarm II's desktop app has had it switched off since 1.0.0.47. |
 | Dock light brightness, two lights | Listed | Yes | Has | Confirmed | Confirmed | `0x401`, `0x402` | — |
-| Firmware updates | Listed | Yes, but Neap leaves updates to Swarm II | Not planned | — | — | — | Neap never updates the firmware. SP2Tools' firmware edits have a page in Neap, on Windows from 0.5.0 and for a Stealth Pro II only (DECISIONS.md, 6 November): headset edits (`0x08232000`, `0x082F9000`, `0x08349000`) passed checks 37 to 41 in `docs/design/HEADSET-CHECKS.md` on the owner's headset; the transmitter disconnected-light-off edit (`0x08203000`, rows `0x32` and `0x35`, read over RACE `0x0201`, GitHub issue 20) was proven on the owner's Charging Dock on 27 December 2026. Checks 42 (unplugged part way), 43 (Swarm II recovery) and 44 (Linux) are still to run. A firmware write is the riskiest thing Neap could do. |
+| Firmware updates | Listed | Yes, but Neap leaves updates to Swarm II | Not planned | — | — | — | Neap never updates the firmware. SP2Tools' firmware edits have a page in Neap, on Windows from 0.5.0 and for a Stealth Pro II only (DECISIONS.md, 6 November): headset edits (`0x08232000`, `0x082F9000`, `0x08349000`) passed checks 37 to 41 in `docs/design/HEADSET-CHECKS.md` on the owner's headset; transmitter edits shipped in 0.6.1 for the disconnected status ring (`0x08203000`, rows `0x32` and `0x35`, proven on the owner's Charging Dock on 27 December 2026, GitHub issue 20) and the mic-mute light (`0x08204000`, row `0x3d`, steady red / steady orange / off). Checks 42 (unplugged part way), 43 (Swarm II recovery) and 44 (Linux) are still to run. A firmware write is the riskiest thing Neap could do. |
 
 ### Swarm II's own settings
 
 | Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |
 |---|---|---|---|---|---|---|---|
-| Updates | Listed | Neap's own | Has | Confirmed | Confirmed | — | One button on Windows; Linux opens the download page. |
+| Updates | Listed | Neap's own | Has | Confirmed | Confirmed | — | One button on Windows and Linux AppImage (from 0.4.0); non-AppImage Linux installs open the download page. |
 | Start with the PC | Listed | Neap's own | Has | Confirmed | Confirmed | — | — |
 | Language | Listed | Yes | Not planned | — | — | — | English only, written so it can be translated. |
 | Macro manager | Listed | Yes, on the PC | Not planned | — | — | — | Out of scope. |

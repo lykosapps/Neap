@@ -351,7 +351,10 @@ or switch the noise gate, with a different default in each transmitter mode.
 What it does not list: noise cancellation or transparency, a charging dock or
 spare battery, wake on motion, spatial sound. The PC and PlayStation versions
 have their own articles, not yet read. It is the Atlas Air's list plus the
-dial and the Mode button.
+dial and the Mode button. Linux recordings for the 600X (`2232`/`2235`) and
+600PC (`224C`/`224E`) on firmware `6.173.1669.0` arrived in December 2026
+(issues #25 and #27); see `docs/headsets/stealth-600-gen-3.md` for the full
+per-feature tracker.
 
 ### The Stealth 700 Gen 3
 
@@ -499,9 +502,13 @@ category, and returns every key in that category's range *(measured)*.
 | `CM1`–`CM5` | `SCM1`–`SCM5` | `0x1800`–`0x1880` | custom microphone presets |
 | `Ver` | `SVer` | | protocol version |
 
-A read verb is `S` followed by the category, with one exception: Bluetooth is
-`RBT`. `SBT` and other guesses get no reply at all. Category names are not all
-letters (`3DT`), and are two to three characters long.
+A read verb's leading byte is the CoAP Uri-Path option header
+(`0x50 | name length`, SP2Tools F227, *(research)*): two-character categories
+start with `R` (`0x52`: `RBT`, `RNG`, `RTX`) and three-character categories
+start with `S` (`0x53`: `SInf`, `SGSI`, `SSHH`, `SPrm`, and the rest). Sending
+the wrong length byte (such as `SBT`, `SNG` or `STX`) produces an empty reset
+(`70 00`) or no reply. Category names are not all letters (`3DT`), and are two
+to three characters long.
 
 Swarm II itself only ever sends `set_kvp` and `SGSI`, plus the ten preset slot
 reads. The others were found by probing and confirmed by their replies.

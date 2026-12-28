@@ -154,13 +154,15 @@ Linux) before it is saved, since a bug report can be public.
 ### Firmware edits
 
 `Firmware/FirmwareEdit.cs` holds the rules for putting SP2Tools' firmware
-edits on a headset: which edits fit the firmware on the chip, which
-sections of flash a set of ticked edits needs written, and in what order,
-so a write stopped at any point leaves a headset that starts. It shipped on
-Windows in 0.5.0 for the Stealth Pro II and remains in test builds on Linux
-until verified on hardware there. It is the one part of Neap that writes
-anything but a setting, and the riskiest: a firmware edit once stopped a
-headset starting.
+edits on a Stealth Pro II headset (`EditTarget.Headset`) or its wireless
+transmitter (`EditTarget.Transmitter`): which edits fit the firmware on the
+chip, which sections of flash a set of ticked edits needs written, and in
+what order, so a write stopped at any point leaves a device that starts.
+Headset edits shipped on Windows in 0.5.0, transmitter edits (dark while
+disconnected and mic-mute light) followed in 0.6.1, and Linux remains in
+test builds until verified on hardware there. It is the one part of Neap
+that writes anything but a setting, and the riskiest: a firmware edit once
+stopped a headset starting.
 
 ### Knowing what state the headset is in
 

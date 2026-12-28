@@ -35,14 +35,20 @@ Who it's for: see [USERS.md](USERS.md).
 - **Device** — connected transmitter(s), audio format, ring lighting,
   auto shut-off, wake on motion, and firmware/serial/raw values behind an
   expander. Serves transmitter and device information.
+- **Firmware** *(optional, Windows, Stealth Pro II)* — shown when **Firmware
+  edits** is turned on in Settings. Separates **Headset** edits (the Mode
+  button's three-step cycle and dark-when-disconnected light) and
+  **Transmitter** edits (dark-when-disconnected status ring and mic-mute
+  light) into their own cards, with backups and restore.
 - **Settings** (footer) — Neap itself: its version and whether it is up to
   date, with What's new (the newer version's while one is out, otherwise the
-  running version's) and Update and restart (Download, on Linux), whether to
-  check for updates by itself, whether it starts when you sign in, and
-  whether the icon opens the mini panel (with which controls it shows), and
-  whether the notification-area icon displays the headset's battery as an
-  icon or percentage (optionally only at or below a chosen charge level).
-  Then Problems, feedback and other headsets: **Help support another
+  running version's) and Update and restart (or Download on Linux outside an
+  AppImage), whether to check for updates by itself, whether it starts when
+  you sign in, whether the icon opens the mini panel (with which controls it
+  shows), whether the notification-area icon displays the headset's battery
+  as an icon or percentage (optionally only at or below a chosen charge
+  level), and (on Windows for a Stealth Pro II) whether the Firmware page is
+  shown. Then Problems, feedback and other headsets: **Help support another
   headset** (guided capture and a link to the guide), **Record a problem**
   (manual recording to send with a bug report), and **Send feedback**
   (reporting a problem or suggesting a feature on GitHub). The licence line
@@ -54,8 +60,9 @@ Who it's for: see [USERS.md](USERS.md).
 ## How people move
 
 A left menu, always on screen: the profile switcher at its top, then Home,
-Audio, Equaliser, Controls, Profiles and Device, with Settings set apart in
-the footer. Seven places, one level deep.
+Audio, Equaliser, Controls, Profiles and Device (plus Firmware when turned on
+in Settings), with Settings set apart in the footer. Seven places by default,
+one level deep.
 Home is selected on launch. There's no back button because the menu is
 always there to move sideways instead. In a window narrower than 641 pixels
 the menu folds into one button over the page's top corner, which opens it
@@ -115,7 +122,7 @@ because it's about the app, not the headset.
 
 ## Open questions
 
-There's no usage data or support tickets — the owner is the only user, so
-every grouping here rests on their own use and on Swarm II's existing
-conventions *(assumed, per USERS.md)*. Worth a fresh look if the audience
-ever grows past one person.
+The groupings started from the owner's use and Swarm II's conventions. Now
+that Neap has community users on Windows and Linux (Stealth Pro II, Atlas Air,
+and Stealth 600 Gen 3 testers), keep revisiting any layout or wording that
+causes friction in GitHub issues.

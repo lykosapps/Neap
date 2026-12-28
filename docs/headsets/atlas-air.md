@@ -14,8 +14,9 @@ firmware for every open question (F114 to F126).
   updated 20 March 2026.
 - **Testers:** one on Windows, one on Linux (CachyOS), on
   [issue 1](https://github.com/lykosapps/Neap/issues/1) (closed 28 December 2026).
-- **Latest test build:** 0.4.0.1, published 31 October 2026 (Parametric for the
-  Atlas Air; superseded by 0.5.0).
+- **Latest test build:** `0.6.1.1`, published 28 December 2026 (`RNG`/`RTX`
+  noise gate and transmitter light readback fix; earlier `0.4.0.1` Parametric
+  test build was superseded by 0.5.0).
 - **SP2Tools:** the questions and answers are in its
   `knowledge/iceman-neap-asks.md`, the findings in
   `side-session-notes/iceman-re/`. All are read from the firmware; none has
@@ -53,7 +54,7 @@ firmware for every open question (F114 to F126).
 | Sensitivity | Listed | Yes | Has | Confirmed | Blocked | Done on the PC; the transmitter copies the PC's level into `0x610` (F120, Read) | The tester says it works (0.2.1.5). |
 | Monitoring, on/off | Listed | Yes, at `0x620` (F120, Read) | Hidden | Untried | Blocked | `0x620`, 1 off, 0 on | The level at 0 is off, so no switch is offered. |
 | Monitoring, level | Listed | Yes | Has | Seen | Blocked | `0x630`, 0–100: −30 dB to 0 dB, 0 off, 20 as shipped (F120, Read) | Every level read back as the gain F120 gives, 100 as 0 dB, the most the headset's own key allows (Seen, 22 October). The tester hears a difference between 0% and 100%, but not his own voice clearly. Ask whether Swarm II at 100% is any louder; see Problems. |
-| Noise gate, on/off | Listed | Yes | Has | Confirmed | Blocked | `0x700` | Reported when it changes, not at start. The headset refuses a read of group `NG`, and of `TX`, with an empty reset (`70 00`), on every connect seen on both systems (Seen, 23, 24 and 30 October), though SP2Tools read the firmware as serving it (F125). So the switch shows no reading until it is changed or reported; turning it on or off works. Every request Neap sends carries the same message id, `FB 00`, which a CoAP server may take as a repeat: a lead, untried. |
+| Noise gate, on/off | Listed | Yes | Has | Confirmed | Blocked | `0x700` | Previously refused at connect (`70 00`) because Neap sent `SNG` instead of `RNG` (CoAP Uri-Path length 2, SP2Tools F227). Fixed to `RNG` (and `RTX` for `TX`) in test build `0.6.1.1`; awaiting tester confirmation that `0x700`/`0x710` read at connect. Turning it on or off works. |
 | Noise gate, level | Listed | Yes | Has | Confirmed | Blocked | `0x710` | Heard clear at 0%, cut at 50%, almost muted at 100%. As the on/off for reading it. |
 | High Bandwidth Microphone | Listed | Yes, through the PC's sound format | Has | Seen | Missing | The PC's sound format: the transmitter offers 16 and 48 kHz | As High Bandwidth Audio. |
 
@@ -127,7 +128,7 @@ From the quick start guide. Neap describes them; it doesn't set them.
 | Transmitter light has no reading at start | 0.2.1.5 | Fixed for 0.2.1.7: read from the transmitter itself (F116) | Ask the tester. |
 | Superhuman Hearing shows on after the equaliser has turned it off | 0.2.1.6 | Fixed for 0.2.1.7 (F122) | Ask the tester to change a preset with it on. |
 | Master volume's mute button is highlighted when muted | 0.2.1.2 | By design: the mute button is on while muted | — |
-| Noise gate shows no reading at start | 0.2.1.2 | Fixed in 0.2.1.9, not yet seen: the firmware serves it as group `NG` (SP2Tools F125), which 0.2.1.7 asks, but the reply was lost behind the copies of Prm's first part (see the drops above) | Check the next recording for `0x700` and `0x710`. |
+| Noise gate shows no reading at start | 0.2.1.2 | Fixed in `0.6.1.1` (not yet confirmed on hardware): Neap sent `SNG`/`STX` instead of `RNG`/`RTX` (CoAP Uri-Path length 2, SP2Tools F227) | Check the next recording for `0x700` and `0x710` at connect. |
 | Neap marked Superhuman Hearing and voice prompts as unread, so profiles left them out | — | Fixed for 0.2.1.7: the headset reports both, seen in the recordings since 0.2.1.3 | — |
 
 ## Next
@@ -160,6 +161,10 @@ From the quick start guide. Neap describes them; it doesn't set them.
 
 Newest first.
 
+- 2026-12-28 — Test build `0.6.1.1`: fixed the `NG` and `TX` read verbs from
+  `SNG`/`STX` to `RNG`/`RTX` (CoAP Uri-Path length 2, SP2Tools F227) so noise
+  gate and transmitter light settings can be read at connect; awaiting tester
+  confirmation on hardware.
 - 2026-12-28 — GitHub issue 1 closed as completed after Atlas Air support
   shipped in 0.4.0 and Parametric in 0.5.0, inviting separate issues for
   any remaining bugs.

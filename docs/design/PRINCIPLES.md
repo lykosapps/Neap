@@ -3,7 +3,7 @@
 How Neap's screens are designed and built. The look is inspired by MultiDrive,
 another Avalonia app: calm, flat and dark first, with one accent. The way it is built
 follows Avalonia's own guidance, linked from each rule. Where the two disagree,
-Neap's standards in `CLAUDE.md` decide: WCAG 2.2 AA, light, dark and high
+Neap's standards in `AGENTS.md` decide: WCAG 2.2 AA, light, dark and high
 contrast, and text in the resource file.
 
 The plan for getting there is in [REDESIGN-PLAN.md](REDESIGN-PLAN.md).
