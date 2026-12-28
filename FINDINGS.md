@@ -370,13 +370,24 @@ audio. The article says the firmware must first be updated from the mobile
 Swarm II before the desktop app can change settings. No noise cancellation,
 dock or spatial sound.
 
-The headset values from a 0.6.0 guided capture arrived in December 2026
-(issue 19), without the rest of the file: headset `2264`, transmitter `2262`,
-firmware `6.163.1646.0` (the Atlas Air's). It answers for the 600 Gen 3's
-standard groups, but differs in places: `0x2A0` reads `24` beside `0x260` at
-`28` rather than sitting at `100`, `0xA20` and `0xB20` both read `2`, and
-`0x2B0` (`86`) and `0x2C0` (`50`) appear on no other headset. Whether `SHH`,
-`Prm`, `NG` and `TX` answered is in the part not sent; see
+Two Windows `0.6.1.1` recordings arrived in December 2026 (issue 19), both for
+the PC edition (`700PC`, transmitter `2262`, headset `2264`, firmware
+`6.163.1646.0`, the Atlas Air's). The full recording answered for `Inf`, `GSI`,
+`BT`, `TX` (`0x400`–`0x490` via `RTX`), `Mic`, `NG` (`0x700`–`0x710` via
+`RNG`), `SHH` (`0x800`–`0x830`), `Enc`, `Btn`, `Prm` (`0xC00`–`0xC10`), `AQG`,
+`AQM` and `CEC`, while `SAF`, `3DT`, `Ver` and `TX1`–`TX4` did not answer.
+Unlike the Atlas Air and 600 Gen 3, turning the upper wheel drove `0x2A0`
+(`WindowsVolume`) with Windows Speakers while `0x260` stayed fixed at `28`;
+`0x290` stayed `0` on the transmitter with simultaneous Bluetooth (`0x310` RSSI
+and `0x340` `A2DPVolume` live); `0xB20 = 2` toggled `0x270` (Chat Boost flag);
+`0xA20 = 2` sent no events without `0x500` (`SwarmActive`); and `0x2B0` (`86`)
+and `0x2C0` (`50`) match the firmware's `XboxVolume` and `GameChatMix` defaults
+rather than Bluetooth volume. A second CrossPlay transmitter (`10F5:2262`)
+appeared transiently in `Inf` (`0x180`/`0x190`) and `TX` (`0x450`–`0x490`),
+which pushes `Inf` from 192 to 200 bytes (`0xC8`) and triggers CoAP Block2
+(`91 0B 51 C8`), timing out because Neap does not request block 1. The second
+Windows `2262` (French locale, `Haut-parleurs (Stealth 700PC Gen 3)`) stayed
+`Quiet` (`163`–`186` empty 62-byte reads) even after closing Swarm II; see
 `docs/headsets/stealth-700-gen-3.md`.
 
 ### The Stealth 500

@@ -22,6 +22,11 @@ Needs only the code and the tests. Safe to do in one go.
   without effect: choosing the menu item inside the practice run, and
   waiting for the list to read as closed. Until it is found, run this check
   on the screen for a release.
+- **CoAP Block2 replies (`Inf` on Stealth 700 Gen 3).** When a second
+  CrossPlay transmitter (`0x180`/`0x190`) is populated on the Stealth 700PC
+  Gen 3, `Inf` grows from 192 to 200 bytes (`0xC8`) and returns CoAP Block2
+  (`91 0B 51 C8`: block 0, more=1, 128-byte blocks). Neap does not request
+  block 1, so `Inf` and every second heartbeat time out and drop `0x100`–`0x1b0`.
 
 ### From the review of 0.5.0's new features (13 November)
 
@@ -274,8 +279,10 @@ Needs tester reports, not the owner's headset.
 - **Other Swarm II headsets.** The Stealth 600 Gen 3 (600X and 600PC) is now
   in test build `0.6.1.1` (`TestBuildOnly`, issues #25 and #27) awaiting
   write verification and a PlayStation (`600P`) capture. The Stealth 700 Gen 3
-  has one partial capture (issue 19, `docs/headsets/stealth-700-gen-3.md`)
-  and needs the full recording file. The Stealth 500 still needs an owner
+  now has a full Windows `700PC` (`2262`/`2264`) `0.6.1.1` recording (issue 19,
+  `docs/headsets/stealth-700-gen-3.md`) ready for a `TestBuildOnly` model once
+  CoAP Block2 `Inf` replies and Mode button value `2` (Chat Boost) are handled;
+  a second Windows unit stayed `Quiet`. The Stealth 500 still needs an owner
   capture.
 
 ## 7. Release and distribution
