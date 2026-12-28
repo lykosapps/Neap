@@ -101,7 +101,8 @@ public static class IssueForm
 
     private static string Named(string product, IReadOnlyDictionary<string, string>? productNames)
     {
-        if (Transmitters.Hardware.TryGetValue(product, out var known)) return $"{known} ({product})";
+        if (HeadsetModels.Of(product) is not null && Transmitters.Hardware.TryGetValue(product, out var known))
+            return $"{known} ({product})";
         if (productNames is not null && productNames.TryGetValue(product, out var usb) && !string.IsNullOrWhiteSpace(usb))
             return $"{usb.Trim()} ({product})";
         return $"Unrecognised Turtle Beach device ({product})";

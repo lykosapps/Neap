@@ -316,14 +316,44 @@ public class HeadsetModelsTests
             HeadsetModels.IncludeTestBuilds = false;
             Assert.All(HeadsetModels.Active, model => Assert.False(model.TestBuildOnly));
             Assert.Equal(HeadsetModels.All.Count(model => !model.TestBuildOnly), HeadsetModels.Active.Count);
+            Assert.Null(HeadsetModels.Of("2232"));
+            Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.TestBuildMatch("2232"));
+            Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.TestBuildMatch("224C"));
 
             HeadsetModels.IncludeTestBuilds = true;
             Assert.Equal(HeadsetModels.All.Count, HeadsetModels.Active.Count);
+            Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("2232"));
+            Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("2235"));
+            Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("224C"));
+            Assert.Same(HeadsetModels.Stealth600Gen3, HeadsetModels.Of("224E"));
             Assert.Null(HeadsetModels.TestBuildMatch("229B"));
+            Assert.Null(HeadsetModels.TestBuildMatch("2232"));
         }
         finally
         {
             HeadsetModels.IncludeTestBuilds = false;
         }
+    }
+
+    [Fact]
+    public void Stealth600Gen3MatchesBothEditionsSoundNamesAndFeatures()
+    {
+        var model = HeadsetModels.Stealth600Gen3;
+
+        Assert.True(HeadsetModels.SoundMatches("Stealth 600X Gen 3 Analog Stereo"));
+        Assert.True(HeadsetModels.SoundMatches("Stealth 600PC Gen 3 Mono"));
+        Assert.Contains(Feature.ModeButton, model.Features);
+        Assert.Contains(Feature.LowerDial, model.Features);
+        Assert.DoesNotContain(Feature.NoiseControl, model.Features);
+        Assert.DoesNotContain(Feature.AiNoiseReduction, model.Features);
+        Assert.DoesNotContain(Feature.ChatWheel, model.Features);
+        Assert.False(model.CrossPlay);
+        Assert.Equal(0x260, HeadsetModels.VolumeKeyOf(model));
+        Assert.True(model.LinkStateIsSource);
+        Assert.Equal("SHH", model.HearingOffAfterEqualiser);
+        Assert.Equal(0x630, HeadsetModels.KeyOnHeadset(model, 0x620));
+        Assert.Equal(0x800, HeadsetModels.KeyOnHeadset(model, 0x720));
+        Assert.Equal(0xC00, HeadsetModels.KeyOnHeadset(model, 0x2D0));
+        Assert.Equal(0x430, HeadsetModels.KeyOnHeadset(model, 0x401));
     }
 }

@@ -107,6 +107,9 @@ public sealed record HeadsetModel(
     /// </remarks>
     public bool LogsParametricBands { get; init; }
 
+    /// <summary>The jobs its Mode button can be given, by wire value, where they differ from the Stealth Pro II's.</summary>
+    public IReadOnlyDictionary<int, ModeAction>? ModeButtonActions { get; init; }
+
     /// <summary>Whether this headset is recognised only in test builds (four-number versions) and pretend runs.</summary>
     public bool TestBuildOnly { get; init; }
 
@@ -247,7 +250,73 @@ public static class HeadsetModels
         HasParametricBands = true,
     };
 
-    public static readonly IReadOnlyList<HeadsetModel> All = [StealthProII, AtlasAir];
+    /// <summary>The Stealth 600 Gen 3, from owners' recordings (issues #25 and #27) and Turtle Beach's support pages.</summary>
+    /// <remarks>
+    /// <para>
+    /// Both recorded editions — the 600X (transmitter 2232, headset 2235) and
+    /// the 600PC (transmitter 224C, headset 224E) — run firmware 6.173.1669.0
+    /// and share the Atlas Air's key layout: volume mirror at 0x260, source in
+    /// 0x290, mic monitoring level at 0x630 with mute flag at 0x620, Superhuman
+    /// Hearing in SHH (0x800–0x820, turned off by equaliser changes), voice
+    /// prompts in Prm (0xC00), and no SAF or 3DT groups.
+    /// </para>
+    /// <para>
+    /// Unlike the Atlas Air it has a lower dial (0xA20, with 1 confirmed as mic
+    /// monitoring) and a Mode button (0xB20, where 0 cycles game equaliser
+    /// presets rather than ANC, matching SP2Tools F126 on v6 firmware). Gated
+    /// behind <see cref="HeadsetModel.TestBuildOnly"/> until testers confirm
+    /// writes on real hardware.
+    /// </para>
+    /// </remarks>
+    public static readonly HeadsetModel Stealth600Gen3 = new(
+        "Stealth 600 Gen 3", "stealth 600", Writable: true,
+        new Dictionary<string, Piece>(StringComparer.OrdinalIgnoreCase)
+        {
+            // Xbox (600X), issue #27
+            ["2232"] = Piece.Transmitter,
+            ["2235"] = Piece.Headset,
+            // PC (600PC), issue #25
+            ["224C"] = Piece.Transmitter,
+            ["224E"] = Piece.Headset,
+        },
+        new HashSet<Feature>
+        {
+            Feature.Battery, Feature.MasterVolume, Feature.GameEqualiser, Feature.Microphone,
+            Feature.MicMonitoring, Feature.MicrophoneEqualiser,
+            Feature.AutoShutOff, Feature.SuperhumanHearing, Feature.NoiseGate,
+            Feature.VoicePrompts, Feature.Lights, Feature.ModeButton, Feature.LowerDial,
+        },
+        new HashSet<Feature> { Feature.NoiseGate, Feature.Lights },
+        [FixedControl.VolumeWheel, FixedControl.FlipToMute, FixedControl.QuickSwitch, FixedControl.BluetoothCallButton])
+    {
+        VolumeKey = 0x260,
+        LinkStateIsSource = true,
+        OwnKeys = new Dictionary<int, int>
+        {
+            [0x720] = 0x800,
+            [0x730] = 0x810,
+            [0x740] = 0x820,
+            [0x2D0] = 0xC00,
+            [0x620] = 0x630,
+            [0x401] = 0x430,
+        },
+        ExtraCategories = ["SHH", "Prm", "TX", "NG"],
+        MissingCategories = ["SAF", "3DT"],
+        ModeButtonActions = new Dictionary<int, ModeAction>
+        {
+            [0] = ModeAction.NextPreset,
+            [1] = ModeAction.NoiseGate,
+        },
+        QuietsMonitoringWhileMuted = true,
+        HearingOffAfterEqualiser = "SHH",
+        LightReadFromTransmitter = 0x430,
+        ReadsMonitoringBack = true,
+        LogsInputs = true,
+        LogsParametricBands = true,
+        TestBuildOnly = true,
+    };
+
+    public static readonly IReadOnlyList<HeadsetModel> All = [StealthProII, AtlasAir, Stealth600Gen3];
 
     /// <summary>Whether models marked <see cref="HeadsetModel.TestBuildOnly"/> are active in this run.</summary>
     public static bool IncludeTestBuilds { get; set; }
@@ -261,7 +330,7 @@ public static class HeadsetModels
 
     /// <summary>Every known headset's <see cref="HeadsetModel.SoundName"/>, apart by |, for finding its speakers and microphone.</summary>
     /// <remarks>Written out rather than built from <see cref="All"/>, as it is the default of many a parameter; a test keeps the two the same.</remarks>
-    public const string SoundNames = "stealth pro|atlas air";
+    public const string SoundNames = "stealth pro|atlas air|stealth 600";
 
     /// <summary>Whether a speaker or microphone's name holds any of the fragments in <paramref name="match"/>, apart by |.</summary>
     public static bool SoundMatches(string name, string match = SoundNames) =>

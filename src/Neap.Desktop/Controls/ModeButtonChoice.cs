@@ -5,6 +5,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Neap.Core;
 using Neap.Core.Firmware;
 using Neap.Core.Settings;
 using Neap.Desktop.Views;
@@ -58,6 +59,9 @@ public sealed class ModeButtonChoice : UserControl
     private readonly Border _firmwareState;
     private readonly Button _openFirmware = new() { Content = Strings.Get("Mode_OpenFirmware"), VerticalAlignment = VerticalAlignment.Center };
     private readonly SettingLink _link;
+    private SettingKey? _key;
+    private HeadsetModel? _builtModel;
+    private bool _built;
     private RadioButton? _noiseButton;
     private string? _noiseLabel;
     private bool _painting;
@@ -145,18 +149,33 @@ public sealed class ModeButtonChoice : UserControl
 
     private void Build(SettingKey key)
     {
+        _key = key;
         AutomationProperties.SetAutomationId(_options, key.Name);
         NeapControls.AsGroup(_options);
-        foreach (var choice in ModeButton.Choices)
+        Rebuild(AppServices.Headset.Model);
+    }
+
+    private void Rebuild(HeadsetModel? model)
+    {
+        if (_key is null) return;
+        _built = true;
+        _builtModel = model;
+        _noiseButton = null;
+        _noiseLabel = null;
+        _options.Children.Clear();
+        foreach (var choice in ModeButton.ChoicesOf(model))
         {
-            string label = choice.Cycles ? Strings.Get("Mode_NoiseCycle") : OptionNames.For(key, choice.Function);
-            var button = NeapControls.ChoiceRow(label, key.Name);
+            var action = ModeButton.ActionOf(model, choice.Function);
+            string label = choice.Cycles
+                ? Strings.Get("Mode_NoiseCycle")
+                : action is { } known ? OptionNames.For(known) : OptionNames.For(_key, choice.Function);
+            var button = NeapControls.ChoiceRow(label, _key.Name);
             button.Tag = choice;
             button.IsCheckedChanged += (_, _) =>
             {
                 if (button.IsChecked == true) Choose(choice);
             };
-            if (choice == new ModeChoice(ModeButton.NoiseCancellation, false))
+            if (!choice.Cycles && action == ModeAction.NoiseCancellation)
             {
                 _noiseButton = button;
                 _noiseLabel = label;
@@ -175,8 +194,10 @@ public sealed class ModeButtonChoice : UserControl
 
     private void Paint()
     {
+        var model = AppServices.Headset.Model;
+        if (_key is not null && (!_built || !ReferenceEquals(_builtModel, model))) Rebuild(model);
         bool headsetCycles = AppServices.Noise.HeadsetCycles;
-        var shown = ModeButton.Shown(_link.Value, AppServices.Noise.Cycling, headsetCycles);
+        var shown = ModeButton.Shown(model, _link.Value, AppServices.Noise.Cycling, headsetCycles);
         _options.IsEnabled = shown is not null && _link.CanWrite;
         if (_noiseButton is not null)
             _noiseButton.Content = headsetCycles ? Strings.Get("Mode_NoiseCycle") : _noiseLabel;

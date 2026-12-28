@@ -9,6 +9,7 @@ keeps the evidence in full; these files are the working list.
 |---|---|---|
 | Stealth Pro II | [stealth-pro-ii.md](stealth-pro-ii.md) | Supported on Windows and the Steam Deck. |
 | Atlas Air | [atlas-air.md](atlas-air.md) | Supported on Windows and Linux from 0.4.0, with Parametric from 0.5.0. |
+| Stealth 600 Gen 3 | [stealth-600-gen-3.md](stealth-600-gen-3.md) | In test builds (`TestBuildOnly`), from 600X and 600PC Linux recordings. |
 
 ## Keeping a file up to date
 

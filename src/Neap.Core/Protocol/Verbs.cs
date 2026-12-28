@@ -9,10 +9,11 @@ namespace Neap.Core.Protocol;
 /// answered. Anything else is refused rather than guessed at.
 /// </para>
 /// <para>
-/// A request verb is "S" plus the category, such as <c>SGSI</c> or
-/// <c>SMic</c>. Bluetooth is the one exception: its verb is <c>RBT</c>, and
-/// <c>SBT</c> gets no reply at all. Guessed forms such as <c>SEQ</c> get no
-/// reply either.
+/// A request verb's leading byte is the CoAP Uri-Path header (0x50 | length):
+/// "S" (0x53) for three-character groups such as <c>SGSI</c> or <c>SMic</c>,
+/// and "R" (0x52) for two-character groups (<c>RBT</c>, <c>RTX</c>, <c>RNG</c>).
+/// Sending "S" with a two-character group is malformed and rejected by the
+/// headset (SP2Tools F227). Guessed forms such as <c>SEQ</c> get no reply.
 /// </para>
 /// <para>
 /// The chat-mix category <c>3DT</c> contains a digit, so a pattern that
@@ -60,7 +61,7 @@ public static class Verbs
         var map = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["GSI"] = "SGSI",
-            ["BT"] = "RBT",       // not SBT — see the class remarks
+            ["BT"] = "RBT",       // 2-character group: CoAP Uri-Path header 0x52 ('R')
             ["Mic"] = "SMic",
             ["SAF"] = "SSAF",
             ["Enc"] = "SEnc",
@@ -71,10 +72,10 @@ public static class Verbs
             ["Inf"] = "SInf",
             ["CEC"] = "SCEC",
             ["3DT"] = "S3DT",
-            ["SHH"] = "SSHH",     // the Atlas Air's Superhuman Hearing, 0x8xx
-            ["Prm"] = "SPrm",     // the Atlas Air's voice prompts, 0xcxx
-            ["TX"] = "STX",       // the Atlas Air's transmitter, 0x4xx; never answered, see TransmitterLight
-            ["NG"] = "SNG",       // the Atlas Air's noise gate, 0x7xx: a group its firmware serves (SP2Tools F125), not yet seen to answer
+            ["SHH"] = "SSHH",     // Superhuman Hearing on v6 headsets, 0x8xx
+            ["Prm"] = "SPrm",     // voice prompts on v6 headsets, 0xcxx
+            ["TX"] = "RTX",       // transmitter light on v6 headsets, 0x4xx (SP2Tools F227)
+            ["NG"] = "RNG",       // noise gate on v6 headsets, 0x7xx (SP2Tools F125, F227)
         };
         foreach (var category in PresetSlotCategories) map[category] = "S" + category;
         foreach (var category in TransmitterCategories) map[category] = "S" + category;

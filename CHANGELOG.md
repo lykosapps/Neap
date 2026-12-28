@@ -12,6 +12,17 @@ stays in the commit history.
 
 ## Unreleased
 
+- **Stealth 600 Gen 3 (test builds).** Added initial support for the Stealth
+  600X Gen 3 and Stealth 600PC Gen 3 in four-number test builds, with
+  model-specific Mode button options (Next equaliser preset and Noise gate
+  on/off) and a release-build banner pointing owners to test builds
+  ([#25](https://github.com/lykosapps/Neap/issues/25),
+  [#27](https://github.com/lykosapps/Neap/issues/27)).
+- **Noise gate and transmitter light reads.** Fixed the read verbs for the
+  two-letter `NG` and `TX` groups (`RNG` and `RTX`) so the Atlas Air and
+  Stealth 600 Gen 3 can report noise gate and transmitter light settings at
+  connect.
+
 ## 0.6.1 — 2026-12-28
 
 **Transmitter firmware edits for the Stealth Pro II.**

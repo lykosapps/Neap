@@ -73,7 +73,7 @@ public static class Transmitters
             .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase);
 
     public static Piece PieceOf(string product) =>
-        Family.TryGetValue(product, out var piece) ? piece : Piece.Unknown;
+        HeadsetModels.Of(product)?.Hardware.TryGetValue(product, out var piece) == true ? piece : Piece.Unknown;
 
     public static Piece PieceOf(ushort product) => PieceOf(product.ToString("X4", CultureInfo.InvariantCulture));
 

@@ -45,4 +45,21 @@ public class ModeButtonTests
     [InlineData(false, true, EditStatus.Installed, false)]
     public void TheFirmwaresCycleShowsWhereItsPageIsAskedForOrItIsOnTheHeadset(bool offered, bool pageShown, EditStatus edit, bool shown) =>
         Assert.Equal(shown, ModeButton.ShowsFirmwareCycle(offered, pageShown, edit));
+
+    [Fact]
+    public void Stealth600Gen3OffersNextPresetAndNoiseGateWithoutNoiseCycle()
+    {
+        var model = HeadsetModels.Stealth600Gen3;
+
+        Assert.Equal([new ModeChoice(0, false), new ModeChoice(1, false)], ModeButton.ChoicesOf(model));
+        Assert.Equal(ModeAction.NextPreset, ModeButton.ActionOf(model, 0));
+        Assert.Equal(ModeAction.NoiseGate, ModeButton.ActionOf(model, 1));
+        Assert.Null(ModeButton.ActionOf(model, 2));
+    }
+
+    [Fact]
+    public void Stealth600Gen3NeverShowsAppNoiseCycleEvenWhenCyclingIsSaved() =>
+        Assert.Equal(
+            new ModeChoice(0, false),
+            ModeButton.Shown(HeadsetModels.Stealth600Gen3, 0, cycling: true, headsetCycles: false));
 }

@@ -16,7 +16,7 @@ public static class SupportMatrix
     /// <summary>The support matrix as a Markdown document.</summary>
     public static string Markdown()
     {
-        var models = HeadsetModels.All;
+        var models = HeadsetModels.All.Where(model => !model.TestBuildOnly).ToList();
         var sb = new StringBuilder();
         sb.AppendLine("# Headset support");
         sb.AppendLine();

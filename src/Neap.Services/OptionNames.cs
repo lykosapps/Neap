@@ -37,4 +37,13 @@ public static class OptionNames
         AppLog.Write($"no resource for option {value} of {key.Name}; showing the registry's name");
         return key.Options?.GetValueOrDefault(value) ?? value.ToString(System.Globalization.CultureInfo.CurrentCulture);
     }
+
+    /// <summary>The localised name of a Mode button action, independent of which wire value a headset assigns it.</summary>
+    public static string For(ModeAction action) => Strings.Get(action switch
+    {
+        ModeAction.NoiseCancellation => "Mode_Noise",
+        ModeAction.NextPreset => "Mode_NextPreset",
+        ModeAction.NoiseGate => "Mode_NoiseGate",
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
+    });
 }

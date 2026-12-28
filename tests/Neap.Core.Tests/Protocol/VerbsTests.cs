@@ -5,17 +5,22 @@ namespace Neap.Core.Tests.Protocol;
 public class VerbsTests
 {
     [Fact]
-    public void EveryReaderButBluetoothIsSPlusItsCategory()
+    public void ThreeCharacterCategoriesUseSAndTwoCharacterCategoriesUseR()
     {
-        var readers = Verbs.Readers.Where(pair => pair.Key != "BT");
+        var three = Verbs.Readers.Where(pair => pair.Key.Length == 3);
+        var two = Verbs.Readers.Where(pair => pair.Key.Length == 2);
 
-        Assert.All(readers, pair => Assert.Equal("S" + pair.Key, pair.Value));
+        Assert.All(three, pair => Assert.Equal("S" + pair.Key, pair.Value));
+        Assert.All(two, pair => Assert.Equal("R" + pair.Key, pair.Value));
     }
 
-    [Fact]
-    public void BluetoothIsReadWithRbt()
+    [Theory]
+    [InlineData("BT", "RBT")]
+    [InlineData("TX", "RTX")]
+    [InlineData("NG", "RNG")]
+    public void TwoCharacterGroupsUseRPrefix(string category, string verb)
     {
-        Assert.Equal("RBT", Verbs.Readers["BT"]);
+        Assert.Equal(verb, Verbs.Readers[category]);
     }
 
     [Theory]
