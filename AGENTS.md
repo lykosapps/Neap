@@ -12,7 +12,7 @@ preparing code for experienced reviewers.
 - **Accessibility target:** WCAG 2.2 level AA.
 - **Languages:** English only, written so it can be translated.
 - **Data and privacy:** no personal data kept, no analytics or tracking, nothing from the PC or the headset is sent anywhere. The one network call is the update check: a plain request to GitHub for the latest release, which sees the PC's internet address as any website does, and the download when asked. It can be turned off.
-- **Voice and brand:** plain and restrained, no help text by default (`docs/design/COPY.md`).
+- **Voice and brand:** plain and restrained, no help text by default (`docs/design/COPY.md`). The same plain-language standard applies to `CHANGELOG.md`, release notes, `README.md`, and GitHub replies to owners — describe what a person sees, hears or does, never internal keys, USB IDs, packet names or protocol jargon (those stay in `FINDINGS.md`, headset trackers and commits).
 
 ## The standard
 
@@ -109,7 +109,8 @@ preparing code for experienced reviewers.
 - Small commits, each building and passing its tests, each message saying
   what changed and why.
 - Anything a person could notice gets a line in `CHANGELOG.md` under
-  Unreleased, in plain words, in the same commit.
+  Unreleased, in plain non-technical words (no hex keys, USB IDs or
+  protocol jargon), in the same commit.
 - Author `lykosapps <224482331+lykosapps@users.noreply.github.com>`, with
   times in UTC and no Co-Authored-By trailer. A local hook refuses anything
   else; fix the commit, never skip the hook.

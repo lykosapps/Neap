@@ -12,24 +12,22 @@ stays in the commit history.
 
 ## Unreleased
 
-- **Stealth 600 Gen 3 (test builds).** Added initial support for the Stealth
-  600X Gen 3 and Stealth 600PC Gen 3 in four-number test builds, with
-  model-specific Mode button options (Next equaliser preset and Noise gate
-  on/off) and a release-build banner pointing owners to test builds
+- **Stealth 600 Gen 3 (test builds).** Added early support for the Stealth
+  600X Gen 3 and Stealth 600PC Gen 3 in test builds, with Mode button options
+  for Next equaliser preset and Noise gate on/off, and a notice in regular
+  releases pointing owners to test builds
   ([#25](https://github.com/lykosapps/Neap/issues/25),
   [#27](https://github.com/lykosapps/Neap/issues/27)).
-- **Stealth 700 Gen 3 (test builds).** Added initial support for the Stealth
-  700PC Gen 3 (`2262`/`2264`) in four-number test builds, with volume tracked
-  on `0x2A0` and Mode button options for Next equaliser preset, Noise gate
-  on/off, and Chat Boost on/off
-  ([#19](https://github.com/lykosapps/Neap/issues/19)).
-- **Noise gate and transmitter light reads.** Fixed the read verbs for the
-  two-letter `NG` and `TX` groups (`RNG` and `RTX`) so the Atlas Air and
-  Stealth 600 Gen 3 can report noise gate and transmitter light settings at
-  connect.
-- **Multi-block settings replies (CoAP Block2).** Added follow-up requests for
-  CoAP Block2 replies so headsets with a second CrossPlay transmitter paired
-  do not time out reading `Inf` or drop every second heartbeat.
+- **Stealth 700 Gen 3 (test builds).** Added early support for the Stealth
+  700PC Gen 3 in test builds, including volume syncing with Windows and Mode
+  button options for Next equaliser preset, Noise gate on/off, and Chat Boost
+  on/off ([#19](https://github.com/lykosapps/Neap/issues/19)).
+- **Noise gate and transmitter light settings on connect.** Fixed an issue
+  where the Atlas Air and Stealth 600 Gen 3 could not read their current noise
+  gate and transmitter light settings when connecting.
+- **More reliable connection with a second CrossPlay transmitter.** Fixed an
+  issue where headsets paired with a second CrossPlay transmitter could lose
+  part of their device info and hiccup while connected.
 
 ## 0.6.1 — 2026-12-28
 
