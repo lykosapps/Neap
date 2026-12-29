@@ -106,6 +106,18 @@ public class FramesTests
     }
 
     [Fact]
+    public void PayloadOfMasksOutRelayFlag()
+    {
+        var report = new byte[62];
+        report[0] = Frames.InReportId;
+        report[1] = 14;
+        report[2] = 0x80;
+        Encoding.ASCII.GetBytes("{\"OR\":\"Swm\",\"KVP\":{\"500\":\"0\",\"510").CopyTo(report, 17);
+
+        Assert.Equal(14, Frames.PayloadOf(report).Length);
+    }
+
+    [Fact]
     public void BuildBlockOmitsObserveAndEncodesUriPathAndBlock2()
     {
         byte[] frame = Frames.BuildBlock("Inf", blockNumber: 1, szx: 3, counter: 0x0102);

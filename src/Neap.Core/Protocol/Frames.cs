@@ -281,15 +281,17 @@ public static class Frames
     /// empty span when it is not one.
     /// </summary>
     /// <remarks>
-    /// The inbound length is 16-bit little-endian, exactly like outbound.
-    /// Reading it as a single byte truncates every fragment by one, which only
-    /// shows up on replies long enough to span several reports, so it looks
-    /// like an intermittent parsing fault rather than an off-by-one.
+    /// The inbound length is 16-bit little-endian, exactly like outbound,
+    /// except bit 7 (<c>0x80</c>) of byte 2 is the base-relay flag rather than
+    /// part of the length (matching <see cref="Command"/> and
+    /// <see cref="NvKeyReader.Add"/>). Reading byte 2 unmasked lets a relayed
+    /// reply pull stale tail bytes from the report buffer into the stream, and
+    /// reading it as a single byte truncates every fragment by one.
     /// </remarks>
     public static ReadOnlySpan<byte> PayloadOf(ReadOnlySpan<byte> report)
     {
         if (report.Length < 3 || report[0] != InReportId) return ReadOnlySpan<byte>.Empty;
-        int length = report[1] | (report[2] << 8);
+        int length = report[1] | ((report[2] & 0x7F) << 8);
         length = Math.Min(length, report.Length - 3);
         return length <= 0 ? ReadOnlySpan<byte>.Empty : report.Slice(3, length);
     }

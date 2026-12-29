@@ -310,6 +310,41 @@ public class HeadsetClientTests
     }
 
     [Fact]
+    public void BackToBackRelayedExchangesDoNotReplayOrReadTailBytes()
+    {
+        var sidetone = RelayedDspReply(0x03020000, -96f, "{\"OR\":\"Swm\",\"KVP\":{\"500\":\"0\",\"510");
+        var band = RelayedDspReply(Core.Presets.BandWrites.Id(0, Core.Presets.BandParameter.Frequency, toSoundNow: false), 31.5f, "0\"}}");
+        var transmitter = new Scripted();
+        transmitter.Answer([sidetone]);
+        transmitter.Answer([sidetone, band]);
+        using var client = new HeadsetClient(transport: transmitter);
+        var undecoded = new List<string>();
+        client.Undecoded += undecoded.Add;
+
+        Assert.Equal(-96f, client.ReadSidetone(Slow));
+        Assert.Equal(31.5, client.ReadBand(0, Core.Presets.BandParameter.Frequency, Slow));
+        Assert.Empty(undecoded);
+    }
+
+    private static byte[] RelayedDspReply(uint parameter, float value, string staleTail)
+    {
+        var report = new byte[62];
+        report[0] = Core.Hid.HidControl.InReportId;
+        report[1] = 14;
+        report[2] = 0x80;
+        report[3] = Core.Protocol.Frames.RaceStart;
+        report[4] = Core.Protocol.Frames.RaceReply;
+        report[5] = 10;
+        report[6] = 0;
+        report[7] = 0x0A;
+        report[8] = 0x00;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(report.AsSpan(9), parameter);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(report.AsSpan(13), BitConverter.SingleToUInt32Bits(value));
+        Encoding.ASCII.GetBytes(staleTail).CopyTo(report, 17);
+        return report;
+    }
+
+    [Fact]
     public void AReplyThatDoesNotDecodeIsToldApartFromSilence()
     {
         const string broken = "{\"OR\":\"GSI\",\"KVP\":{\"240\":72x}}";

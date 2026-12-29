@@ -95,4 +95,16 @@ public class EventParserTests
     [Fact]
     public void EventsThatDecodeLeaveNothingUndecoded() =>
         Assert.Empty(EventParser.Consume(Encoding.ASCII.GetBytes("{\"UP\":\"SAF\",\"KVP\":{\"750\":\"1\"}}")).Undecoded);
+
+    [Fact]
+    public void ControlAndNonAsciiBytesInUndecodedFragmentsAreEscaped()
+    {
+        byte[] raw = Encoding.Latin1.GetBytes("{\"OR\":\"Swm\",\"KVP\":{\"500\":\"0\",\"510\x05\x00\n\xC2" + "0\"}}");
+
+        var (_, _, undecoded) = EventParser.Consume(raw);
+
+        var only = Assert.Single(undecoded);
+        Assert.Equal("Swm", only.Category);
+        Assert.Equal("{\"OR\":\"Swm\",\"KVP\":{\"500\":\"0\",\"510\\x05\\x00\\x0A\\xC2" + "0\"}}", only.Fragment);
+    }
 }

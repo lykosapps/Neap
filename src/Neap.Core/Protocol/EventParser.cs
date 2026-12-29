@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -122,8 +123,31 @@ public static class EventParser
         return (events, buffer[consumed..].ToArray(), undecoded);
     }
 
-    /// <summary>A fragment cut to the 200 characters kept of it.</summary>
-    private static string Clipped(string fragment) => fragment.Length > 200 ? fragment[..200] : fragment;
+    /// <summary>A fragment cut to the 200 characters kept of it, with control and non-ASCII bytes escaped.</summary>
+    private static string Clipped(string fragment)
+    {
+        ReadOnlySpan<char> slice = fragment.Length > 200 ? fragment.AsSpan(0, 200) : fragment.AsSpan();
+        bool clean = true;
+        foreach (char c in slice)
+        {
+            if (c is < ' ' or >= '\x7f')
+            {
+                clean = false;
+                break;
+            }
+        }
+        if (clean) return fragment.Length > 200 ? fragment[..200] : fragment;
+
+        var escaped = new StringBuilder(slice.Length);
+        foreach (char c in slice)
+        {
+            if (c is < ' ' or >= '\x7f')
+                escaped.Append(string.Create(CultureInfo.InvariantCulture, $"\\x{(int)c:X2}"));
+            else
+                escaped.Append(c);
+        }
+        return escaped.ToString();
+    }
 
     /// <summary>Index just past the object beginning at <paramref name="start"/>, or -1.</summary>
     private static int ObjectEnd(string text, int start)

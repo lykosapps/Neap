@@ -615,6 +615,7 @@ public sealed class HeadsetClient : IDisposable
                 reader.Add(input);
                 if (reader.Record(GameEqRecord.Header) is { } bytes)
                 {
+                    _lastReport = input;
                     var record = GameEqRecord.Parse(bytes);
                     if (record is null) UnreadableRecord = Convert.ToHexString(bytes);
                     return record;
@@ -729,7 +730,11 @@ public sealed class HeadsetClient : IDisposable
         while (clock.Elapsed < wait)
         {
             var report = _transport.GetInput();
-            if (match(report) is { } hit) return hit;
+            if (match(report) is { } hit)
+            {
+                _lastReport = report;
+                return hit;
+            }
             foreach (var evt in Ingest(report))
                 if (evt.Kind == "UP") _setAside.Add(evt);
             Thread.Sleep(3);
