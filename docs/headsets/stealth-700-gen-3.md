@@ -24,8 +24,7 @@ closing Swarm II.
 - **Testers:** two on Windows on
   [issue 19](https://github.com/lykosapps/Neap/issues/19). No Linux tester
   yet.
-- **Latest test build:** `0.6.1.2`, published 29 December 2026 (next build will
-  carry `Swm`/`0x500` chat-dial support and `HasParametricBands = true`).
+- **Latest test build:** `0.6.1.3`, published 29 December 2026.
 
 ## Connection
 
@@ -124,12 +123,13 @@ Windows captures and SP2Tools `6.163.1646.0` firmware notes.
 - [x] Add `HeadsetModels.Stealth700Gen3` (`2262`/`2264`, `TestBuildOnly = true`, `VolumeKey = 0x2A0`, `LinkStateIsSource = false`, `OwnKeys`, `ExtraCategories`, `MissingCategories`, `QuietsMonitoringWhileMuted = true`, `HearingOffAfterEqualiser = "SHH"`, `LightReadFromTransmitter = 0x430`, `LogsInputs = true`, `LogsParametricBands = true`), add `"stealth 700"` to `HeadsetModels.SoundNames`, and map `ModeAction.ChatBoost` for `0xB20 = 2`.
 - [x] Publish test build `0.6.1.2` and verify Block2 `Inf`, `0xB20` write/persistence, sound/mic/96 kHz matching, sidetone readback, and stock `0x500B` parametric bands on Windows.
 - [x] Add `Swm` (`SSwm`) read verb, `0x500`–`0x540` registry entries, `SwarmChatWheel` (scoped `0x500 = 1` while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), `Feature.ChatWheel`, and `HasParametricBands = true` for the next test build.
-- [ ] Publish test build `0.6.1.3` and ask the owner on issue 19 to test: (1) lower dial moves Neap's Game and chat mix without Swarm's virtual audio device, (2) connecting produces no unwanted headset tone, (3) physical Superhuman Hearing button still toggles audibly while Neap runs, (4) quitting Neap leaves the physical Superhuman Hearing button working on its own, and (5) Parametric EQ changes sound as expected.
+- [x] Publish test build `0.6.1.3` with `Swm`/`0x500` chat-dial support and `HasParametricBands = true`.
+- [ ] Ask the owner on issue 19 to test `0.6.1.3`: (1) lower dial moves Neap's Game and chat mix without Swarm's virtual audio device, (2) connecting produces no unwanted headset tone, (3) physical Superhuman Hearing button still toggles audibly while Neap runs, (4) quitting Neap leaves the physical Superhuman Hearing button working on its own, and (5) Parametric EQ changes sound as expected.
 - [ ] Follow up with the second Windows owner on issue 19 on why their `2262` stayed `Quiet`, and collect `700X`/`700P` or Linux captures if available.
 
 ## Evidence
 
-- 2026-12-29 — Added `Swm` (`SSwm`), `0x500`–`0x540` registry entries, `SwarmChatWheel` (`0x500 = 1` only while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), `Feature.ChatWheel` on Stealth 600 and 700 Gen 3, and `HasParametricBands = true` on Stealth 700 Gen 3 (local, awaiting test build `0.6.1.3`).
+- 2026-12-29 — Published test build `0.6.1.3` with `Swm` (`SSwm`), `0x500`–`0x540` registry entries, `SwarmChatWheel` (`0x500 = 1` only while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), `Feature.ChatWheel` on Stealth 600 and 700 Gen 3, and `HasParametricBands = true` on Stealth 700 Gen 3.
 - 2026-12-29 — First Windows owner, `0.6.1.2` recording (`Neap recording 2026-12-28 19.00.02.txt`, 2 min 3 s, issue 19): Block2 `Inf` read all 12 keys with TX2 `10F5:9000` and cleared live on `UP/Inf` (`0x180`/`0x190`) with no timeouts; `0xB20` persisted at `0` across power cycle and cycled all 4 factory Game EQ presets live; `0x2A0` tracked Windows Speakers (`44%–48%`), `0x600`/`0x620` boom mute and `0x800`/`0x830` SHH toggled live; stock `0x500B` bands logged (`31.5 Hz`, width `1.414`, filter `4`, band 6 `1000 Hz`); sidetone read `-96.0 dB` (`0x630 = 0`); `RACE 0x0000` returned `wheels 44, 1, 0`; sound matched `Speakers`/`Microphone (Stealth 700PC Gen 3)`, mic meter listened, `24-bit, 96 kHz` applied, on-screen mix found apps (`steam`, `VBANReceptor`, `XboxPcApp`, `firefox`); power cycle reconnected cleanly; `0xA20 = 2` emitted no events without `0x500`. Owner reported all controls worked except the chat dial.
 - 2026-12-29 — Published test build `0.6.1.2` with Stealth 700PC Gen 3 (`2262`/`2264`) behind `TestBuildOnly`, `ModeAction.ChatBoost`, and CoAP Block2 multi-block reads; the first Windows owner noted on issue 19 that they actively use CrossPlay switching to a PS5.
 - 2026-12-28 — Added `HeadsetModels.Stealth700Gen3` (`TestBuildOnly = true`), `ModeAction.ChatBoost` (`Mode_ChatBoost`), and CoAP Block2 multi-block reads (`CoapBlock`, `Frames.BuildBlock`, `HeadsetClient`) locally awaiting the next test build.
