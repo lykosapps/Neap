@@ -34,6 +34,7 @@ public static class RecordingDialogs
         int index = 0;
         int heard = 0;
         string? lastSetting = null;
+        var powerPhase = CaptureGuide.StartPowerCycle(AppServices.Headset.Status.Link);
         bool finished = false;
         bool preparing = true;
         IReadOnlyDictionary<string, string>? before = null;
@@ -89,6 +90,16 @@ public static class RecordingDialogs
                 feedback.Text = Strings.Get("Guided_Preparing");
                 return;
             }
+            if (steps[index].Kind == CaptureStepKind.PowerCycle)
+            {
+                feedback.Text = Strings.Get(powerPhase switch
+                {
+                    PowerCyclePhase.WaitingForOff => "Guided_PowerWaitingOff",
+                    PowerCyclePhase.Disconnected => "Guided_PowerDisconnected",
+                    _ => "Guided_PowerReconnected",
+                });
+                return;
+            }
             if (steps[index].Kind == CaptureStepKind.Physical)
             {
                 feedback.Text = heard == 0
@@ -121,6 +132,8 @@ public static class RecordingDialogs
             instruction.Text = StepBody(step.Id);
             heard = 0;
             lastSetting = null;
+            if (step.Kind == CaptureStepKind.PowerCycle)
+                powerPhase = CaptureGuide.StartPowerCycle(AppServices.Headset.Status.Link);
             swarmNotice.IsOpen = false;
             swarmNotice.ActionText = null;
 
@@ -168,6 +181,15 @@ public static class RecordingDialogs
                 if (int.TryParse(key, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int number)
                     && Registry.ByKey.TryGetValue(number, out var setting))
                     lastSetting = setting.Name.Replace('_', ' ');
+            PaintFeedback();
+        }
+
+        void OnStatus(HeadsetStatus status)
+        {
+            if (preparing || index >= steps.Count || steps[index].Kind != CaptureStepKind.PowerCycle) return;
+            var updated = CaptureGuide.AdvancePowerCycle(powerPhase, status.Link);
+            if (updated == powerPhase) return;
+            powerPhase = updated;
             PaintFeedback();
         }
 
@@ -316,6 +338,7 @@ public static class RecordingDialogs
 
         if (AppServices.Recorder.Since is null) AppServices.Recorder.Start();
         AppServices.Recorder.StepEvent += OnEvent;
+        AppServices.Headset.StatusChanged += OnStatus;
         ShowStep();
 
         dialog.Opened += async (_, _) =>
@@ -333,6 +356,7 @@ public static class RecordingDialogs
         finally
         {
             AppServices.Recorder.StepEvent -= OnEvent;
+            AppServices.Headset.StatusChanged -= OnStatus;
             AppServices.Headset.Resume();
         }
 

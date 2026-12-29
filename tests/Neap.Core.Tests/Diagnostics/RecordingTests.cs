@@ -369,6 +369,26 @@ public class RecordingTests
         Assert.Contains("hardware=Stealth%20600%20Gen%203%20%28224C%29", issue, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void StatusChangesAreRecordedInOrderWithoutRepeating()
+    {
+        var recording = new Recording("Neap", "Linux");
+        recording.Began(At(Start, Values()));
+        recording.StatusChanged(Start.AddSeconds(1), "Connected via Charging Dock");
+        recording.StatusChanged(Start.AddSeconds(2), "Quiet via Charging Dock");
+        recording.StatusChanged(Start.AddSeconds(3), "Quiet via Charging Dock");
+        recording.StatusChanged(Start.AddSeconds(4), "Connected via Charging Dock");
+
+        string[] during = Section(Written(recording), "During");
+
+        Assert.Equal(
+            [
+                "14:32:02.0  status   Quiet via Charging Dock",
+                "14:32:04.0  status   Connected via Charging Dock",
+            ],
+            during);
+    }
+
     /// <summary>The lines under one heading, up to the blank line before the next.</summary>
     private static string[] Section(string text, string heading) =>
         text.ReplaceLineEndings("\n").Split("\n")

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Neap.Core.Connection;
 
 namespace Neap.Core.Diagnostics;
 
@@ -6,12 +7,26 @@ namespace Neap.Core.Diagnostics;
 public enum CaptureStepKind
 {
     Physical,
+    PowerCycle,
     SwarmDiff,
+}
+
+/// <summary>Where the guided power-cycle step is waiting for the headset.</summary>
+public enum PowerCyclePhase
+{
+    /// <summary>Waiting for the headset to disconnect after switching off.</summary>
+    WaitingForOff,
+
+    /// <summary>Headset disconnected; waiting for it to reconnect after switching back on.</summary>
+    Disconnected,
+
+    /// <summary>Headset disconnected and reconnected.</summary>
+    Reconnected,
 }
 
 /// <summary>One prompted step in a guided headset capture.</summary>
 /// <param name="Id">Stable step identifier.</param>
-/// <param name="Kind">Whether the person uses a physical control or runs a Swarm II comparison.</param>
+/// <param name="Kind">Whether the person uses a physical control, cycles power, or runs a Swarm II comparison.</param>
 public sealed record CaptureStep(string Id, CaptureStepKind Kind);
 
 /// <summary>One headset setting that changed between two snapshots.</summary>
@@ -27,10 +42,22 @@ public sealed record ValueDiff(string Key, string? Before, string? After);
 public static class CaptureGuide
 {
     /// <summary>Link signal strength keys that fluctuate constantly and would pollute a Swarm II comparison or step feedback.</summary>
-    private static readonly HashSet<string> VolatileKeys = new(StringComparer.OrdinalIgnoreCase) { "320", "330" };
+    private static readonly HashSet<string> VolatileKeys = new(StringComparer.OrdinalIgnoreCase) { "310", "320", "330", "360" };
 
     /// <summary>Whether a key is routine wireless telemetry that should not count as user input or a Swarm II diff.</summary>
     public static bool IsNoise(string key) => VolatileKeys.Contains(key);
+
+    /// <summary>Returns the starting phase for the guided power-cycle step given the current link state.</summary>
+    public static PowerCyclePhase StartPowerCycle(Link link) =>
+        link == Link.Connected ? PowerCyclePhase.WaitingForOff : PowerCyclePhase.Disconnected;
+
+    /// <summary>Advances the guided power-cycle phase from the latest connection link state.</summary>
+    public static PowerCyclePhase AdvancePowerCycle(PowerCyclePhase phase, Link link) => phase switch
+    {
+        PowerCyclePhase.WaitingForOff when link != Link.Connected => PowerCyclePhase.Disconnected,
+        PowerCyclePhase.Disconnected when link == Link.Connected => PowerCyclePhase.Reconnected,
+        _ => phase,
+    };
 
     /// <summary>The steps to walk through during a guided capture.</summary>
     /// <param name="includeSwarmDiff">Whether to include the Windows-only Swarm II before/after comparison step.</param>
@@ -43,7 +70,7 @@ public static class CaptureGuide
             new("mic_mute", CaptureStepKind.Physical),
             new("mode_button", CaptureStepKind.Physical),
             new("other_buttons", CaptureStepKind.Physical),
-            new("power_cycle", CaptureStepKind.Physical),
+            new("power_cycle", CaptureStepKind.PowerCycle),
         };
         if (includeSwarmDiff) steps.Add(new("swarm_diff", CaptureStepKind.SwarmDiff));
         return steps;

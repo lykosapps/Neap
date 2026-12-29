@@ -2866,7 +2866,16 @@
     <value>Power cycle</value>
   </data>
   <data name="Guided_PowerBody" xml:space="preserve">
-    <value>Switch the headset off, wait ten seconds, then switch it back on.</value>
+    <value>Switch the headset off, wait until Neap sees it disconnect, then switch it back on.</value>
+  </data>
+  <data name="Guided_PowerWaitingOff" xml:space="preserve">
+    <value>Waiting for the headset to switch off…</value>
+  </data>
+  <data name="Guided_PowerDisconnected" xml:space="preserve">
+    <value>Headset disconnected. Switch it back on…</value>
+  </data>
+  <data name="Guided_PowerReconnected" xml:space="preserve">
+    <value>Headset reconnected.</value>
   </data>
   <data name="Guided_SwarmTitle" xml:space="preserve">
     <value>Compare a Swarm II setting</value>

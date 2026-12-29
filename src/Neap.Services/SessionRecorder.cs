@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Neap.Core;
 using Neap.Core.Audio;
+using Neap.Core.Connection;
 using Neap.Core.Diagnostics;
 using Neap.Core.Hid;
 using Neap.Core.Protocol;
@@ -67,6 +68,7 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
         if (_recording is null || Saving) return;
         headset.Heard -= Hear;
         headset.Wrote -= NoteWrite;
+        headset.StatusChanged -= NoteStatus;
         _stopping?.Cancel();
         _stopping?.Dispose();
         _stopping = null;
@@ -142,6 +144,7 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
 
         headset.Heard += Hear;
         headset.Wrote += NoteWrite;
+        headset.StatusChanged += NoteStatus;
         _began = Task.Run(async () => recording.Began(await Snap()));
         var stopping = _stopping.Token;
         _sampler = Task.Run(() => Sample(recording, stopping));
@@ -157,6 +160,7 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
         Changed?.Invoke();
         headset.Heard -= Hear;
         headset.Wrote -= NoteWrite;
+        headset.StatusChanged -= NoteStatus;
         _stopping!.Cancel();
         try
         {
@@ -197,6 +201,7 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
         if (_recording is null || Saving) return;
         headset.Heard -= Hear;
         headset.Wrote -= NoteWrite;
+        headset.StatusChanged -= NoteStatus;
         _stopping?.Cancel();
         _recording = null;
         AppLog.Write("recording: the app quit while recording, so it was not saved");
@@ -209,6 +214,8 @@ public sealed class SessionRecorder(HeadsetService headset) : IDisposable
     }
 
     private void NoteWrite(WriteAttempt write) => _recording?.Wrote(DateTime.Now, write);
+
+    private void NoteStatus(HeadsetStatus status) => _recording?.StatusChanged(DateTime.Now, status.Summary);
 
     private void Sample(Recording recording, CancellationToken stopping)
     {

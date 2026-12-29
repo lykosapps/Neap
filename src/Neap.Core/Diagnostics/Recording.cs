@@ -74,6 +74,7 @@ public sealed class Recording(string app, string system)
     private SoundSurvey? _lastSound;
     private readonly Dictionary<(bool Output, string Name, int Nth), SoundDevice> _levels = [];
     private string? _lastFailed;
+    private string? _lastStatus;
 
     /// <summary>Values met in the recording that identify one person's hardware: the serial number and the radio addresses.</summary>
     public IReadOnlyList<string> Secrets
@@ -103,6 +104,18 @@ public sealed class Recording(string app, string system)
         {
             _start = snapshot;
             _lastSound = snapshot.Sound;
+            _lastStatus = snapshot.Status;
+        }
+    }
+
+    /// <summary>Notes a change in the headset's connection state.</summary>
+    public void StatusChanged(DateTime at, string summary)
+    {
+        lock (_gate)
+        {
+            if (string.Equals(summary, _lastStatus, StringComparison.Ordinal)) return;
+            _lastStatus = summary;
+            Add(at, $"status   {summary}");
         }
     }
 
