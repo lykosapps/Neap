@@ -23,6 +23,9 @@ public class VerbsTests
         Assert.Equal(verb, Verbs.Readers[category]);
     }
 
+    [Fact]
+    public void SwmUsesSSwmReadVerb() => Assert.Equal("SSwm", Verbs.Readers["Swm"]);
+
     [Theory]
     [InlineData("CG1", 0x1700)]
     [InlineData("CG5", 0x1780)]

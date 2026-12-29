@@ -118,4 +118,27 @@ public class RegistryTests
         // setting of the Stealth Pro II's own.
         Assert.Equal("1", Registry.WireValue(0x630, 1, model: HeadsetModels.StealthProII));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void SwarmActiveIsWritableOnlyOnModelsWithSwm(int value)
+    {
+        string expected = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, Registry.WireValue(0x500, value, model: HeadsetModels.Stealth700Gen3));
+        Assert.Equal(expected, Registry.WireValue(0x500, value, model: HeadsetModels.Stealth600Gen3));
+        Assert.Throws<ArgumentException>(() => Registry.WireValue(0x500, value, model: HeadsetModels.StealthProII));
+        Assert.Throws<ArgumentException>(() => Registry.WireValue(0x500, value, model: HeadsetModels.AtlasAir));
+        Assert.Throws<ArgumentException>(() => Registry.WireValue(0x500, value));
+    }
+
+    [Theory]
+    [InlineData(0x520)]
+    [InlineData(0x530)]
+    [InlineData(0x540)]
+    public void OtherSwmFlagsAreNeverWritable(int key)
+    {
+        Assert.Throws<ArgumentException>(() => Registry.WireValue(key, 1, model: HeadsetModels.Stealth700Gen3));
+        Assert.Throws<ArgumentException>(() => Registry.WireValue(key, 0, model: HeadsetModels.Stealth600Gen3));
+    }
 }

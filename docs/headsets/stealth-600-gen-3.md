@@ -68,7 +68,7 @@ cycling Game EQ presets).
 | Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |
 |---|---|---|---|---|---|---|---|
 | Mode button | Listed | Yes | Has, test | Untried | Seen | `0xB20`: `0` next Game EQ preset, `1` noise gate | `0` cycling Game EQ presets confirmed in both recordings; `1` from SP2Tools F126 (v6 firmware). Confirm `0` and `1` writes in test build. |
-| Lower dial | Listed | Yes | Has, test | Untried | Seen | `0xA20`, 1–5 | `1` confirmed as mic monitoring level in both recordings. Confirm `3`–`5` and whether `2` (game/chat mix) does anything on PC. |
+| Lower dial | Listed | Yes | Has, test | Untried | Seen | `0xA20`, 1–5; `0x500`–`0x540` (`Swm`) | `1` confirmed as mic monitoring level in both recordings. Value `2` (game/chat mix) now enables `0x500` (`SwarmActive`) in test builds via `Swm`, with `0x530 → 0x800` Superhuman Hearing forwarding; unverified on hardware. Confirm `2`–`5`. |
 
 ### Additional settings
 
@@ -88,6 +88,7 @@ cycling Game EQ presets).
 | Flip-to-mute microphone | Quick start guide | — | Has, test | Untried | Seen | `0x600` | — |
 | QuickSwitch (transmitter or Bluetooth) | Quick start guide | — | Has, test | Untried | Seen | `0x290` | — |
 | Bluetooth button | Quick start guide | — | Has, test | Untried | Seen | `0x290`, signal `0x310` | — |
+| Chat wheel (lower dial assigned to mix) | Listed | Yes, via `Swm` | Has, test | Untried | Untried | `0x510` while `0x500 = 1` | Scoped `0x500 = 1` (only while `0xA20 = 2`, cleared on release) and `0x530 → 0x800` forwarding added for test builds; unverified on 600 Gen 3 hardware. |
 
 ### Shown by Neap, not on the Stealth 600 Gen 3
 
@@ -95,7 +96,6 @@ cycling Game EQ presets).
 |---|---|---|---|---|---|---|---|
 | Noise cancellation / transparency | Not listed | No | Hidden | — | — | `SAF` returns Not Found | Not offered. |
 | AI noise reduction | Not listed | No | Hidden | — | — | `0x630` is mic monitoring here | Not offered. |
-| Chat wheel | Not listed | No | Hidden | — | — | `3DT` returns Not Found | Not offered. |
 | Wake on motion | Not listed | No | Hidden | — | — | Not in `GSI` | Not offered. |
 | CrossPlay / charging dock | Not listed | No | Hidden | — | — | `TX1`–`TX4` silent | Not offered. |
 
@@ -108,11 +108,13 @@ cycling Game EQ presets).
 ## Next
 
 - [ ] Publish test build `0.6.1.1` and ask testers on issues 25 and 27 to confirm writes (EQ, custom preset, monitoring, Superhuman Hearing, noise gate, voice prompts, light, auto shut-off, Mode button `0`/`1`, lower dial `1`–`5`) and return an app log showing `RNG`/`RTX` reads and stock parametric bands.
+- [ ] Verify lower-dial game/chat mix (`Swm` + scoped `0x500 = 1` while `0xA20 = 2`) and physical Superhuman Hearing button forwarding on hardware.
 - [ ] Add remaining PlayStation (`600P`) and colourway PIDs from Swarm II's `settings.json` or future recordings.
 - [ ] Once writes are confirmed, remove `TestBuildOnly` and decide on `HasParametricBands`.
 
 ## Evidence
 
+- 2026-12-29 — Added `Swm` (`SSwm`), `0x500`–`0x540` registry entries, `SwarmChatWheel` (scoped `0x500 = 1` only while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), and `Feature.ChatWheel` for test builds (unverified on 600 Gen 3 hardware).
 - 2026-12-27 — 600X Gen 3 0.6.0 guided capture on Fedora 45 (issue 27): probed `SHH` (`0x800`–`0x830`) and `Prm` (`0xC00`–`0xC10`), confirmed `0x260` volume wheel, `0x630` lower-dial mic monitoring, `0x600`/`0x620` boom mute, `0xB20 = 0` cycling Game EQ presets including custom slot `16` (`"Music"`), EQ preset turning `0x800` off, and `0x290` flipping `1 → 0 → 1` on QuickSwitch.
 - 2026-12-26 — 600X Gen 3 0.5.1 recording on Debian (issue 27): transmitter `2232`, headset `2235`, firmware `6.173.1669.0`.
 - 2026-12-14 — 600PC Gen 3 0.5.1 recording on Nobara (issue 25): transmitter `224C`, headset `224E`, firmware `6.173.1669.0`, matching 600X key layout and Mode button `0xB20 = 0` cycling Game EQ presets.

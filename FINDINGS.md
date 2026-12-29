@@ -390,6 +390,19 @@ Windows `2262` (French locale, `Haut-parleurs (Stealth 700PC Gen 3)`) stayed
 `Quiet` (`163`–`186` empty 62-byte reads) even after closing Swarm II; see
 `docs/headsets/stealth-700-gen-3.md`.
 
+In a `0.6.1.2` Windows recording from the first owner, CoAP Block2 read all
+twelve `Inf` keys cleanly with a second CrossPlay transmitter (`0x180 = 10F5`,
+`0x190 = 9000`) and cleared live on `UP/Inf` with no timeouts or dropped
+heartbeats. Writing `0xB20` from `2` to `0` persisted across a power cycle and
+cycled all four factory Game EQ presets live; `0x2A0` tracked Windows Speakers,
+`0x600`/`0x620` boom mute and `0x800`/`0x830` Superhuman Hearing toggled live,
+sound/microphone matching and `24-bit, 96 kHz` output worked, and the headset
+reconnected cleanly after a power cycle. Stock `0x500B` parametric bands read
+`31.5 Hz`, width `1.414`, filter `4`, band 6 `1000 Hz` (matching the Atlas Air
+and Stealth Pro II), sidetone read `-96.0 dB` at `0x630 = 0`, and `RACE 0x0000`
+returned `wheels 44, 1, 0`. Turning the lower dial at `0xA20 = 2` emitted no
+events without `0x500` (`SwarmActive`) set to `1`.
+
 ### The Stealth 500
 
 From the Xbox version's article, updated 23 June 2026 *(research)*: the

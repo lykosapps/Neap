@@ -297,6 +297,7 @@ public class HeadsetModelsTests
         Assert.Contains("Prm", extra);
         Assert.Contains("TX", extra);
         Assert.Contains("NG", extra);
+        Assert.Contains("Swm", extra);
     }
 
     [Fact]
@@ -351,9 +352,11 @@ public class HeadsetModelsTests
         Assert.True(HeadsetModels.SoundMatches("Stealth 600PC Gen 3 Mono"));
         Assert.Contains(Feature.ModeButton, model.Features);
         Assert.Contains(Feature.LowerDial, model.Features);
+        Assert.Contains(Feature.ChatWheel, model.Features);
         Assert.DoesNotContain(Feature.NoiseControl, model.Features);
         Assert.DoesNotContain(Feature.AiNoiseReduction, model.Features);
-        Assert.DoesNotContain(Feature.ChatWheel, model.Features);
+        Assert.True(model.SwarmActiveForChatWheel);
+        Assert.Contains("Swm", model.ExtraCategories);
         Assert.False(model.CrossPlay);
         Assert.Equal(0x260, HeadsetModels.VolumeKeyOf(model));
         Assert.True(model.LinkStateIsSource);
@@ -373,9 +376,12 @@ public class HeadsetModelsTests
         Assert.True(HeadsetModels.SoundMatches("Haut-parleurs (Stealth 700PC Gen 3)"));
         Assert.Contains(Feature.ModeButton, model.Features);
         Assert.Contains(Feature.LowerDial, model.Features);
+        Assert.Contains(Feature.ChatWheel, model.Features);
         Assert.DoesNotContain(Feature.NoiseControl, model.Features);
         Assert.DoesNotContain(Feature.AiNoiseReduction, model.Features);
-        Assert.DoesNotContain(Feature.ChatWheel, model.Features);
+        Assert.True(model.SwarmActiveForChatWheel);
+        Assert.True(model.HasParametricBands);
+        Assert.Contains("Swm", model.ExtraCategories);
         Assert.Empty(model.Unread);
         Assert.True(model.CrossPlay);
         Assert.Equal(0x2A0, HeadsetModels.VolumeKeyOf(model));

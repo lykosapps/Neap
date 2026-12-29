@@ -110,6 +110,9 @@ public sealed record HeadsetModel(
     /// <summary>The jobs its Mode button can be given, by wire value, where they differ from the Stealth Pro II's.</summary>
     public IReadOnlyDictionary<int, ModeAction>? ModeButtonActions { get; init; }
 
+    /// <summary>Whether the chat wheel reports only while 0x500 (SwarmActive) is 1, diverting the Superhuman Hearing button to 0x530; see <see cref="Settings.SwarmChatWheel"/>.</summary>
+    public bool SwarmActiveForChatWheel { get; init; }
+
     /// <summary>Whether this headset is recognised only in test builds (four-number versions) and pretend runs.</summary>
     public bool TestBuildOnly { get; init; }
 
@@ -262,10 +265,10 @@ public static class HeadsetModels
     /// </para>
     /// <para>
     /// Unlike the Atlas Air it has a lower dial (0xA20, with 1 confirmed as mic
-    /// monitoring) and a Mode button (0xB20, where 0 cycles game equaliser
-    /// presets rather than ANC, matching SP2Tools F126 on v6 firmware). Gated
-    /// behind <see cref="HeadsetModel.TestBuildOnly"/> until testers confirm
-    /// writes on real hardware.
+    /// monitoring and 2 gated behind 0x500 in Swm) and a Mode button (0xB20,
+    /// where 0 cycles game equaliser presets rather than ANC, matching SP2Tools
+    /// F126 on v6 firmware). Gated behind <see cref="HeadsetModel.TestBuildOnly"/>
+    /// until testers confirm writes on real hardware.
     /// </para>
     /// </remarks>
     public static readonly HeadsetModel Stealth600Gen3 = new(
@@ -285,6 +288,7 @@ public static class HeadsetModels
             Feature.MicMonitoring, Feature.MicrophoneEqualiser,
             Feature.AutoShutOff, Feature.SuperhumanHearing, Feature.NoiseGate,
             Feature.VoicePrompts, Feature.Lights, Feature.ModeButton, Feature.LowerDial,
+            Feature.ChatWheel,
         },
         new HashSet<Feature> { Feature.NoiseGate, Feature.Lights },
         [FixedControl.VolumeWheel, FixedControl.FlipToMute, FixedControl.QuickSwitch, FixedControl.BluetoothCallButton])
@@ -300,7 +304,7 @@ public static class HeadsetModels
             [0x620] = 0x630,
             [0x401] = 0x430,
         },
-        ExtraCategories = ["SHH", "Prm", "TX", "NG"],
+        ExtraCategories = ["SHH", "Prm", "TX", "NG", "Swm"],
         MissingCategories = ["SAF", "3DT"],
         ModeButtonActions = new Dictionary<int, ModeAction>
         {
@@ -313,6 +317,7 @@ public static class HeadsetModels
         ReadsMonitoringBack = true,
         LogsInputs = true,
         LogsParametricBands = true,
+        SwarmActiveForChatWheel = true,
         TestBuildOnly = true,
     };
 
@@ -321,16 +326,19 @@ public static class HeadsetModels
     /// <para>
     /// The recorded PC edition (700PC: transmitter 2262, headset 2264) runs
     /// firmware 6.163.1646.0 (the Atlas Air's) and answers for the same extra
-    /// groups (SHH, Prm, TX, NG) without SAF, 3DT or Ver. Unlike the Atlas Air
-    /// and 600 Gen 3, turning the upper dial moves 0x2A0 (WindowsVolume) with
+    /// groups (SHH, Prm, TX, NG, Swm) without SAF, 3DT or Ver. Unlike the Atlas
+    /// Air and 600 Gen 3, turning the upper dial moves 0x2A0 (WindowsVolume) with
     /// Windows Speakers while 0x260 stays fixed, and 0x290 stays 0 on the
     /// transmitter with simultaneous Bluetooth (0x310 RSSI and 0x340 live).
     /// </para>
     /// <para>
     /// Its Mode button (0xB20) maps 0 to next game equaliser preset, 1 to noise
     /// gate and 2 to Chat Boost (0x270 toggled live on hardware, matching
-    /// SP2Tools F126). Gated behind <see cref="HeadsetModel.TestBuildOnly"/>
-    /// until testers confirm writes on real hardware.
+    /// SP2Tools F126). When its lower dial is set to game/chat mix (0xA20 = 2),
+    /// it reports 0x510 only while 0x500 in Swm is 1. Stock parametric bands
+    /// (0x500B) match the Atlas Air and Stealth Pro II on hardware. Gated behind
+    /// <see cref="HeadsetModel.TestBuildOnly"/> until testers confirm writes on
+    /// real hardware.
     /// </para>
     /// </remarks>
     public static readonly HeadsetModel Stealth700Gen3 = new(
@@ -347,6 +355,7 @@ public static class HeadsetModels
             Feature.MicMonitoring, Feature.MicrophoneEqualiser,
             Feature.AutoShutOff, Feature.SuperhumanHearing, Feature.NoiseGate,
             Feature.VoicePrompts, Feature.Lights, Feature.ModeButton, Feature.LowerDial,
+            Feature.ChatWheel,
         },
         new HashSet<Feature>(),
         [FixedControl.VolumeWheel, FixedControl.FlipToMute, FixedControl.CrossPlay, FixedControl.BluetoothCallButton])
@@ -362,7 +371,7 @@ public static class HeadsetModels
             [0x620] = 0x630,
             [0x401] = 0x430,
         },
-        ExtraCategories = ["SHH", "Prm", "TX", "NG"],
+        ExtraCategories = ["SHH", "Prm", "TX", "NG", "Swm"],
         MissingCategories = ["SAF", "3DT", "Ver"],
         ModeButtonActions = new Dictionary<int, ModeAction>
         {
@@ -376,6 +385,8 @@ public static class HeadsetModels
         ReadsMonitoringBack = true,
         LogsInputs = true,
         LogsParametricBands = true,
+        HasParametricBands = true,
+        SwarmActiveForChatWheel = true,
         TestBuildOnly = true,
     };
 

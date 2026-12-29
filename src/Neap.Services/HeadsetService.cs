@@ -368,6 +368,16 @@ public sealed class HeadsetService : IDisposable
 
     private static readonly string BatteryHex = Hex(Core.Connection.Battery.Key);
 
+    private static readonly string SwarmFlagHex = Hex(SwarmChatWheel.FlagKey);
+
+    private static readonly string SwarmHearingHex = Hex(SwarmChatWheel.HearingFlagKey);
+
+    private static readonly string DialFunctionHex = Hex(SwarmChatWheel.DialFunctionKey);
+
+    private bool _swarmActiveRaised;
+
+    private int? NumberByKey(int key) => TryGetNumberByKey(key, out int value) ? value : null;
+
     /// <summary>What the headset has been reading for its battery lately, to tell a reading that is still settling.</summary>
     private readonly BatteryTrend _batteryTrend = new();
 
@@ -495,6 +505,11 @@ public sealed class HeadsetService : IDisposable
             client.Set(OnTheWire(key), latest, HeadsetModels.CheckedAs(Model, key));
             _lastWrite[key] = Stopwatch.GetTimestamp();
             if (Model?.HearingOffAfterEqualiser is { } hearing && HeadsetModel.IsEqualiserKey(key)) _readNext = hearing;
+            if (key == SwarmChatWheel.DialFunctionKey && Model is { SwarmActiveForChatWheel: true })
+            {
+                Thread.Sleep(WriteGapMs);
+                SyncSwarmActive(client, dialOverride: latest);
+            }
             return true;
         });
 
@@ -698,6 +713,55 @@ public sealed class HeadsetService : IDisposable
             $"inputs: flags 0x{r.Flags:x8} ({(said.Count == 0 ? "nothing yet" : string.Join(", ", said))}); wheels {r.Wheel0}, {r.Wheel1}, {r.Wheel2}"));
     }
 
+    private void SyncSwarmActive(HeadsetClient client, int? dialOverride = null)
+    {
+        if (_readOnly) return;
+        int? want = SwarmChatWheel.DesiredFlag(
+            Model,
+            dialOverride ?? NumberByKey(SwarmChatWheel.DialFunctionKey),
+            NumberByKey(SwarmChatWheel.FlagKey));
+        if (want is not { } flag) return;
+        WriteSwarmActive(client, flag);
+    }
+
+    private void WriteSwarmActive(HeadsetClient client, int value)
+    {
+        try
+        {
+            client.Set(SwarmChatWheel.FlagKey, value);
+        }
+        catch (Exception ex) when (ex is not TransportException)
+        {
+            NoteFault("write 0x500", ex);
+            return;
+        }
+        _values[SwarmFlagHex] = JsonSerializer.SerializeToElement(value);
+        _owned.Release(SwarmFlagHex);
+        _swarmActiveRaised = value == 1;
+        AppLog.Write(value == 1
+            ? "headset: enabled SwarmActive (0x500 = 1) for lower-dial game/chat mix"
+            : "headset: cleared SwarmActive (0x500 = 0)");
+    }
+
+    private void ReleaseSwarmActive(HeadsetClient? client)
+    {
+        if (client is null || _readOnly) return;
+        if (!SwarmChatWheel.ShouldClearOnRelease(Model, NumberByKey(SwarmChatWheel.FlagKey), _swarmActiveRaised)) return;
+        try
+        {
+            client.Set(SwarmChatWheel.FlagKey, 0);
+            _values[SwarmFlagHex] = JsonSerializer.SerializeToElement(0);
+            _owned.Release(SwarmFlagHex);
+            _swarmActiveRaised = false;
+            AppLog.Write("headset: cleared SwarmActive (0x500 = 0) on release");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"headset: could not clear SwarmActive (0x500) on release: {ex.Message}");
+            _swarmActiveRaised = false;
+        }
+    }
+
     /// <summary>Reads the loudness level on connect and files it, hiding the feature when the headset does not answer.</summary>
     /// <remarks>Only a headset whose model has the boost is asked; any other is not sent the command at all.</remarks>
     private void ProbeLoudness(HeadsetClient client)
@@ -745,6 +809,7 @@ public sealed class HeadsetService : IDisposable
         {
             if (_suspended)
             {
+                ReleaseSwarmActive(client);
                 LetGo(ref client);
                 primed = false;
                 Interlocked.Exchange(ref _suspendDone, null)?.TrySetResult();
@@ -822,6 +887,7 @@ public sealed class HeadsetService : IDisposable
                     ReadMonitoringBack(client);
                     LogParametricBands(client);
                     LogInputs(client);
+                    SyncSwarmActive(client);
                     var held = Carrying(client);
                     carrying = held?.Name ?? adapter;
                     product = held?.Product ?? client.ProductId.ToString("X4", CultureInfo.InvariantCulture);
@@ -856,7 +922,7 @@ public sealed class HeadsetService : IDisposable
                     foreach (var evt in events)
                     {
                         Heard?.Invoke(evt);
-                        Merge(evt.Values, authoritative: false);
+                        if (Merge(evt.Values, authoritative: false)) SyncSwarmActive(client);
                         TakeSlot(evt);
                     }
                     unanswered = 0;
@@ -895,7 +961,7 @@ public sealed class HeadsetService : IDisposable
 
                     // Whatever it said on the way past is worth keeping —
                     // battery and volume live in the GSI block, 0x150 in Inf.
-                    if (beat.Count > 0) Merge(beat, authoritative: false);
+                    if (beat.Count > 0 && Merge(beat, authoritative: false)) SyncSwarmActive(client);
 
                     // Silence is counted on its own. Any answer resets the
                     // counter, even one with nothing new in it; otherwise one
@@ -946,7 +1012,7 @@ public sealed class HeadsetService : IDisposable
                     // goes first.
                     string group = Interlocked.Exchange(ref _readNext, null) ?? watched[watches++ % watched.Length];
                     var seen = client.ReadCategory(group, BeatWindow);
-                    if (seen.Count > 0) Merge(seen, authoritative: false);
+                    if (seen.Count > 0 && Merge(seen, authoritative: false)) SyncSwarmActive(client);
                     lastAsk = Stopwatch.GetTimestamp();
                     nextWatch = lastAsk + (long)(WatchEvery.TotalSeconds * Stopwatch.Frequency);
                 }
@@ -969,6 +1035,7 @@ public sealed class HeadsetService : IDisposable
             }
         }
 
+        ReleaseSwarmActive(client);
         client?.Dispose();
     }
 
@@ -1035,10 +1102,14 @@ public sealed class HeadsetService : IDisposable
     /// Take values in, except ones the person is currently holding. A full
     /// read is authoritative and overrides that.
     /// </summary>
-    private void Merge(IReadOnlyDictionary<string, JsonElement> incoming, bool authoritative)
+    /// <returns>Whether the lower dial's function assignment changed on a non-authoritative update.</returns>
+    private bool Merge(IReadOnlyDictionary<string, JsonElement> incoming, bool authoritative)
     {
         incoming = AtStandardKeys(incoming);
         bool moved = false;
+        bool dialChanged = false;
+        int? previousSwarmHearing = NumberByKey(SwarmChatWheel.HearingFlagKey);
+        int? incomingSwarmHearing = null;
         long now = Stopwatch.GetTimestamp();
         string wheel = Hex(WheelKey);
         foreach (var pair in incoming)
@@ -1056,10 +1127,23 @@ public sealed class HeadsetService : IDisposable
                 && existing.ToString() == pair.Value.ToString()) continue;
             if (pair.Key == SoundLinkHex) NoteSoundLink(had ? existing : null, pair.Value);
             if (pair.Key == BatteryHex) NoteBattery(had ? existing : null, pair.Value);
+            if (pair.Key == SwarmHearingHex && TryRead(pair.Value, out int shh)) incomingSwarmHearing = shh;
+            if (!authoritative && pair.Key == DialFunctionHex) dialChanged = true;
             _values[pair.Key] = pair.Value.Clone();
             moved = true;
         }
         if (moved) Raise();
+        if (incomingSwarmHearing is { } nextShh
+            && SwarmChatWheel.ForwardHearing(
+                Model, authoritative,
+                NumberByKey(SwarmChatWheel.FlagKey),
+                previousSwarmHearing, nextShh,
+                NumberByKey(SwarmChatWheel.HearingKey)) is { } target)
+        {
+            AppLog.Write(FormattableString.Invariant($"headset: physical Superhuman Hearing button (0x530 -> {nextShh}) set Superhuman Hearing to {target}"));
+            SetKey(SwarmChatWheel.HearingKey, target, hold: false);
+        }
+        return dialChanged;
     }
 
     /// <summary>Where a lighting brightness actually has to be written.</summary>
@@ -1101,6 +1185,7 @@ public sealed class HeadsetService : IDisposable
     {
         _link.Forget();
         _lightingSlot = null;
+        _swarmActiveRaised = false;
         TestBuildModel = null;
         _batteryTrend.Reset();
         FileLoudness(null);

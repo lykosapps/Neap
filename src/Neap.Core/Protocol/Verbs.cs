@@ -76,6 +76,7 @@ public static class Verbs
             ["Prm"] = "SPrm",     // voice prompts on v6 headsets, 0xcxx
             ["TX"] = "RTX",       // transmitter light on v6 headsets, 0x4xx (SP2Tools F227)
             ["NG"] = "RNG",       // noise gate on v6 headsets, 0x7xx (SP2Tools F125, F227)
+            ["Swm"] = "SSwm",     // Swarm app flags and chat wheel on v6 headsets, 0x5xx (SP2Tools F121)
         };
         foreach (var category in PresetSlotCategories) map[category] = "S" + category;
         foreach (var category in TransmitterCategories) map[category] = "S" + category;

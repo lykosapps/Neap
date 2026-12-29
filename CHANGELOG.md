@@ -14,14 +14,17 @@ stays in the commit history.
 
 - **Stealth 600 Gen 3 (test builds).** Added early support for the Stealth
   600X Gen 3 and Stealth 600PC Gen 3 in test builds, with Mode button options
-  for Next equaliser preset and Noise gate on/off, and a notice in regular
+  for Next equaliser preset and Noise gate on/off, lower-dial game and chat mix
+  support without Swarm II's virtual audio device, and a notice in regular
   releases pointing owners to test builds
   ([#25](https://github.com/lykosapps/Neap/issues/25),
   [#27](https://github.com/lykosapps/Neap/issues/27)).
 - **Stealth 700 Gen 3 (test builds).** Added early support for the Stealth
-  700PC Gen 3 in test builds, including volume syncing with Windows and Mode
+  700PC Gen 3 in test builds, including volume syncing with Windows, Mode
   button options for Next equaliser preset, Noise gate on/off, and Chat Boost
-  on/off ([#19](https://github.com/lykosapps/Neap/issues/19)).
+  on/off, lower-dial game and chat mix support without Swarm II's virtual audio
+  device, and the parametric equaliser
+  ([#19](https://github.com/lykosapps/Neap/issues/19)).
 - **Noise gate and transmitter light settings on connect.** Fixed an issue
   where the Atlas Air and Stealth 600 Gen 3 could not read their current noise
   gate and transmitter light settings when connecting.

@@ -168,6 +168,19 @@ public static class Registry
                   + "the mix on the PC, which is what Swarm II does. Writing it is ignored: "
                   + "it reads back unchanged and the wheel carries on from where it was. "
                   + "Measured"),
+            T(0x500, "swarm_active", "Swm",
+              note: "Tells v6 headsets an app is listening so the lower dial set to "
+                  + "game/chat mix reports 0x510, and diverts the physical Superhuman "
+                  + "Hearing button to 0x530 (SP2Tools F121, F122). Read from firmware "
+                  + "6.163.1646.0; gated to headsets whose ExtraCategories include Swm"),
+            T(0x520, "swarm_3d_audio", "Swm", writable: false,
+              note: "Swarm II 3D audio flag on v6 headsets (SP2Tools F121); RAM-only, never written"),
+            T(0x530, "swarm_shh", "Swm", writable: false,
+              note: "Superhuman Hearing flag toggled by the headset button while 0x500 is 1 "
+                  + "(SP2Tools F122); RAM-only with no headset DSP stage, never written"),
+            T(0x540, "swarm_chat_boost", "Swm", writable: false,
+              note: "Chat Boost flag toggled by the Mode button while 0x500 is 1 "
+                  + "(SP2Tools F121, F126); RAM-only with no headset DSP stage, never written"),
 
             T(0x600, "mic_muted", "Mic", writable: false,
               note: "1 while the boom arm is flipped up, which mutes the mic. Writing "
