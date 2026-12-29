@@ -4,9 +4,9 @@ In progress, gated behind `TestBuildOnly` for four-number test builds. Two
 Windows owners on issue 19 sent full `0.6.1.1` recordings for the PC edition
 (`700PC`, transmitter `2262`, headset `2264`, firmware `6.163.1646.0`). One
 recording connected cleanly and answered for every expected group; the second
-Windows unit stayed `Quiet` even after closing Swarm II. Support is added
-locally behind `TestBuildOnly`, along with CoAP Block2 follow-up reads and
-Mode button `ChatBoost`, awaiting write confirmation in the next test build.
+Windows unit stayed `Quiet` even after closing Swarm II. Support is in test
+build `0.6.1.2` behind `TestBuildOnly`, along with CoAP Block2 follow-up reads
+and Mode button `ChatBoost`, awaiting write confirmation on hardware.
 
 - **Hardware:** PC edition (`700PC`): USB Transmitter `2262`, headset `2264`;
   firmware `6.163.1646.0` on both, the same as the Atlas Air. A second
@@ -20,8 +20,7 @@ Mode button `ChatBoost`, awaiting write confirmation in the next test build.
 - **Testers:** two on Windows on
   [issue 19](https://github.com/lykosapps/Neap/issues/19). No Linux tester
   yet.
-- **Latest test build:** none yet for this headset (`0.6.1.1` recordings
-  captured as unrecognised; ready for the next four-number test build).
+- **Latest test build:** `0.6.1.2`, published 29 December 2026.
 
 ## Connection
 
@@ -120,10 +119,12 @@ yet.
 - [x] Support CoAP Block2 follow-up reads in `HeadsetClient` so 200-byte `Inf` replies (with TX2 populated) complete cleanly and heartbeats do not drop `Inf`.
 - [x] Add `HeadsetModels.Stealth700Gen3` (`2262`/`2264`, `TestBuildOnly = true`, `VolumeKey = 0x2A0`, `LinkStateIsSource = false`, `OwnKeys`, `ExtraCategories`, `MissingCategories`, `QuietsMonitoringWhileMuted = true`, `HearingOffAfterEqualiser = "SHH"`, `LightReadFromTransmitter = 0x430`, `LogsInputs = true`, `LogsParametricBands = true`), add `"stealth 700"` to `HeadsetModels.SoundNames`, and map `ModeAction.ChatBoost` for `0xB20 = 2`.
 - [ ] Follow up with the second Windows owner on issue 19 on why their `2262` stayed `Quiet`, and collect `700X`/`700P` or Linux captures if available.
-- [ ] Publish a test build with a headset-checks list to confirm writes on Windows (EQ, custom preset, monitoring, Superhuman Hearing and level, noise gate, voice prompts, transmitter lights `0x430`/`0x480`, auto shut-off, Mode button `0`/`1`/`2`, lower dial `1`–`5`, and Bluetooth/CrossPlay state) and verify CoAP Block2 `Inf` on hardware.
+- [x] Publish test build `0.6.1.2` with Stealth 700PC Gen 3 (`TestBuildOnly`), `ModeAction.ChatBoost`, and CoAP Block2 reads.
+- [ ] Run a headset-checks list on Windows in `0.6.1.2` to confirm writes (EQ, custom preset, monitoring, Superhuman Hearing and level, noise gate, voice prompts, transmitter lights `0x430`/`0x480`, auto shut-off, Mode button `0`/`1`/`2`, lower dial `1`–`5`, and Bluetooth/CrossPlay state) and verify CoAP Block2 `Inf` on hardware.
 
 ## Evidence
 
+- 2026-12-29 — Published test build `0.6.1.2` with Stealth 700PC Gen 3 (`2262`/`2264`) behind `TestBuildOnly`, `ModeAction.ChatBoost`, and CoAP Block2 multi-block reads; the first Windows owner noted on issue 19 that they actively use CrossPlay switching to a PS5.
 - 2026-12-28 — Added `HeadsetModels.Stealth700Gen3` (`TestBuildOnly = true`), `ModeAction.ChatBoost` (`Mode_ChatBoost`), and CoAP Block2 multi-block reads (`CoapBlock`, `Frames.BuildBlock`, `HeadsetClient`) locally awaiting the next test build.
 - 2026-12-28 — Second Windows owner, `0.6.1.1` recording (Windows `10.0.22631`, French locale, 6 s, issue 19): confirmed `2262` `"Stealth 700PC Gen 3"` (usage pages `ff13` and `000c`) and localized endpoint `Haut-parleurs (Stealth 700PC Gen 3)`; stayed `Quiet` (`163` empty 62-byte reads, `186` in an earlier `2026-11-26` log) even 4.5 min after Neap closed Swarm II.
 - 2026-12-28 — First Windows owner, `0.6.1.1` recording (Windows `10.0.26300`, 3 min 8 s, issue 19): confirmed `700PC` (`2262`/`2264`, firmware `6.163.1646.0`), `0x2A0` tracking Windows volume (`0x260` fixed at `28`), all groups answering except `SAF`/`3DT`/`Ver`/`TX1`–`TX4`, `NG` via `RNG` and `TX` via `RTX` (`0x430 = 18`, `0x480 = 100`), `SHH` (`0x800`/`0x830` toggling live, `0x820 = 60`), `Prm` (`0xC00 = 8`), `0x600`/`0x620` boom mute, `0xB20 = 2` toggling `0x270` Chat Boost, `0xA20 = 2` silent without `0x500`, `0x290` staying `0` with simultaneous BT (`0x310`/`0x340`), `0x2B0`/`0x2C0` confirmed as `XboxVolume`/`GameChatMix` defaults, transient TX2 (`0x180`/`0x190` = `10F5:2262`) triggering CoAP Block2 (`91 0B 51 C8`, 200 bytes) `Inf` timeout, reconnect after power cycle, and earlier `2026-11-15` unasked report `070700055C0300802C01`.

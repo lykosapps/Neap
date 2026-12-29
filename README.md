@@ -24,6 +24,7 @@ GPL-3.0.
 | Stealth Pro II (Xbox & PlayStation) | Supported | Supported | Includes Charging Dock spare battery and optional Windows-only firmware edits (Mode button, idle LED, and transmitter lights) |
 | Atlas Air | Supported | Supported | Tested with community owners; noise gate and light readback fix in [test build 0.6.1.1](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) |
 | Stealth 600 Gen 3 (600X & 600PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) | Available in four-number test builds (`0.6.1.1`) while owners verify controls — see [docs/headsets/stealth-600-gen-3.md](docs/headsets/stealth-600-gen-3.md) |
+| Stealth 700 Gen 3 (700PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.2) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.2) | Available in four-number test builds (`0.6.1.2`) while owners verify controls — see [docs/headsets/stealth-700-gen-3.md](docs/headsets/stealth-700-gen-3.md) |
 
 Only features your headset actually has are shown. New headsets start in
 four-number [test builds](https://github.com/lykosapps/Neap/releases) (pre-releases)
@@ -34,7 +35,7 @@ releases. Full per-feature breakdown: [docs/headsets](docs/headsets) and
 ## Help support more Swarm II headsets
 
 Many Turtle Beach Swarm II headsets share the same hardware platform — including
-the **Stealth 600 Gen 3** (PlayStation edition still needed), **Stealth 700 Gen 3**,
+the **Stealth 600 Gen 3** (PlayStation edition still needed), **Stealth 700 Gen 3** (Xbox and PlayStation editions still needed),
 and **Stealth 500**. Neap connects to any unrecognised Swarm II headset in
 **read-only mode** (it never changes settings on a headset it doesn't know) and
 includes a built-in guided capture that takes about two minutes — no developer
