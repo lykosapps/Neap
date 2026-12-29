@@ -132,6 +132,31 @@ public class PresetStoreTests
     }
 
     [Fact]
+    public async Task EverySlotAnsweredIsCompleteEvenWhenCountDisagrees()
+    {
+        int asked = 0;
+        var voiceEq = new Preset(17, "Voice EQ", Flat, Bank.Mic, true);
+        SlotReading[] slots =
+        [
+            new("CM1", SlotFound.Empty),
+            new("CM2", SlotFound.Preset, voiceEq),
+            new("CM3", SlotFound.Empty),
+            new("CM4", SlotFound.Empty),
+            new("CM5", SlotFound.Empty),
+        ];
+
+        var read = await PresetStore.ReadCustoms(
+            Bank.Mic,
+            index => Task.FromResult(slots[index]),
+            () => { asked++; return Task.FromResult<int?>(2); });
+
+        Assert.Equal(2, asked);
+        Assert.True(read.EverySlotAnswered);
+        Assert.True(read.Complete);
+        Assert.Equal([16, 18, 19, 20], PresetStore.FreeSlots(read.Presets, read.Complete));
+    }
+
+    [Fact]
     public void ABandSentAsANumberIsRead()
     {
         var headset = new PretendHeadset();

@@ -356,6 +356,21 @@ dial and the Mode button. Linux recordings for the 600X (`2232`/`2235`) and
 (issues #25 and #27); see `docs/headsets/stealth-600-gen-3.md` for the full
 per-feature tracker.
 
+In `0.6.1.1` (Debian) and `0.6.1.3` (Fedora 45) recordings from the 600X Gen 3
+owner (issue #27), `NG` (`0x700 = 1`, `0x710 = 60`/`50`) and `TX`
+(`0x430 = 100`) read cleanly on connect while `Ver` returned Not Found. Stock
+`0x500B` parametric bands read `31.5 Hz`, width `1.414`, filter `4`, band 6
+`1000 Hz` (matching the Atlas Air, Stealth Pro II and Stealth 700 Gen 3), and
+the owner reported live 10-band Game/Mic EQ and parametric EQ edits audible.
+Deleting Mic slot 1 while slot 2 (`"Voice EQ"`) stayed caused `0x1620`
+(`mic_preset_count`) to drift from `1` to `2` in `0.6.1.3` even though all five
+slots answered explicitly. Switching to custom Game EQ slot `16` (`"Music"`)
+via the Mode button emitted no Neap writes (`0xC10` remained `0`, and Turtle
+Beach's documentation defines 1–4 beeps for the four built-in presets only).
+`0x240` (`BatteryLevel`) ticked `100% ↔ 99% ↔ 98%` every 60 seconds (`:16.3`)
+across restarts in `0.6.1.1`, and read `100%` after a fresh full charge in
+`0.6.1.3`.
+
 ### The Stealth 700 Gen 3
 
 From the Xbox version's article, updated 22 June 2026 *(research)*: the
@@ -482,7 +497,8 @@ SP2Tools' firmware map)*.
 
 Replies and notifications arrive on report 7 with the same framing, RACE type
 `5B` or `5D`. The inbound length is 16-bit little-endian, like the outbound
-one. Long replies continue in further reports that carry raw continuation
+one, with bit 7 (`0x80`) of byte 2 serving as the base-relay flag rather than
+part of the length. Long replies continue in further reports that carry raw continuation
 bytes with no RACE header, split anywhere, including mid-string, and
 unrelated notifications interleave with them. Accumulate payloads and consume
 only what parses.

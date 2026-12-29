@@ -44,12 +44,18 @@ public sealed record CustomsRead(IReadOnlyList<SlotReading> Slots, int? Count)
     /// <summary>The presets read.</summary>
     public IReadOnlyList<Preset> Presets { get; } = [.. Slots.Select(s => s.Preset).OfType<Preset>()];
 
-    /// <summary>Whether every slot is accounted for: the headset gave its count and the presets read match it.</summary>
+    /// <summary>Whether every custom slot answered explicitly with a preset or an empty entry.</summary>
+    public bool EverySlotAnswered =>
+        Slots.Count > 0 && Slots.All(s => s.Found is SlotFound.Preset or SlotFound.Empty);
+
+    /// <summary>Whether every slot is accounted for: either every slot answered explicitly, or the headset gave its count and the presets read match it.</summary>
     /// <remarks>
-    /// Only then is a slot that did not answer known to be empty rather than
-    /// one whose reply was lost.
+    /// A silent slot is only known to be empty when the presets read match the
+    /// headset's count. When every slot answers explicitly (with a preset or an
+    /// empty entry), none was lost even if the headset's count register drifted
+    /// out of step after a delete and power cycle.
     /// </remarks>
-    public bool Complete => Count == Presets.Count;
+    public bool Complete => EverySlotAnswered || Count == Presets.Count;
 
     /// <summary>What was and was not read, for the app log.</summary>
     public string Describe()
@@ -251,7 +257,7 @@ public static class PresetStore
         var slots = new SlotReading[Spec(bank).Slots.Count];
         for (int i = 0; i < slots.Length; i++) slots[i] = await readSlot(i).ConfigureAwait(false);
         var read = new CustomsRead([.. slots], await count().ConfigureAwait(false));
-        if (read.Complete) return read;
+        if (read.Complete && read.Count == read.Presets.Count) return read;
 
         await Task.Delay(CatchUp).ConfigureAwait(false);
         for (int i = 0; i < slots.Length; i++) slots[i] = await readSlot(i).ConfigureAwait(false);

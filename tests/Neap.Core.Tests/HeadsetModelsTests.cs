@@ -356,7 +356,10 @@ public class HeadsetModelsTests
         Assert.DoesNotContain(Feature.NoiseControl, model.Features);
         Assert.DoesNotContain(Feature.AiNoiseReduction, model.Features);
         Assert.True(model.SwarmActiveForChatWheel);
+        Assert.True(model.HasParametricBands);
         Assert.Contains("Swm", model.ExtraCategories);
+        Assert.Empty(model.Unread);
+        Assert.Contains("Ver", model.MissingCategories);
         Assert.False(model.CrossPlay);
         Assert.Equal(0x260, HeadsetModels.VolumeKeyOf(model));
         Assert.True(model.LinkStateIsSource);

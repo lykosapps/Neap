@@ -125,6 +125,8 @@ public sealed class PresetService
                 () => _headset.Post(client => PresetStore.Count(client, bank)));
             if (!customs.Complete)
                 AppLog.Write($"presets: not every {bank} slot could be read, so none is offered as free ({customs.Describe()})");
+            else if (customs.Count != customs.Presets.Count)
+                AppLog.Write($"presets: every {bank} slot answered, though the count disagreed ({customs.Describe()})");
             var state = new BankState
             {
                 Bank = bank,

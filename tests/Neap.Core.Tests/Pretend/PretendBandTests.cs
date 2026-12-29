@@ -100,5 +100,5 @@ public class PretendBandTests
 
     [Fact]
     public void HeadsetsWithParametricBands() =>
-        Assert.Equal(["Stealth Pro II", "Atlas Air", "Stealth 700 Gen 3"], HeadsetModels.All.Where(model => model.HasParametricBands).Select(model => model.Name));
+        Assert.Equal(["Stealth Pro II", "Atlas Air", "Stealth 600 Gen 3", "Stealth 700 Gen 3"], HeadsetModels.All.Where(model => model.HasParametricBands).Select(model => model.Name));
 }
