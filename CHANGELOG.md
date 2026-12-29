@@ -35,8 +35,9 @@ stays in the commit history.
   stored preset count fell out of step after deleting an earlier preset, even
   though every preset slot answered.
 - **Cleaner startup logs and recordings on wireless transmitters.** Fixed an
-  issue where relayed startup checks could read leftover buffer bytes and write
-  false unreadable replies or raw characters into the log and saved recordings.
+  issue where relayed startup checks could misread part of a reply and write
+  false unreadable replies or stray characters into the log and saved
+  recordings.
 - **Noise gate and transmitter light settings on connect.** Fixed an issue
   where the Atlas Air and Stealth 600 Gen 3 could not read their current noise
   gate and transmitter light settings when connecting.

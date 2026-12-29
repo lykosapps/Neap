@@ -18,14 +18,14 @@ cycling Game EQ presets).
   [issue 25](https://github.com/lykosapps/Neap/issues/25) (600PC) and
   Debian/Fedora on [issue 27](https://github.com/lykosapps/Neap/issues/27)
   (600X). No Windows tester yet.
-- **Latest test build:** `0.6.1.3`, published 29 December 2026.
+- **Latest test build:** `0.6.1.4`, published 29 December 2026.
 
 ## Connection
 
 | System | Neap connects | How sure | Next |
 |---|---|---|---|
 | Windows | Not yet tried | Untried | Needs a Windows tester. |
-| Linux | Yes, through the USB Transmitter (`2232` and `224C`), including reconnect after power cycle via silent-transmitter restart | Seen in 0.5.1 and 0.6.0 recordings (14, 26 and 27 December 2026) | Confirm sustained stability and writes in test build `0.6.1.1`. |
+| Linux | Yes, through the USB Transmitter (`2232` and `224C`), including reconnect after power cycle via silent-transmitter restart | Seen in 0.5.1 and 0.6.0 recordings (14, 26 and 27 December 2026) | Confirm sustained stability and writes in test build `0.6.1.4`. |
 
 ## Features
 
@@ -103,7 +103,7 @@ cycling Game EQ presets).
 
 | Problem | Found in | Status | Next |
 |---|---|---|---|
-| Guided capture `power_cycle` step did not detect the headset powering back on, even though Neap reconnected cleanly via silent-transmitter restart | 0.6.0 | Fixed | `CaptureGuide` now gives `power_cycle` its own step kind tracked through `Headset.StatusChanged`, logs status transitions in recordings, and filters `0x310`/`0x360` RSSI noise. Confirm in the next test build. |
+| Guided capture `power_cycle` step did not detect the headset powering back on, even though Neap reconnected cleanly via silent-transmitter restart | 0.6.0 | Fixed | `CaptureGuide` now gives `power_cycle` its own step kind tracked through `Headset.StatusChanged`, logs status transitions in recordings, and filters `0x310`/`0x360` RSSI noise. Confirm in test build `0.6.1.4`. |
 | Custom EQ preset switch via Mode button plays no beep | 0.6.1.3 | Firmware behaviour | Turtle Beach's Stealth 600 Gen 3 documentation only defines 1–4 beeps for the 4 built-in presets; Neap sends no write and does not touch `0xC10`. |
 | Battery stays at 98–100% after ~20 h of use | 0.6.1.3 | Firmware behaviour | Neap reads `0x240` directly with no caching; `0x240` ticked `100% ↔ 99% ↔ 98%` every 60 s in `0.6.1.1`. Ask tester for another recording once the battery drops lower. |
 | Mic `0x1620` (`mic_preset_count`) drifted to `2` with 1 preset left after deleting slot 1 and power-cycling | 0.6.1.3 | Fixed | `CustomsRead.Complete` now accepts banks where all 5 slots explicitly answer preset or empty, with a catch-up retry and log line when the count disagrees. |
@@ -111,13 +111,15 @@ cycling Game EQ presets).
 
 ## Next
 
-- [ ] Publish the next test build and ask testers on issues 25 and 27 to confirm the guided power-cycle step, custom Mic preset saving, clean startup log, live parametric EQ, lower-dial game/chat mix (`Swm` + scoped `0x500 = 1` while `0xA20 = 2`), physical Superhuman Hearing button forwarding, and remaining writes (Superhuman Hearing level, voice prompts, light, Mode button `0`/`1`, lower dial `1`–`5`).
+- [x] Publish test build `0.6.1.4` with guided `power_cycle` tracking, `Frames.PayloadOf` relay-bit masking, `CustomsRead.Complete` slot-answer handling, `HasParametricBands = true`, cleared `Unread`, and `"Ver"` in `MissingCategories`.
+- [ ] Ask testers on issues 25 and 27 to confirm in `0.6.1.4` the guided power-cycle step, custom Mic preset saving, clean startup log, live parametric EQ, lower-dial game/chat mix (`Swm` + scoped `0x500 = 1` while `0xA20 = 2`), physical Superhuman Hearing button forwarding, and remaining writes (Superhuman Hearing level, voice prompts, light, Mode button `0`/`1`, lower dial `1`–`5`).
 - [ ] Check a follow-up Stealth 600X Gen 3 recording after longer discharge to confirm how `0x240` tracks lower battery levels.
 - [ ] Add remaining PlayStation (`600P`) and colourway PIDs from Swarm II's `settings.json` or future recordings.
 - [ ] Once writes are confirmed, remove `TestBuildOnly`.
 
 ## Evidence
 
+- 2026-12-29 — Published test build `0.6.1.4` with the Stealth 600 Gen 3 updates and fixes above.
 - 2026-12-29 — 600X Gen 3 `0.6.1.3` recording on Fedora 45 (issue 27): `NG` (`0x700 = 1`, `0x710 = 50`) and `TX` (`0x430 = 100`) read cleanly, `Ver` returned Not Found, stock `0x500B` parametric bands read `31.5 Hz`, width `1.414`, filter `4`, band 6 `1000 Hz`, and `0x240` read `100%` after a fresh full charge. Mode button cycled `1`–`4` and custom slot `16` (`"Music"`) with no Neap writes (`0xC10 = 0`, firmware plays no beep on custom slot `16`). Found `0x1620` drifted to `2` with only slot 2 (`"Voice EQ"`) populated, and relayed RACE replies leaked stale `Swm` tail bytes (`0x80` flag unmasked in `Frames.PayloadOf`). Enabled `HasParametricBands = true`, cleared `Unread`, added `"Ver"` to `MissingCategories`, and fixed `power_cycle`, `Frames.PayloadOf`, `_lastReport`, `EventParser.Clipped`, and `CustomsRead.Complete`.
 - 2026-12-28 — 600X Gen 3 `0.6.1.1` recording on Debian (issue 27): `NG` (`0x700 = 1`, `0x710 = 60`) and `TX` (`0x430 = 100`) read cleanly; tester reported live 10-band Game/Mic EQ and live parametric EQ worked audibly; `0x240` moved `100% ↔ 99% ↔ 98%` on the headset's 60 s cadence (`:16.3`); `0x280` read `1` (5 minutes); Mic slot 1 was emptied while slot 2 (`"Voice EQ"`) stayed and `0x1620` jumped from `1` to `2`.
 - 2026-12-29 — Added `Swm` (`SSwm`), `0x500`–`0x540` registry entries, `SwarmChatWheel` (scoped `0x500 = 1` only while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), and `Feature.ChatWheel` for test builds (unverified on 600 Gen 3 hardware).

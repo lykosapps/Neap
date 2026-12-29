@@ -23,8 +23,8 @@ GPL-3.0.
 | --- | --- | --- | --- |
 | Stealth Pro II (Xbox & PlayStation) | Supported | Supported | Includes Charging Dock spare battery and optional Windows-only firmware edits (Mode button, idle LED, and transmitter lights) |
 | Atlas Air | Supported | Supported | Tested with community owners; noise gate and light readback fix in [test build 0.6.1.1](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.1) |
-| Stealth 600 Gen 3 (600X & 600PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.3) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.3) | Available in four-number test builds (`0.6.1.3`) while owners verify controls — see [docs/headsets/stealth-600-gen-3.md](docs/headsets/stealth-600-gen-3.md) |
-| Stealth 700 Gen 3 (700PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.3) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.3) | Available in four-number test builds (`0.6.1.3`) while owners verify controls — see [docs/headsets/stealth-700-gen-3.md](docs/headsets/stealth-700-gen-3.md) |
+| Stealth 600 Gen 3 (600X & 600PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.4) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.4) | Available in four-number test builds (`0.6.1.4`) while owners verify controls — see [docs/headsets/stealth-600-gen-3.md](docs/headsets/stealth-600-gen-3.md) |
+| Stealth 700 Gen 3 (700PC) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.4) | [Test build](https://github.com/lykosapps/Neap/releases/tag/v0.6.1.4) | Available in four-number test builds (`0.6.1.4`) while owners verify controls — see [docs/headsets/stealth-700-gen-3.md](docs/headsets/stealth-700-gen-3.md) |
 
 Only features your headset actually has are shown. New headsets start in
 four-number [test builds](https://github.com/lykosapps/Neap/releases) (pre-releases)
