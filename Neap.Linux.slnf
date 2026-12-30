@@ -1,0 +1,12 @@
+{
+  "solution": {
+    "path": "Neap.sln",
+    "projects": [
+      "src\\Neap.Core\\Neap.Core.csproj",
+      "src\\Neap.Services\\Neap.Services.csproj",
+      "src\\Neap.Desktop\\Neap.Desktop.csproj",
+      "src\\Neap.Probe\\Neap.Probe.csproj",
+      "tests\\Neap.Core.Tests\\Neap.Core.Tests.csproj"
+    ]
+  }
+}
