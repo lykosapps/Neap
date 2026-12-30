@@ -364,6 +364,15 @@ public static class DeviceFormat
             : SetDefaultEndpoint(id, Role.Console, Role.Multimedia));
     }
 
+    /// <summary>
+    /// Makes the endpoint with this Windows id the system's default: for calls,
+    /// or for console and multimedia.
+    /// </summary>
+    /// <returns>False if the id is empty, IPolicyConfig is unavailable, or any role is refused.</returns>
+    public static bool SetDefaultById(string deviceId, bool calls) =>
+        !string.IsNullOrEmpty(deviceId)
+        && SetDefaultEndpoint(deviceId, calls ? [Role.Communications] : [Role.Console, Role.Multimedia]);
+
     private static bool SetDefaultEndpoint(string deviceId, params Role[] roles)
     {
         IPolicyConfig? policy;

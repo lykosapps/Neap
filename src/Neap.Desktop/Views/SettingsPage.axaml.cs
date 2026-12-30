@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Neap.Core;
+using Neap.Core.Connection;
 using Neap.Core.Updates;
 using Neap.Desktop.Controls;
 
@@ -23,6 +24,7 @@ public partial class SettingsPage : UserControl
 
     private readonly DispatcherTimer _ticking = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _painting;
+    private int _fallbackGeneration;
     private double _stackedGap;
     private bool _beside;
 
@@ -98,6 +100,48 @@ public partial class SettingsPage : UserControl
         TrayBatteryThresholdCard.IsVisible = batteryShown && AppSettings.Current.TrayBatteryOnlyBelow;
     }
 
+    private void UpdateAutoAudioVisibility()
+    {
+        bool on = AppSettings.Current.AutoSwitchAudio;
+        AutoAudioFallbackCard.IsVisible = on;
+        AutoAudioCallsCard.IsVisible = on && OperatingSystem.IsWindows();
+        AutoAudioMicCard.IsVisible = on;
+    }
+
+    private async void RefreshFallbackOutputs()
+    {
+        int generation = ++_fallbackGeneration;
+        var outputs = await Task.Run(() => AudioRoute.Devices(output: true));
+        if (generation != _fallbackGeneration || !this.InWindow()) return;
+
+        var settings = AppSettings.Current;
+        var choices = AudioAutoSwitch.FallbackChoices(
+            outputs,
+            settings.AutoSwitchFallbackId,
+            settings.AutoSwitchFallbackName,
+            Strings.Get("Settings_AutoAudioPrevious"),
+            name => Strings.Format("Settings_AutoAudioUnavailable", name));
+
+        _painting = true;
+        try
+        {
+            AutoAudioFallback.Items.Clear();
+            ComboBoxItem? selected = null;
+            foreach (var choice in choices)
+            {
+                var item = new ComboBoxItem { Content = choice.Label, Tag = choice };
+                AutoAudioFallback.Items.Add(item);
+                if (string.Equals(choice.Id, settings.AutoSwitchFallbackId ?? "", StringComparison.OrdinalIgnoreCase))
+                    selected = item;
+            }
+            AutoAudioFallback.SelectedItem = selected ?? AutoAudioFallback.Items.OfType<ComboBoxItem>().FirstOrDefault();
+        }
+        finally
+        {
+            _painting = false;
+        }
+    }
+
     /// <summary>A box for each control the mini panel can show, ticked for those it does.</summary>
     private static StackPanel MiniTileChoices()
     {
@@ -151,12 +195,16 @@ public partial class SettingsPage : UserControl
         TrayIconCard.Content = BuildTrayIconChoices(trayStyle);
         TrayBatteryThresholdCard.Content = BuildTrayThresholdSlider(trayThreshold);
         TrayBatteryOnlyBelowSwitch.IsChecked = AppSettings.Current.TrayBatteryOnlyBelow;
+        AutoAudioSwitch.IsChecked = AppSettings.Current.AutoSwitchAudio;
+        AutoAudioCallsSwitch.IsChecked = AppSettings.Current.AutoSwitchCalls;
+        AutoAudioMicSwitch.IsChecked = AppSettings.Current.AutoSwitchMicrophone;
         MiniPanelSwitch.IsChecked = AppSettings.Current.MiniPanel;
         FirmwareSwitch.IsChecked = AppSettings.Current.ShowFirmwareEdits;
         StartWhenSignedIn.IsChecked = Startup.Enabled;
         CheckForUpdates.IsChecked = AppServices.Updates.Automatic;
         _painting = false;
         UpdateTrayThresholdVisibility();
+        UpdateAutoAudioVisibility();
 
         // The sign-in entry belongs to the real copy of the app.
         StartWhenSignedIn.IsEnabled = !Pretend.Active;
@@ -193,6 +241,47 @@ public partial class SettingsPage : UserControl
                 : "notification area icon: shown at any charge");
             (TopLevel.GetTopLevel(this) as MainWindow)?.TrayIconSettingChanged();
         };
+
+        AutoAudioSwitch.IsCheckedChanged += (_, _) =>
+        {
+            if (_painting) return;
+            bool on = AutoAudioSwitch.IsChecked == true;
+            AppSettings.Update(s => s.AutoSwitchAudio = on);
+            UpdateAutoAudioVisibility();
+            AppLog.Write(on ? "audio switch: automatic switching is on" : "audio switch: automatic switching is off");
+            if (on) RefreshFallbackOutputs();
+        };
+
+        AutoAudioCallsSwitch.IsCheckedChanged += (_, _) =>
+        {
+            if (_painting) return;
+            bool on = AutoAudioCallsSwitch.IsChecked == true;
+            AppSettings.Update(s => s.AutoSwitchCalls = on);
+            AppLog.Write(on ? "audio switch: calls output follows the headset" : "audio switch: calls output stays where it is");
+        };
+
+        AutoAudioMicSwitch.IsCheckedChanged += (_, _) =>
+        {
+            if (_painting) return;
+            bool on = AutoAudioMicSwitch.IsChecked == true;
+            AppSettings.Update(s => s.AutoSwitchMicrophone = on);
+            AppLog.Write(on ? "audio switch: microphone follows the headset" : "audio switch: microphone stays where it is");
+        };
+
+        AutoAudioFallback.SelectionChanged += (_, _) =>
+        {
+            if (_painting || AutoAudioFallback.SelectedItem is not ComboBoxItem { Tag: FallbackChoice chosen }) return;
+            AppSettings.Update(s =>
+            {
+                s.AutoSwitchFallbackId = chosen.Id.Length > 0 ? chosen.Id : null;
+                s.AutoSwitchFallbackName = chosen.Id.Length > 0 ? chosen.Name : null;
+            });
+            AppLog.Write(chosen.Id.Length > 0
+                ? $"audio switch: returns to {chosen.Name} when the headset switches off"
+                : "audio switch: returns to the previous output when the headset switches off");
+        };
+
+        AutoAudioFallback.DropDownOpened += (_, _) => RefreshFallbackOutputs();
 
         FirmwareSwitch.IsCheckedChanged += (_, _) =>
         {
@@ -255,22 +344,30 @@ public partial class SettingsPage : UserControl
         base.OnLoaded(e);
         // Followed while the page shows, not set once: the page is kept, and often first opened before the headset connects.
         AppServices.Headset.StatusChanged += OnHeadsetStatus;
+        AppServices.AudioRoute.Changed += OnAudioRouteChanged;
         AppServices.Firmware.Changed += PaintAdvanced;
         PaintAdvanced();
         AppServices.Recorder.Changed += PaintRecording;
         PaintRecording();
         AppServices.Updates.Changed += PaintUpdates;
         PaintUpdates();
+        RefreshFallbackOutputs();
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
         AppServices.Headset.StatusChanged -= OnHeadsetStatus;
+        AppServices.AudioRoute.Changed -= OnAudioRouteChanged;
         AppServices.Firmware.Changed -= PaintAdvanced;
         AppServices.Recorder.Changed -= PaintRecording;
         AppServices.Updates.Changed -= PaintUpdates;
         _ticking.Stop();
+    }
+
+    private void OnAudioRouteChanged()
+    {
+        if (AppSettings.Current.AutoSwitchAudio) RefreshFallbackOutputs();
     }
 
     private void OnHeadsetStatus(Core.Connection.HeadsetStatus status) => PaintAdvanced();

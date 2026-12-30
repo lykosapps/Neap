@@ -58,6 +58,12 @@ public interface IRouteSource
     /// <summary>The names of one transmitter's devices, output or microphone.</summary>
     List<string> Belonging(string product, bool output);
 
+    /// <summary>All active playback or recording devices offered by the system.</summary>
+    List<AudioDevice> Devices(bool output);
+
+    /// <summary>Sets the system's default playback or recording device for the given role.</summary>
+    bool SetDefault(string deviceId, bool output, bool calls);
+
     /// <summary>Asks to be told when a route may have moved, or null when this system cannot say.</summary>
     /// <remarks>Raised on a thread of the system's own, which must not be held up.</remarks>
     IDisposable? Watch(Action moved);

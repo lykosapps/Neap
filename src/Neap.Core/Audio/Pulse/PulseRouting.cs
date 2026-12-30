@@ -31,7 +31,7 @@ public static class PulseRouting
             using var client = new PulseClient();
             string name = output ? client.DefaultSink() : client.DefaultSource();
             var device = (output ? client.Sinks() : client.Sources()).FirstOrDefault(d => d.Name == name);
-            return device is null ? null : new Routed(device.Description, ProductOf(device));
+            return device is null ? null : new Routed(device.Description, ProductOf(device), device.Name);
         }
         catch (PulseException) { return null; }
     }
@@ -47,6 +47,41 @@ public static class PulseRouting
                 .Select(d => d.Description).ToList();
         }
         catch (PulseException) { return []; }
+    }
+
+    /// <summary>Lists all active outputs or microphones reported by the sound server.</summary>
+    public static List<AudioDevice> Devices(bool output, Action<string>? trouble = null)
+    {
+        try
+        {
+            using var client = new PulseClient();
+            return (output ? client.Sinks() : client.Sources())
+                .Select(d => new AudioDevice(d.Name, d.Description, ProductOf(d)))
+                .ToList();
+        }
+        catch (PulseException ex)
+        {
+            trouble?.Invoke($"could not list {(output ? "output" : "recording")} devices: {ex.Message}");
+            return [];
+        }
+    }
+
+    /// <summary>Sets the sound server's default output or microphone by its server name.</summary>
+    public static bool SetDefault(string id, bool output, Action<string>? trouble = null)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        try
+        {
+            using var client = new PulseClient();
+            if (output) client.SetDefaultSink(id);
+            else client.SetDefaultSource(id);
+            return true;
+        }
+        catch (PulseException ex)
+        {
+            trouble?.Invoke($"could not switch the default {(output ? "output" : "microphone")} to {id}: {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>

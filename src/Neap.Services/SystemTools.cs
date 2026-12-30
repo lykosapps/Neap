@@ -44,6 +44,15 @@ public sealed class SystemRoutes : IRouteSource
         : OperatingSystem.IsLinux() ? PulseRouting.Belonging(product, output)
         : [];
 
+    public List<AudioDevice> Devices(bool output) =>
+        OperatingSystem.IsWindows() ? Routing.Devices(output)
+        : OperatingSystem.IsLinux() ? PulseRouting.Devices(output, line => AppLog.Write($"sound: {line}"))
+        : [];
+
+    public bool SetDefault(string deviceId, bool output, bool calls) =>
+        OperatingSystem.IsWindows() ? DeviceFormat.SetDefaultById(deviceId, calls)
+        : OperatingSystem.IsLinux() && PulseRouting.SetDefault(deviceId, output, line => AppLog.Write($"audio switch: {line}"));
+
     /// <remarks>Nothing here is told when a device moves, so <see cref="AudioRoute"/> polls.</remarks>
     public IDisposable? Watch(Action moved) => null;
 }

@@ -2989,4 +2989,35 @@
   <data name="Mix_AppList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Chat apps</value>
   </data>
+  <data name="Settings_AutoAudio.Header" xml:space="preserve">
+    <value>Switch audio automatically</value>
+  </data>
+  <data name="Settings_AutoAudio.Description" xml:space="preserve">
+    <value>Moves your system's sound to the headset when it connects, and back when it switches off.</value>
+  </data>
+  <data name="Settings_AutoAudioFallback.Header" xml:space="preserve">
+    <value>When the headset switches off</value>
+  </data>
+  <data name="Settings_AutoAudioFallback.Description" xml:space="preserve">
+    <value>Return to your previous output, or a specific one.</value>
+  </data>
+  <data name="Settings_AutoAudioPrevious" xml:space="preserve">
+    <value>Previous output</value>
+  </data>
+  <data name="Settings_AutoAudioUnavailable" xml:space="preserve">
+    <value>{0} (not connected)</value>
+    <comment>{0} is the saved audio output's name, when it is currently unplugged.</comment>
+  </data>
+  <data name="Settings_AutoAudioCalls.Header" xml:space="preserve">
+    <value>Also switch calls</value>
+  </data>
+  <data name="Settings_AutoAudioCalls.Description" xml:space="preserve">
+    <value>Moves Windows' default communications output too.</value>
+  </data>
+  <data name="Settings_AutoAudioMic.Header" xml:space="preserve">
+    <value>Also switch microphone</value>
+  </data>
+  <data name="Settings_AutoAudioMic.Description" xml:space="preserve">
+    <value>Moves the default microphone to the headset and back.</value>
+  </data>
 </root>

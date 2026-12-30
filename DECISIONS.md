@@ -1,5 +1,30 @@
 # Decisions
 
+## 2026-12-30 — Automatic audio switching instead of hiding Windows audio devices
+
+- **Options:** hide/disable the transmitter's Windows audio endpoints via
+  `IPolicyConfig.SetEndpointVisibility` when the headset powers off (issue
+  #32's literal suggestion); build opt-in default-device switching directly in
+  Neap on Windows (`IPolicyConfig.SetDefaultEndpoint`) and Linux (`libpulse`);
+  or leave routing manual-only.
+- **Chosen:** opt-in automatic default-device switching in Settings
+  (`AudioAutoSwitch`, `AudioAutoSwitchService`), off by default, returning to
+  the previous output or a pinned fallback when the headset switches off, with
+  separate toggles for calls (on by default on Windows) and microphone (off by
+  default). Wireless power-off detection also polls the transmitter's direct
+  link inquiry (`RACE 0x9931`) every 2 seconds with `GSI` confirmation and
+  heartbeat fallback.
+- **Why:** disabling an endpoint persists machine-wide across reboots, so a
+  crash, uninstall, or stuck-off read can leave the headset hidden in Windows
+  until manually re-enabled; it also lets Windows pick an arbitrary fallback
+  (such as a monitor) and hides the USB-C audio device that `LinkTracker`
+  needs to tell powered-on from charging-while-off. Default switching avoids
+  all of those downsides, works identically on Windows and Linux without admin
+  rights, and never fights manual output changes while the headset stays on.
+- **Revisit if:** owners confirm they specifically rely on a third-party audio
+  switcher or apps pinned to a non-default device that require real endpoint
+  removal events.
+
 ## 2026-12-27 — New headsets start in test builds
 
 - **Options:** recognise new headsets in public releases as read-only only;

@@ -32,6 +32,14 @@ public sealed class PretendWindows(PretendHeadset? headset = null)
 {
     public const string OutputName = "Pretend Headset (Charging Dock)";
     public const string InputName = "Pretend Headset Microphone (Charging Dock)";
+    public const string DockOutputId = "pretend-dock-output";
+    public const string DockInputId = "pretend-dock-input";
+    public const string SpeakersId = "pretend-speakers";
+    public const string SpeakersName = "Speakers (Pretend Audio)";
+    public const string MonitorId = "pretend-monitor";
+    public const string MonitorName = "Monitor Audio (Pretend Display)";
+    public const string DeskMicId = "pretend-desk-mic";
+    public const string DeskMicName = "Desk Microphone (Pretend Audio)";
 
     /// <summary>The device the pretend headset's sound goes through: the Charging Dock, or an Atlas Air's transmitter.</summary>
     private static readonly string Dock =
@@ -44,6 +52,10 @@ public sealed class PretendWindows(PretendHeadset? headset = null)
         [new(16, 48000, 2), new(16, 96000, 2), new(24, 48000, 2), new(24, 96000, 2)], 2);
     private readonly Endpoint _input = new(InputName, 70,
         [new(16, 16000, 1), new(16, 48000, 1)], 1);
+    private Routed _defaultOutput = Default(output: true);
+    private Routed _defaultCalls = Default(output: true);
+    private Routed _defaultInput = Default(output: false);
+    private Routed _defaultCallsInput = Default(output: false);
     private int? _mix;
 
     private sealed class Endpoint(string name, int percent, AudioFormat[] options, int current)
@@ -75,7 +87,8 @@ public sealed class PretendWindows(PretendHeadset? headset = null)
     /// The default output or microphone, as <see cref="Routing.Default"/>
     /// reports it. The communications default is the same device.
     /// </summary>
-    public static Routed Default(bool output) => new(output ? OutputName : InputName, Dock);
+    public static Routed Default(bool output) => new(
+        output ? OutputName : InputName, Dock, output ? DockOutputId : DockInputId);
 
     /// <summary>The headset's own device over its cable; there is none.</summary>
     public static string Cable() => "";
@@ -84,6 +97,45 @@ public sealed class PretendWindows(PretendHeadset? headset = null)
     public static List<string> Belonging(string product, bool output) =>
         string.Equals(product, Dock, StringComparison.OrdinalIgnoreCase)
             ? [output ? OutputName : InputName] : [];
+
+    /// <summary>The current pretend default for a flow and role.</summary>
+    public Routed CurrentDefault(bool output, bool calls = false)
+    {
+        lock (_gate)
+        {
+            return (output, calls) switch
+            {
+                (true, false) => _defaultOutput,
+                (true, true) => _defaultCalls,
+                (false, false) => _defaultInput,
+                (false, true) => _defaultCallsInput,
+            };
+        }
+    }
+
+    /// <summary>Lists the active pretend playback or recording devices.</summary>
+    public static List<AudioDevice> ListDevices(bool output) => output
+        ? [new(DockOutputId, OutputName, Dock), new(SpeakersId, SpeakersName, ""), new(MonitorId, MonitorName, "")]
+        : [new(DockInputId, InputName, Dock), new(DeskMicId, DeskMicName, "")];
+
+    /// <summary>Updates the pretend default device in memory without touching the system.</summary>
+    public bool SetDefault(string deviceId, bool output, bool calls)
+    {
+        var match = ListDevices(output).FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return false;
+        var routed = new Routed(match.Name, match.Product, match.Id);
+        lock (_gate)
+        {
+            switch (output, calls)
+            {
+                case (true, false): _defaultOutput = routed; break;
+                case (true, true): _defaultCalls = routed; break;
+                case (false, false): _defaultInput = routed; break;
+                case (false, true): _defaultCallsInput = routed; break;
+            }
+        }
+        return true;
+    }
 
     /// <summary>Where sound goes and how loud, as <see cref="Routing.Survey"/> reports it.</summary>
     /// <remarks>Every program reads as full volume, because the pretend mix sets none.</remarks>

@@ -218,6 +218,16 @@ internal sealed class PulseClient : IDisposable
     internal void SetSourceMute(PulseSink source, bool muted) =>
         Change(source.Name, c => ContextSetSourceMuteByName(c, Utf8(source.Name), muted ? 1 : 0, _onSuccess, IntPtr.Zero));
 
+    /// <summary>Sets the default output by its server name.</summary>
+    /// <exception cref="PulseException">The server could not be reached, or refused.</exception>
+    internal void SetDefaultSink(string name) =>
+        Change(name, c => ContextSetDefaultSink(c, Utf8(name), _onSuccess, IntPtr.Zero));
+
+    /// <summary>Sets the default microphone by its server name.</summary>
+    /// <exception cref="PulseException">The server could not be reached, or refused.</exception>
+    internal void SetDefaultSource(string name) =>
+        Change(name, c => ContextSetDefaultSource(c, Utf8(name), _onSuccess, IntPtr.Zero));
+
     private delegate IntPtr VolumeCall(IntPtr context, byte[] name, ChannelVolumes volume);
 
     private void SetDevice(PulseSink device, float volume, VolumeCall call)

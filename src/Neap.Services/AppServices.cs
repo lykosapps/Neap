@@ -26,6 +26,7 @@ public static class AppServices
     public static IRing Ring { get; private set; } = null!;
     public static SessionRecorder Recorder { get; private set; } = null!;
     public static MicFollowsHeadset MicFollow { get; private set; } = null!;
+    public static AudioAutoSwitchService AudioAutoSwitch { get; private set; } = null!;
     public static UpdateService Updates { get; private set; } = null!;
     public static FirmwareEditService Firmware { get; private set; } = null!;
     public static ParametricService Parametric { get; private set; } = null!;
@@ -72,6 +73,7 @@ public static class AppServices
             : new AutoSwitchService(Profiles, Headset, AutoSwitchService.RunningPrograms, MicrophoneUsers.Now);
         Recorder = new SessionRecorder(Headset);
         MicFollow = new MicFollowsHeadset(Headset, AudioRoute);
+        AudioAutoSwitch = new AudioAutoSwitchService(Headset, AudioRoute);
         Hotkeys = Platform.Current.CreateHotkeys(Mix, Profiles);
         Hotkeys.Enable(Hotkeys.Supported && AppSettings.Current.MixHotkeys && !Pretend.Active);
         Hotkeys.Refresh();
@@ -99,6 +101,7 @@ public static class AppServices
         Updates?.Dispose();
         Swarm?.Dispose();
         Recorder?.Dispose();
+        AudioAutoSwitch?.Dispose();
         MicFollow?.Dispose();
         Hotkeys?.Dispose();
         Mix?.Dispose();

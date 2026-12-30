@@ -110,6 +110,30 @@
                     x:Name="TrayBatteryThresholdCard"
                     loc:Uid.Value="Settings_TrayBatteryThreshold"
                     Icon="{StaticResource IconBattery}" />
+                <c:SettingsCard
+                    x:Name="AutoAudioCard"
+                    loc:Uid.Value="Settings_AutoAudio"
+                    Icon="{StaticResource IconAudio}">
+                    <ToggleSwitch x:Name="AutoAudioSwitch" />
+                </c:SettingsCard>
+                <c:SettingsCard
+                    x:Name="AutoAudioFallbackCard"
+                    loc:Uid.Value="Settings_AutoAudioFallback"
+                    Icon="{StaticResource IconVolume}">
+                    <ComboBox x:Name="AutoAudioFallback" MinWidth="220" />
+                </c:SettingsCard>
+                <c:SettingsCard
+                    x:Name="AutoAudioCallsCard"
+                    loc:Uid.Value="Settings_AutoAudioCalls"
+                    Icon="{StaticResource IconChat}">
+                    <ToggleSwitch x:Name="AutoAudioCallsSwitch" />
+                </c:SettingsCard>
+                <c:SettingsCard
+                    x:Name="AutoAudioMicCard"
+                    loc:Uid.Value="Settings_AutoAudioMic"
+                    Icon="{StaticResource IconMicrophone}">
+                    <ToggleSwitch x:Name="AutoAudioMicSwitch" />
+                </c:SettingsCard>
             </StackPanel>
 
             <TextBlock loc:Uid.Value="Settings_DiagnosticsHeading" Classes="sectionheader" />

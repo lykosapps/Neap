@@ -12,6 +12,12 @@ stays in the commit history.
 
 ## Unreleased
 
+- **Automatic audio switching.** Added an optional setting in **Settings** to
+  switch your system's sound to the headset when it connects and back to your
+  previous output (or a chosen one, such as PC speakers) when it switches off,
+  with separate switches for calls on Windows and for the microphone. Wireless
+  power-off is also detected more quickly
+  ([#32](https://github.com/lykosapps/Neap/issues/32)).
 - **Stealth 600 Gen 3 (test builds).** Added early support for the Stealth
   600X Gen 3 and Stealth 600PC Gen 3 in test builds, with Mode button options
   for Next equaliser preset and Noise gate on/off, lower-dial game and chat mix

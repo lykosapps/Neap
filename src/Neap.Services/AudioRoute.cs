@@ -117,6 +117,18 @@ public sealed class AudioRoute : IDisposable
     /// <summary>The names of one transmitter's devices, output or microphone.</summary>
     public static List<string> Belonging(string product, bool output) => Source.Belonging(product, output);
 
+    /// <summary>All active playback or recording devices offered by the system.</summary>
+    public static List<AudioDevice> Devices(bool output) => Source.Devices(output);
+
+    /// <summary>Reads the system's current defaults directly without waiting for the next poll.</summary>
+    public static RouteLook ReadNow() => Source.Look();
+
+    /// <summary>Sets the system's default playback or recording device for the given role.</summary>
+    public static bool SetDefault(string deviceId, bool output, bool calls) => Source.SetDefault(deviceId, output, calls);
+
+    /// <summary>Schedules a fresh read of the system's defaults shortly.</summary>
+    public void RefreshNow() => Soon();
+
     /// <summary>Where the routes are read from: the system's, or a pretend run's own.</summary>
     private static IRouteSource Source => Pretend.Active ? PretendRoutes.Instance : Platform.Current.Routes;
 
@@ -126,15 +138,25 @@ public sealed class AudioRoute : IDisposable
         return (look.Output, look.Calls, look.Input, look.CallsInput, look.Cable);
     }
 
-    /// <summary>A pretend run's routes: one headset, and nothing that moves.</summary>
+    /// <summary>A pretend run's routes, kept strictly in memory.</summary>
     private sealed class PretendRoutes : IRouteSource
     {
         public static PretendRoutes Instance { get; } = new();
 
-        public RouteLook Look() => new(PretendWindows.Default(output: true), PretendWindows.Default(output: true),
-            PretendWindows.Default(output: false), PretendWindows.Default(output: false), PretendWindows.Cable());
+        public RouteLook Look() => Pretend.Windows is { } windows
+            ? new(windows.CurrentDefault(output: true), windows.CurrentDefault(output: true, calls: true),
+                windows.CurrentDefault(output: false), windows.CurrentDefault(output: false, calls: true),
+                PretendWindows.Cable())
+            : new(PretendWindows.Default(output: true), PretendWindows.Default(output: true),
+                PretendWindows.Default(output: false), PretendWindows.Default(output: false),
+                PretendWindows.Cable());
 
         public List<string> Belonging(string product, bool output) => PretendWindows.Belonging(product, output);
+
+        public List<AudioDevice> Devices(bool output) => PretendWindows.ListDevices(output);
+
+        public bool SetDefault(string deviceId, bool output, bool calls) =>
+            Pretend.Windows?.SetDefault(deviceId, output, calls) ?? false;
 
         public IDisposable? Watch(Action moved) => null;
     }

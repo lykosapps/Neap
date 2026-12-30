@@ -225,6 +225,14 @@ internal static class PulseNative
     internal static extern IntPtr ContextSetSourceMuteByName(
         IntPtr context, byte[] name, int mute, SuccessCallback callback, IntPtr userdata);
 
+    [DllImport(Library, EntryPoint = "pa_context_set_default_sink")]
+    internal static extern IntPtr ContextSetDefaultSink(
+        IntPtr context, byte[] name, SuccessCallback callback, IntPtr userdata);
+
+    [DllImport(Library, EntryPoint = "pa_context_set_default_source")]
+    internal static extern IntPtr ContextSetDefaultSource(
+        IntPtr context, byte[] name, SuccessCallback callback, IntPtr userdata);
+
     [DllImport(Library, EntryPoint = "pa_context_get_sink_input_info_list")]
     internal static extern IntPtr ContextGetSinkInputInfoList(IntPtr context, InfoListCallback callback, IntPtr userdata);
 

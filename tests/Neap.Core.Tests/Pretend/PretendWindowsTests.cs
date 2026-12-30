@@ -83,4 +83,32 @@ public class PretendWindowsTests
         Assert.Equal((PretendWindows.OutputName, 30), (output.Name, output.Percent));
         Assert.Equal(PretendWindows.Sessions.Select(s => s.Process), output.Apps.Select(a => a.Name));
     }
+
+    [Fact]
+    public void ListDevicesIncludesHeadsetAndOtherDevices()
+    {
+        var outputs = PretendWindows.ListDevices(output: true);
+        var inputs = PretendWindows.ListDevices(output: false);
+
+        Assert.Contains(outputs, d => d.Id == PretendWindows.DockOutputId && d.IsHeadset);
+        Assert.Contains(outputs, d => d.Id == PretendWindows.SpeakersId && !d.IsHeadset);
+        Assert.Contains(outputs, d => d.Id == PretendWindows.MonitorId && !d.IsHeadset);
+        Assert.Contains(inputs, d => d.Id == PretendWindows.DockInputId && d.IsHeadset);
+        Assert.Contains(inputs, d => d.Id == PretendWindows.DeskMicId && !d.IsHeadset);
+    }
+
+    [Fact]
+    public void SetDefaultUpdatesOnlyTheRequestedRoleAndRejectsUnknownIds()
+    {
+        var windows = new PretendWindows();
+
+        Assert.True(windows.SetDefault(PretendWindows.SpeakersId, output: true, calls: false));
+        Assert.Equal(PretendWindows.SpeakersId, windows.CurrentDefault(output: true, calls: false).Id);
+        Assert.Equal(PretendWindows.DockOutputId, windows.CurrentDefault(output: true, calls: true).Id);
+        Assert.False(windows.SetDefault("missing", output: true, calls: false));
+
+        Assert.True(windows.SetDefault(PretendWindows.DeskMicId, output: false, calls: true));
+        Assert.Equal(PretendWindows.DeskMicId, windows.CurrentDefault(output: false, calls: true).Id);
+        Assert.Equal(PretendWindows.DockInputId, windows.CurrentDefault(output: false, calls: false).Id);
+    }
 }

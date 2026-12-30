@@ -123,6 +123,45 @@ public sealed class AppSettings
     /// <remarks>Kept across restarts, so a mute left on when Neap closed is still undone; see <see cref="Core.Settings.MonitoringWhileMuted"/>.</remarks>
     [JsonPropertyName("monitoring_before_mute")] public int? MonitoringBeforeMute { get; set; }
 
+    /// <summary>Whether Neap moves the system's default audio output to the headset when it connects and back when it switches off.</summary>
+    [JsonPropertyName("auto_switch_audio")] public bool AutoSwitchAudio { get; set; }
+
+    /// <summary>Whether automatic audio switching also moves Windows' separate communications output.</summary>
+    [JsonPropertyName("auto_switch_calls")] public bool AutoSwitchCalls { get; set; } = true;
+
+    /// <summary>Whether automatic audio switching also moves the system's default microphone.</summary>
+    [JsonPropertyName("auto_switch_microphone")] public bool AutoSwitchMicrophone { get; set; }
+
+    /// <summary>The pinned fallback output device id, or null to return to the previous output.</summary>
+    [JsonPropertyName("auto_switch_fallback_id")] public string? AutoSwitchFallbackId { get; set; }
+
+    /// <summary>The pinned fallback output's display name, kept so it stays visible while unplugged.</summary>
+    [JsonPropertyName("auto_switch_fallback_name")] public string? AutoSwitchFallbackName { get; set; }
+
+    /// <summary>The last non-headset default output device id seen.</summary>
+    [JsonPropertyName("last_other_output_id")] public string? LastOtherOutputId { get; set; }
+
+    /// <summary>The last non-headset default output's display name.</summary>
+    [JsonPropertyName("last_other_output_name")] public string? LastOtherOutputName { get; set; }
+
+    /// <summary>The last non-headset default communications output device id seen on Windows.</summary>
+    [JsonPropertyName("last_other_calls_id")] public string? LastOtherCallsId { get; set; }
+
+    /// <summary>The last non-headset default communications output's display name.</summary>
+    [JsonPropertyName("last_other_calls_name")] public string? LastOtherCallsName { get; set; }
+
+    /// <summary>The last non-headset default microphone device id seen.</summary>
+    [JsonPropertyName("last_other_input_id")] public string? LastOtherInputId { get; set; }
+
+    /// <summary>The last non-headset default microphone's display name.</summary>
+    [JsonPropertyName("last_other_input_name")] public string? LastOtherInputName { get; set; }
+
+    /// <summary>The last non-headset default communications microphone device id seen on Windows.</summary>
+    [JsonPropertyName("last_other_calls_input_id")] public string? LastOtherCallsInputId { get; set; }
+
+    /// <summary>The last non-headset default communications microphone's display name.</summary>
+    [JsonPropertyName("last_other_calls_input_name")] public string? LastOtherCallsInputName { get; set; }
+
     /// <summary>Whether a click on the tray icon opens the mini panel rather than the window.</summary>
     /// <remarks>
     /// On by default: the panel is the quick way to the settings changed

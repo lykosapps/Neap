@@ -9,8 +9,14 @@ using NState = NAudio.CoreAudioApi.DeviceState;
 
 namespace Neap.Core.Audio;
 
-/// <summary>Where Windows is sending sound, and which transmitter owns it.</summary>
-public sealed record Routed(string Endpoint, string Product);
+/// <summary>Where the system is sending sound, and which transmitter owns it.</summary>
+public sealed record Routed(string Endpoint, string Product, string Id = "");
+
+/// <summary>An active playback or recording device the system offers.</summary>
+public sealed record AudioDevice(string Id, string Name, string Product)
+{
+    public bool IsHeadset => Product.Length > 0;
+}
 
 /// <summary>
 /// Works out which transmitter each Windows audio endpoint belongs to.
@@ -50,7 +56,7 @@ public static class Routing
             using var device = devices.GetDefaultAudioEndpoint(
                 output ? NFlow.Render : NFlow.Capture,
                 communications ? NRole.Communications : NRole.Multimedia);
-            return new Routed(device.FriendlyName, ProductOf(device));
+            return new Routed(device.FriendlyName, ProductOf(device), device.ID);
         }
         catch { return null; }
     }
@@ -69,6 +75,25 @@ public static class Routing
                         found.Add(device.FriendlyName);
         }
         catch { }
+        return found;
+    }
+
+    /// <summary>Lists all active playback or recording endpoints.</summary>
+    public static List<AudioDevice> Devices(bool output)
+    {
+        var found = new List<AudioDevice>();
+        try
+        {
+            using var devices = new MMDeviceEnumerator();
+            foreach (var device in devices.EnumerateAudioEndPoints(
+                         output ? NFlow.Render : NFlow.Capture, NState.Active))
+                using (device)
+                    found.Add(new AudioDevice(device.ID, device.FriendlyName, ProductOf(device)));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Trouble?.Invoke($"could not list {(output ? "output" : "recording")} devices: {ex.Message}");
+        }
         return found;
     }
 
