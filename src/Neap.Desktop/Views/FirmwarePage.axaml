@@ -20,7 +20,7 @@
 
             <c:HeadsetNotice />
 
-            <!-- The flash edits, held back from this release: see FirmwareEdit.Released. -->
+            <!-- The flash edits (Windows only; see FirmwareEdit.Released). -->
             <StackPanel x:Name="FlashEdits">
 
             <!-- A headset this build cannot write is still shown: what fits it and what is on it. -->

@@ -80,8 +80,7 @@ own, and `-Only Equaliser,ChatWheel` to run just those sections.
 
 `tools\check.ps1` (or `bash tools/check.sh` on Linux) builds, tests, checks
 formatting and publishes in one step, and `python3 tools/ui/snap.py --pages equaliser`
-(or `tools\ui\snap.ps1 -Page equaliser` on Windows) draws one page in every theme
-into `TestResults/ui/snap` with a contact sheet.
+draws one page in every theme into `TestResults/ui/snap` with a contact sheet.
 
 To look at a screen while somebody works, launch it on that screen instead:
 `Neap.exe --pretend --behind --page audio` opens behind every window and
@@ -193,7 +192,7 @@ copy rewrites the sign-in shortcut and takes the headset.
 
 ## Before a release
 
-Last of all, `python3 tools/release-check.py` (or `tools\release-check.ps1` on Windows)
+Last of all, `python3 tools/release-check.py`
 says whether main is ready to tag, and lists what is left if not: anything
 uncommitted, unpushed or only on GitHub, anything in the unpushed commits that
 could identify the owner, a version, changelog date or Unreleased section out

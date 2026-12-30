@@ -4,8 +4,8 @@ Runs headset checks 40 and 41 (docs/design/HEADSET-CHECKS.md) one after the othe
 first result that is not the one expected.
 
 .DESCRIPTION
-Real runs write the headset's firmware and need the owner's go first. The test build is published only if the source
-has changed (prepare-headset-check.ps1 -PublishOnly), and one copy of it serves both checks, so the headset is seen once
+Real runs write the headset's firmware and need the owner's go first. The build is published only when the build
+stamp is stale (tools\publish-stamp.ps1), and one copy of it serves both checks, so the headset is seen once
 and can stay off or on its cable between them. Lines starting "OWNER:" are the person's part, said at the moment it is
 theirs.
 
@@ -104,8 +104,9 @@ if ($Pretend) {
     try { Invoke-Sequence } finally { Stop-NeapPretend }
 }
 else {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\prepare-headset-check.ps1" -PublishOnly
-    if ($LASTEXITCODE -ne 0) { throw 'the test build did not publish; not starting' }
+    $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    . (Join-Path $root 'tools\publish-stamp.ps1')
+    if (-not (Publish-NeapWin64 -Root $root)) { throw 'the build did not publish; not starting' }
     Protect-RealRun {
         $lines = @(Get-RealLog).Count
         Start-NeapReal -Page firmware

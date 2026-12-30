@@ -170,24 +170,17 @@ plugged in again; the headset's lights read as before throughout.
     to Parametric. The sound matches the screen each time, with nothing of
     the Bands preset under the shape.
 
-## Firmware edits, before they are released
+## Firmware edits
 
-Neap's own writer is built: it reads each mod's state from the flash, finds
-the chip's download mode, writes with SP2Tools' proven program and reads every
-write back. `FirmwareEdit.Released` stays off until these pass on the owner's
-headset, run from a local build with `Released` set on (never committed),
-one at a time, with SP2Tools' recovery kit at hand. Each write needs
-the owner's go first.
+Neap's own writer reads each mod's state from the flash, finds the chip's
+download mode, writes with SP2Tools' proven program and reads every write back.
+It shipped on Windows in 0.5.0 (`FirmwareEdit.Released = OperatingSystem.IsWindows()`).
+Every write needs the owner's go first, with SP2Tools' recovery kit at hand.
 
-**Before each of these checks,** run `tools\ui\prepare-headset-check.ps1`
-and start the check only when it ends with 0 failures. It publishes the test
-build with both switches on and puts the source back, opens that build and
-confirms the Firmware page and its edits are there, and says how the headset
-is connected. A build or script mistake then shows on the desk, never as a
-request to the owner (3 November 2026: three such mistakes cost the owner
-round trips).
-
-**Checks 40 and 41 run together** with `tools\ui\headset-sequence.ps1` (4 November 2026): one copy of the app for both, the test build published only when the source changed, and a stop at the first result that is not the one expected. `-Pretend` runs the same steps on the pretend headset.
+**Checks 40 and 41 run together** with `tools\ui\headset-sequence.ps1`: one copy
+of the app for both, published when the build stamp is stale via
+`tools\publish-stamp.ps1`, and a stop at the first unexpected result.
+`-Pretend` runs the same steps on the pretend headset.
 
 **The headset need not be on to apply** (3 November 2026). Neap remembers what
 it last saw of the headset (model, firmware, battery, each edit's state) for

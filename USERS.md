@@ -5,8 +5,8 @@
 Started for one person — the owner, on one Windows PC and a Steam Deck in
 desktop mode (Linux), with a Stealth Pro II (Xbox edition) — and now public
 on GitHub with community users on Windows and Linux (including Stealth Pro II
-Xbox and PlayStation editions, Atlas Air, and Stealth 600 Gen 3 testers in
-four-number test builds). *(known — GitHub issues and `docs/headsets/`)*
+Xbox and PlayStation editions, Atlas Air, and Stealth 600 and 700 Gen 3 testers
+in four-number test builds). *(known — GitHub issues and `docs/headsets/`)*
 
 ## What they come to do
 

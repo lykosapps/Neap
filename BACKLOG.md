@@ -22,11 +22,6 @@ Needs only the code and the tests. Safe to do in one go.
   without effect: choosing the menu item inside the practice run, and
   waiting for the list to read as closed. Until it is found, run this check
   on the screen for a release.
-- **Split oversized source files when next refactored.** When next refactoring
-  `src/Neap.Services/HeadsetService.cs` (78 KB, 1,670 lines), consider
-  splitting it into cohesive partial files or smaller services, and apply the
-  same approach to 40+ KB files such as `EqualiserPanel.axaml.cs` or
-  `PretendHeadset.cs` when next touched.
 
 ### From the review of 0.5.0's new features (13 November)
 
@@ -57,7 +52,7 @@ say so. The seven worst were fixed before the tag.
 ## 2. A screen sitting on Windows
 
 Needs the screen on, and Windows switched into a high contrast theme and back.
-`tools\ui\looks.ps1` covers the pages as drawn by default; the rest is by eye.
+`python3 tools/ui/snap.py --pages all` covers the pages as drawn by default; the rest is by eye.
 
 - **High contrast, changing while Neap is open.** Neap kept the colours it
   read when it started. It now reads them again on each change (26 October),
@@ -273,15 +268,14 @@ Needs tester reports, not the owner's headset.
   from 0.5.0 and the Equaliser page now notes that Superhuman Hearing
   silences it; ask a tester whether a band change turns Superhuman Hearing
   off.
-- **Firmware edits on Linux.** Test build 0.5.0.1 turns them on for Linux
-  testers. A Stealth Pro II owner on Linux runs headset check 44; once it
-  passes, turn them on for Linux in a release.
-- **Other Swarm II headsets.** The Stealth 600 Gen 3 (600X and 600PC) is now
-  in test build `0.6.1.1` (`TestBuildOnly`, issues #25 and #27) awaiting
-  write verification and a PlayStation (`600P`) capture. The Stealth 700 Gen 3
-  (`700PC`, `2262`/`2264`, issue 19, `docs/headsets/stealth-700-gen-3.md`) is
-  now behind `TestBuildOnly` awaiting write verification in the next test
-  build; a second Windows unit stayed `Quiet`. The Stealth 500 still needs an
+- **Firmware edits on Linux.** A Stealth Pro II owner on Linux runs headset
+  check 44; once it passes, turn firmware edits on for Linux in a release.
+- **Other Swarm II headsets.** Both the Stealth 600 Gen 3 (600X and 600PC,
+  issues #25 and #27) and the Stealth 700 Gen 3 (`700PC`, `2262`/`2264`, issue
+  19) are behind `TestBuildOnly` in four-number test builds (latest `0.6.1.4`).
+  Still needed: PlayStation (`600P`) capture, remaining write confirmations in
+  `docs/headsets/stealth-600-gen-3.md` and `docs/headsets/stealth-700-gen-3.md`,
+  diagnosis of the second `700PC` unit that stayed `Quiet`, and a Stealth 500
   owner capture.
 
 ## 7. Release and distribution

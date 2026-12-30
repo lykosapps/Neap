@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_RULES: list[tuple[str, dict]] = [
     (r"^CHANGELOG\.md$", {"check": True, "ui": ["notes"]}),
     (r"^assets/", {}),
-    (r"^(docs/|BACKLOG|DECISIONS|FINDINGS|README|CONTRIBUTING|CLAUDE|AGENTS|LICENSE|THIRD-PARTY|packaging/|\.tenon)|\.md$", {}),
+    (r"^(docs/|BACKLOG|DECISIONS|FINDINGS|README|CONTRIBUTING|AGENTS|LICENSE|THIRD-PARTY|packaging/|\.tenon)|\.md$", {}),
     (r"^(\.editorconfig|global\.json)$", {"check": True}),
     (r"^tests/Neap\.Core\.Tests/(?:.+/)?(?P<cls>\w+Tests)\.cs$", {"check": True, "test": "<cls>"}),
     (r"^tests/", {"check": True}),
@@ -66,11 +66,11 @@ RAW_RULES: list[tuple[str, dict]] = [
 
     # The checks and helpers themselves.
     (r"^tools/ui/(Ui|run)\.ps1$", {"ui": ["all"]}),
-    (r"^tools/ui/(snap|looks|prepare-headset-check|headset-sequence|hardware)\.ps1$|^tools/ui/(snap|contact-sheet)\.py$", {"note": "UI helper changed: run a quick smoke check via snap.py or its owning skill"}),
+    (r"^tools/ui/(headset-sequence|hardware)\.ps1$|^tools/ui/(snap|contact-sheet)\.py$", {"note": "UI helper changed: run a quick smoke check via snap.py or its owning skill"}),
     (r"^tools/ui/(?P<check>[a-z-]+)\.ps1$", {"ui": ["<check>"]}),
     (r"^tools/pretend\.ps1$", {"note": "Pretend walk changed: run the changed sections with -Only"}),
     (r"^tools/(resw|docs|which-checks|release-check|prepare-release|ship-test-build|analyse-recording)\.py$", {}),
-    (r"^(tools/|\.agents/|\.claude/|\.github/|\.git|TestResults/)", {}),
+    (r"^(tools/|\.agents/|\.github/|\.git|TestResults/)", {}),
 ]
 
 RULES = [(re.compile(pattern), needs) for pattern, needs in RAW_RULES]

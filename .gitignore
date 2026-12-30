@@ -12,8 +12,6 @@ evidence/
 *.log
 *.log.prev
 
-# Local tool settings
-.claude/*
-
-# Machine-specific notes for Claude
-CLAUDE.local.md
+# Python bytecode
+__pycache__/
+*.pyc

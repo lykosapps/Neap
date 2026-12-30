@@ -1,6 +1,6 @@
 ---
 name: screen-checks
-description: Check a Neap change on screen, sized to what changed, without taking the owner's screen. Use before running any screen check, pretend run, tools/ui/run.ps1, looks.ps1 or tools/pretend.ps1, when a change alters what a page shows, and before changing any on-screen text.
+description: Check a Neap change on screen, sized to what changed, without taking the owner's screen. Use before running any screen check, pretend run, tools/ui/run.ps1, tools/ui/snap.py or tools/pretend.ps1, when a change alters what a page shows, and before changing any on-screen text.
 ---
 
 # Screen checks
@@ -59,16 +59,13 @@ Its Windows steps still change the PC's volume, mute and audio format for a mome
   in about a minute and a half; `-Headset atlas` uses the pretend Atlas Air. It moves focus over the practice run's
   pipe, so it can run while the owner works. Colour contrast is also a test (`ThemeContrastTests`).
 - **`run.ps1 align`:** the alignment audit. It misreads Home's microphone tile (icon above its title) as 2 px off.
-- **`looks.ps1`:** draws every page in dark, light and high contrast in parallel per page (default `-Wait 8`) and
-  auto-stitches `looks-contact-sheet.png` unless `-NoSheet`. It does not publish when the build stamp is stale, unlike
-  `run.ps1`. Never use it for one page.
 - **`tools/check.sh` / `tools/check.ps1`:** build, tests, whitespace format and (on Windows) publish via the shared
   build stamp (`tools/publish-stamp.ps1`), one `ok` or `FAIL` line each. Pass `--fast [filter]` / `-Fast [-Filter ...]`
   on intermediate commits.
 - **`python3 tools/ui/snap.py --pages <csv|all>`:** cross-platform parallel snapshot across dark, light and high
   contrast (uses `xvfb-run` off `bin/Release` on Linux with no publish, and the published exe on Windows), auto-stitching
-  `<out>/contact-sheet.png` unless `--no-sheet`. Default `--wait 8` covers Equaliser loading its presets. `tools/ui/snap.ps1`
-  remains available for single-page Windows calls and now also auto-stitches a contact sheet unless `-NoSheet`.
+  `<out>/contact-sheet.png` unless `--no-sheet`. Default `--wait 8` covers Equaliser loading its presets. Use
+  `--pages all` for a full sweep across every page.
 - **`tools/pretend.ps1`:** the walk of every page and setting. `-Only Equaliser,ChatWheel` runs just those sections
   (names as it prints them, spaces left out); Connecting and the closing refusal check always run. A changed or
   failed section reruns alone; the whole walk only for a release or a change every page shares.

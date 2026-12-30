@@ -174,7 +174,7 @@
 
             <!--
                 Firmware edits stay out of sight until asked for: one can stop a
-                headset starting. Not in this release at all; see FirmwareEdit.Released.
+                headset starting. Offered on Windows; see FirmwareEdit.Released.
             -->
             <StackPanel x:Name="Advanced">
                 <TextBlock loc:Uid.Value="Settings_AdvancedHeading" Classes="sectionheader" />
