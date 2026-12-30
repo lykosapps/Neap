@@ -26,7 +26,7 @@ closing Swarm II.
   [issue 19](https://github.com/lykosapps/Neap/issues/19), one on Windows
   (`700X`) on [issue 34](https://github.com/lykosapps/Neap/issues/34). No
   Linux tester yet.
-- **Latest test build:** `0.6.1.4`, published 29 December 2026.
+- **Latest test build:** `0.6.1.5`, published 30 December 2026.
 
 ## Connection
 

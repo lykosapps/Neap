@@ -273,7 +273,7 @@ Needs tester reports, not the owner's headset.
 - **Other Swarm II headsets.** Both the Stealth 600 Gen 3 (600X and 600PC,
   issues #25 and #27) and the Stealth 700 Gen 3 (`700PC` `2262`/`2264` and
   `700X` `2251`/`2253`, issues #19 and #34) are behind `TestBuildOnly` in
-  four-number test builds (latest `0.6.1.4`, `700X` wired for `0.6.1.5`).
+  four-number test builds (latest `0.6.1.5`).
   Still needed: PlayStation (`600P`, `700P`) captures, remaining write
   confirmations in `docs/headsets/stealth-600-gen-3.md` and
   `docs/headsets/stealth-700-gen-3.md`, diagnosis of the second `700PC`
