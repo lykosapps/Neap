@@ -24,9 +24,11 @@ without being asked for that step. For four-number test builds, use the
 
 ## 2. Make it ready
 
-- **Version and changelog:** `<Version>` in `Directory.Build.props` matches the
-  newest heading in `CHANGELOG.md`, dated today in UTC, with nothing left under
-  Unreleased. These go in one commit.
+- **Version and changelog:** run `python3 tools/prepare-release.py X.Y.Z`
+  (use `--dry-run` first to preview) to bump `<Version>` in
+  `Directory.Build.props` and roll `## Unreleased` into today's UTC heading in
+  `CHANGELOG.md`. Commit both together. Use `--no-fetch` on `release-check.py`
+  for fast offline re-checks.
 - **Backlog:** the items `release-check.py` lists for before the tag are done,
   or the owner moves them.
 

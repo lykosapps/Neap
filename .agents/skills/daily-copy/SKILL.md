@@ -21,7 +21,8 @@ away, without asking. Changes to docs, tests or tools alone don't need it.
    powershell -ExecutionPolicy Bypass -File .agents\skills\daily-copy\update.ps1 -Target <try-it folder>
    ```
 
-   It publishes Release, stops only the copy running from that folder, copies
+   It reuses the publish when its build stamp matches HEAD (or publishes
+   Release), stops only the copy running from that folder, copies
    the publish over it, starts it again into the notification area as at
    sign-in (no window takes the screen), and reads
    the real app log from outside the desktop app's package.

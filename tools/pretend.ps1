@@ -6,7 +6,7 @@ through UI Automation, checking the commands it sends.
 .DESCRIPTION
 Launches the Release publish with --pretend, so nothing reaches a real
 headset or Windows' audio, and talks to the pretend headset over its pipe.
-Injected clicks do not reach WinUI content, so every control is operated
+Injected clicks do not reach Avalonia content, so every control is operated
 through UI Automation.
 
 For each setting control on each page it moves the control, then checks
@@ -311,7 +311,7 @@ function Screenshot([string]$name) {
     $bitmap = New-Object System.Drawing.Bitmap ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $dc = $graphics.GetHdc()
-    # 2 = PW_RENDERFULLCONTENT, which captures composed WinUI content.
+    # 2 = PW_RENDERFULLCONTENT, which captures composed Avalonia content.
     [NeapWindow]::PrintWindow($script:handle, $dc, 2) | Out-Null
     $graphics.ReleaseHdc($dc)
     $graphics.Dispose()

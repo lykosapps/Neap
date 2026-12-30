@@ -1,6 +1,6 @@
 # Headset checks for the redesign
 
-What the owner and Claude check together on the real Stealth Pro II before
+What the owner and assistant check together on the real Stealth Pro II before
 the redesign goes into main. The pretend headset and the screen checks have
 already covered everything here that a picture or a script can show; these
 are the parts only the hardware answers.

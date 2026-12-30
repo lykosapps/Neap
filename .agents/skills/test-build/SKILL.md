@@ -21,9 +21,8 @@ Never push or tag until the owner gives one go-ahead for shipping.
 
    This updates each tracker's `Latest test build:` line and matching `README.md`
    row, then runs `python3 tools/release-check.py --test-build X.Y.Z.N --allow-dirty`.
-3. Fix any `todo` items or plain-language warnings, then commit locally as
-   `lykosapps <224482331+lykosapps@users.noreply.github.com>` in UTC with no
-   `Co-Authored-By` trailer.
+3. Fix any `todo` items or plain-language warnings, then commit locally
+   following `AGENTS.md` (enforced by `tools/commit-msg`).
 
 ## 2. Draft any owner reply and ask once
 

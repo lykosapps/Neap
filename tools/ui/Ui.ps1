@@ -7,7 +7,7 @@ Shared helpers for the screen checks in this folder. Dot-source it:
 .DESCRIPTION
 Each check launches the published app with --pretend, so nothing reaches a
 real headset or Windows' audio, and drives it through UI Automation. Injected
-clicks do not reach WinUI content, so every control is operated through its
+clicks do not reach Avalonia content, so every control is operated through its
 UI Automation pattern.
 
 Three things here exist because they cost time before:
@@ -18,9 +18,9 @@ Three things here exist because they cost time before:
   - A picture is only kept if the screen was drawn. A black frame is retaken,
     and said so if it stays black.
 
-Run a check through run.ps1, not directly: it publishes if the sources are
-newer than the build, and runs the check from outside the Claude tools'
-package, where the screen is drawn.
+Run a check through run.ps1, not directly: it publishes when the build stamp
+is stale, and runs the check from outside the desktop app's package, where the
+screen is drawn.
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -48,8 +48,8 @@ $script:Exe = Join-Path $PSScriptRoot '..\..\src\Neap.Desktop\bin\Release\net10.
 $script:Out = Join-Path $PSScriptRoot '..\..\TestResults\ui'
 $script:Proc = $null; $script:Window = $null; $script:Handle = [IntPtr]::Zero
 
-# Whether this process runs inside an app package, as the Claude tools do. There
-# the screen is not drawn for a picture, and the app's folder is a copy.
+# Whether this process runs inside a desktop app package. Inside one, the
+# screen is not drawn for a picture, and the app's folder is virtualised.
 function Test-InPackage {
     $length = 0
     [NeapUi]::GetCurrentPackageFullName([ref]$length, $null) -ne 15700
