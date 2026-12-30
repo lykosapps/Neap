@@ -6,7 +6,15 @@
 # disk, so stage what you have checked.
 #
 # Install it once:
-#   cp tools/pre-commit .git/hooks/pre-commit
+#   cp tools/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+
+if [ -x "$HOME/.dotnet/dotnet" ]; then
+    export DOTNET_ROOT="$HOME/.dotnet"
+    case ":$PATH:" in
+        *":$HOME/.dotnet:"*) ;;
+        *) export PATH="$HOME/.dotnet:$PATH" ;;
+    esac
+fi
 
 cs=$(git diff --cached --name-only --diff-filter=ACMR -- '*.cs')
 fail=0

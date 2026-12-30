@@ -52,9 +52,13 @@ if [ -f "$root/Neap.Linux.slnf" ]; then
   dotnet restore "$root/Neap.Linux.slnf"
 fi
 
-if [ -d "$root/.git/hooks" ] && [ -f "$root/tools/pre-commit" ]; then
-  if [ ! -f "$root/.git/hooks/pre-commit" ] || ! cmp -s "$root/tools/pre-commit" "$root/.git/hooks/pre-commit"; then
-    cp "$root/tools/pre-commit" "$root/.git/hooks/pre-commit"
-    chmod +x "$root/.git/hooks/pre-commit"
-  fi
+if [ -d "$root/.git/hooks" ]; then
+  for hook in pre-commit commit-msg pre-push; do
+    if [ -f "$root/tools/$hook" ]; then
+      if [ ! -f "$root/.git/hooks/$hook" ] || ! cmp -s "$root/tools/$hook" "$root/.git/hooks/$hook"; then
+        cp "$root/tools/$hook" "$root/.git/hooks/$hook"
+        chmod +x "$root/.git/hooks/$hook"
+      fi
+    fi
+  done
 fi

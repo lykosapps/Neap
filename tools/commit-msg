@@ -1,0 +1,60 @@
+#!/bin/sh
+# Rejects commits with the wrong author/committer name or email, a non-UTC
+# timestamp offset, or a Co-Authored-By trailer. Reads the expected account
+# and author email from .tenon (falling back to git config tenon.account and
+# tenon.author), matching tools/pre-push.
+#
+# Install it once:
+#   cp tools/commit-msg .git/hooks/commit-msg && chmod +x .git/hooks/commit-msg
+
+msg_file="$1"
+root=$(git rev-parse --show-toplevel)
+
+stop() {
+    echo "commit-msg: stopped. $1" >&2
+    exit 1
+}
+
+setting() {
+    value=""
+    if [ -f "$root/.tenon" ]; then
+        value=$(sed -n "s/^$1[[:space:]]\{1,\}//p" "$root/.tenon" | head -n 1 | tr -d '[:space:]')
+    fi
+    [ -n "$value" ] || value=$(git config "tenon.$1")
+    echo "$value"
+}
+
+account=$(setting account)
+author=$(setting author)
+[ -n "$account" ] || stop "This project doesn't record its account. Add an 'account' line to .tenon."
+[ -n "$author" ] || stop "This project doesn't record its commit author. Add an 'author' line to .tenon."
+
+check_ident() {
+    label="$1"
+    ident="$2"
+    # Format: Name <email> epoch +HHMM
+    name=$(printf '%s\n' "$ident" | sed -e 's/ <.*$//')
+    email=$(printf '%s\n' "$ident" | sed -e 's/^[^<]*<//' -e 's/>.*$//')
+    offset=$(printf '%s\n' "$ident" | awk '{print $NF}')
+
+    [ "$name" = "$account" ] ||
+        stop "$label name is '$name', expected '$account'."
+    [ "$email" = "$author" ] ||
+        stop "$label email is '$email', expected '$author'."
+    [ "$offset" = "+0000" ] ||
+        stop "$label timezone offset is '$offset', expected '+0000' (commit with TZ=UTC)."
+}
+
+author_ident=$(git var GIT_AUTHOR_IDENT) || stop "Could not read GIT_AUTHOR_IDENT."
+committer_ident=$(git var GIT_COMMITTER_IDENT) || stop "Could not read GIT_COMMITTER_IDENT."
+
+check_ident "Author" "$author_ident"
+check_ident "Committer" "$committer_ident"
+
+if [ -n "$msg_file" ] && [ -f "$msg_file" ]; then
+    if grep -v '^#' "$msg_file" | grep -iqE '^[[:space:]]*co-authored-by:[[:space:]]*'; then
+        stop "Remove the Co-Authored-By trailer from the commit message."
+    fi
+fi
+
+exit 0
