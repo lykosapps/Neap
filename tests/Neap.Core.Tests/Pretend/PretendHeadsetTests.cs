@@ -573,4 +573,17 @@ public class PretendHeadsetTests
         Assert.Equal("60", slots[0].Control[2]);
         Assert.Equal("35", headset.Value(0x422));
     }
+
+    [Fact]
+    public void TheTransmitterAnswersTheLinkInquiryWhenOnAndOff()
+    {
+        var headset = new PretendHeadset { On = true };
+        using var client = new HeadsetClient(transport: headset.Open());
+
+        Assert.Equal(Core.Hid.LinkAnswer.Linked, client.ReadLinkState(Window).Answer);
+
+        headset.On = false;
+
+        Assert.Equal(Core.Hid.LinkAnswer.NotLinked, client.ReadLinkState(Window).Answer);
+    }
 }

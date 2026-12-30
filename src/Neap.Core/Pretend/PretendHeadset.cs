@@ -397,6 +397,8 @@ public sealed class PretendHeadset : IDeviceSource
             }
             else if (IsLoudnessCommand(frame))
                 Loudness(frame);
+            else if (IsLinkInquiry(frame))
+                ReplyLinkState();
             else if (IsFlashRead(frame))
                 ReplyFlash(frame);
             else if (IsTransmitterFlashRead(frame))
@@ -633,6 +635,16 @@ public sealed class PretendHeadset : IDeviceSource
 
     /// <summary>Whether a frame is the read of the transmitter's light level; see <see cref="TransmitterLight"/>.</summary>
     private static bool IsLightRead(byte[] frame) => frame.AsSpan().StartsWith(TransmitterLight.ReadFrame);
+
+    /// <summary>Whether a frame is a direct transmitter link check; see <see cref="LinkInquiry"/>.</summary>
+    private static bool IsLinkInquiry(byte[] frame) => frame.AsSpan().StartsWith(LinkInquiry.Frame);
+
+    /// <summary>Queues the transmitter's answer to a link check, whether or not the headset is on.</summary>
+    private void ReplyLinkState()
+    {
+        var message = new byte[] { Frames.RaceStart, Frames.RaceReply, 3, 0, 0x31, 0x99, _on ? (byte)1 : (byte)0 };
+        Fragment(message);
+    }
 
     /// <summary>Queues the transmitter's answer to a light read: the level it shows, as a little-endian number.</summary>
     /// <remarks>The transmitter answers itself, so it does whether or not the headset is on.</remarks>

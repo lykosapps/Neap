@@ -431,6 +431,75 @@ public class HeadsetClientTests
     }
 
     [Fact]
+    public void ReadLinkStateReturnsLinkedAndKeepsQueuedNotification()
+    {
+        var notify = Fragments("{\"UP\":\"BT\",\"KVP\":{\"310\":\"-42\"}}");
+        byte[] reply = [Core.Hid.HidControl.InReportId, 7, 0, 0x05, 0x5B, 3, 0, 0x31, 0x99, 1];
+        var padded = new byte[64];
+        reply.CopyTo(padded, 0);
+
+        var transmitter = new Scripted();
+        transmitter.Answer([.. notify, padded]);
+        using var client = new HeadsetClient(transport: transmitter);
+
+        var (answer, hex) = client.ReadLinkState(Slow);
+        var kept = Assert.Single(client.ReadOnce());
+
+        Assert.Equal(Core.Hid.LinkAnswer.Linked, answer);
+        Assert.Equal(Convert.ToHexString(reply), hex);
+        Assert.Equal(Core.Hid.LinkInquiry.Frame, transmitter.Sent[0]);
+        Assert.Equal("BT", kept.Category);
+        Assert.Equal("-42", kept.Values["310"].GetString());
+    }
+
+    [Fact]
+    public void ReadLinkStateReturnsNotLinkedOnZeroPayload()
+    {
+        byte[] reply = [Core.Hid.HidControl.InReportId, 7, 0, 0x05, 0x5B, 3, 0, 0x31, 0x99, 0];
+        var padded = new byte[64];
+        reply.CopyTo(padded, 0);
+
+        var transmitter = new Scripted();
+        transmitter.Answer([padded]);
+        using var client = new HeadsetClient(transport: transmitter);
+
+        var (answer, hex) = client.ReadLinkState(Slow);
+
+        Assert.Equal(Core.Hid.LinkAnswer.NotLinked, answer);
+        Assert.Equal("070700055B03003199", hex);
+    }
+
+    [Fact]
+    public void ReadLinkStateReturnsUnreadableWithHexOnUnexpectedPayload()
+    {
+        byte[] reply = [Core.Hid.HidControl.InReportId, 7, 0, 0x05, 0x5B, 3, 0, 0x31, 0x99, 2];
+        var padded = new byte[64];
+        reply.CopyTo(padded, 0);
+
+        var transmitter = new Scripted();
+        transmitter.Answer([padded]);
+        using var client = new HeadsetClient(transport: transmitter);
+
+        var (answer, hex) = client.ReadLinkState(Slow);
+
+        Assert.Equal(Core.Hid.LinkAnswer.Unreadable, answer);
+        Assert.Equal(Convert.ToHexString(reply), hex);
+    }
+
+    [Fact]
+    public void ReadLinkStateReturnsNoneOnTimeout()
+    {
+        var transmitter = new Scripted();
+        transmitter.Answer([]);
+        using var client = new HeadsetClient(transport: transmitter);
+
+        var (answer, hex) = client.ReadLinkState(Window);
+
+        Assert.Equal(Core.Hid.LinkAnswer.None, answer);
+        Assert.Equal("", hex);
+    }
+
+    [Fact]
     public void ATimedOutBlock2FollowUpReportsWhatWasHeard()
     {
         var block0 = Block2Frame(Encoding.ASCII.GetBytes("{\"OR\":\"Inf\",\"KVP\":{\"100\":\"10F5\","), number: 0, more: true, szx: 3, totalSize: 200);

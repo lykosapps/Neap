@@ -683,6 +683,39 @@ public sealed class HeadsetClient : IDisposable
     public int? ReadTransmitterLight(TimeSpan wait) =>
         Exchange(TransmitterLight.ReadFrame, report => TransmitterLight.LevelInReply(report), wait);
 
+    /// <summary>
+    /// Asks the transmitter directly whether the headset is linked to it,
+    /// keeping any notification that arrives while waiting; see <see cref="LinkInquiry"/>.
+    /// </summary>
+    /// <remarks>
+    /// The reply is matched on the raw report before the text event parser
+    /// sees it, as <see cref="Exchange{T}"/> does, so a wheel turn or button
+    /// press arriving meanwhile is set aside for <see cref="ReadOnce"/>.
+    /// </remarks>
+    /// <returns>The link answer, and the reply in hex without trailing zeros (empty on timeout).</returns>
+    public (LinkAnswer Answer, string Reply) ReadLinkState(TimeSpan wait)
+    {
+        var sinceWrite = Stopwatch.GetElapsedTime(_lastSet);
+        if (_lastSet != 0 && sinceWrite < AfterWrite) Thread.Sleep(AfterWrite - sinceWrite);
+        _transport.SendOutput(LinkInquiry.Frame);
+
+        var clock = Stopwatch.StartNew();
+        while (clock.Elapsed < wait)
+        {
+            var report = _transport.GetInput();
+            var answer = LinkInquiry.Answer(report);
+            if (answer != LinkAnswer.None)
+            {
+                _lastReport = report;
+                return (answer, Convert.ToHexString(report, 0, report.AsSpan().LastIndexOfAnyExcept((byte)0) + 1));
+            }
+            foreach (var evt in Ingest(report))
+                if (evt.Kind == "UP") _setAside.Add(evt);
+            Thread.Sleep(3);
+        }
+        return (LinkAnswer.None, "");
+    }
+
     /// <summary>Reads a run of flash from the headset or transmitter, or null when any part of it gives no reply; see <see cref="FlashRead"/>.</summary>
     /// <param name="address">Where the run starts.</param>
     /// <param name="length">How many bytes.</param>

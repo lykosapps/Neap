@@ -67,6 +67,22 @@ public sealed class HeadsetService : IDisposable
 
     private static readonly TimeSpan BeatWindow = TimeSpan.FromMilliseconds(700);
 
+    /// <summary>
+    /// How often to ask a wireless transmitter directly whether the headset is
+    /// still linked; <see cref="LinkCheckWindow"/> is how long to wait.
+    /// </summary>
+    /// <remarks>
+    /// The transmitter answers this itself in a few milliseconds, so power-off
+    /// is noticed well before two missed heartbeats. A transmitter that does
+    /// not answer, disagrees with the headset, or sends something unreadable
+    /// drops back to the heartbeat.
+    /// </remarks>
+    private static readonly TimeSpan LinkCheckEvery = TimeSpan.FromSeconds(2);
+
+    private static readonly TimeSpan LinkCheckWindow = TimeSpan.FromMilliseconds(250);
+
+    private static long LinkCheckTicks => (long)(LinkCheckEvery.TotalSeconds * Stopwatch.Frequency);
+
     /// <summary>How often to ask for the values the headset may not announce, one category each time.</summary>
     /// <remarks>
     /// Through the USB Transmitter the headset says nothing when the boom arm
@@ -796,6 +812,8 @@ public sealed class HeadsetService : IDisposable
         HeadsetClient? client = null;
         bool primed = false;
         long nextBeat = 0;
+        long nextLinkCheck = 0;
+        bool linkCheckEnabled = false;
         int unanswered = 0;
         int beats = 0;
         long nextWatch = 0, lastAsk = 0;
@@ -882,6 +900,8 @@ public sealed class HeadsetService : IDisposable
                     unanswered = 0;
                     beats = 0;
                     nextBeat = Stopwatch.GetTimestamp() + BeatTicks;
+                    linkCheckEnabled = route is Route.ChargingDock or Route.UsbTransmitter;
+                    nextLinkCheck = Stopwatch.GetTimestamp() + LinkCheckTicks;
                     ProbeLoudness(client);
                     ProbeLight(client);
                     ReadMonitoringBack(client);
@@ -933,6 +953,51 @@ public sealed class HeadsetService : IDisposable
                     Thread.Sleep(4);
                 }
 
+                // Ask a wireless transmitter directly whether the headset is
+                // still linked so power-off is noticed in a couple of seconds
+                // rather than after two missed heartbeats. Confirm with GSI
+                // before disconnecting so a disagreeing transmitter falls back
+                // cleanly to the heartbeat.
+                long checkAt = Stopwatch.GetTimestamp();
+                if (primed && client is not null && linkCheckEnabled && checkAt >= nextLinkCheck
+                    && checkAt - lastAsk >= AskGap.TotalSeconds * Stopwatch.Frequency)
+                {
+                    var (answer, reply) = client.ReadLinkState(LinkCheckWindow);
+                    lastAsk = Stopwatch.GetTimestamp();
+                    nextLinkCheck = lastAsk + LinkCheckTicks;
+
+                    if (answer == LinkAnswer.NotLinked)
+                    {
+                        Thread.Sleep(AskGap);
+                        var confirm = client.ReadCategory("GSI", BeatWindow);
+                        lastAsk = Stopwatch.GetTimestamp();
+                        if (confirm.Count == 0)
+                        {
+                            AppLog.Write("headset: the transmitter reported no headset linked and GSI gave no answer, so it reads as not connected");
+                            primed = false;
+                            Forget();
+                            Unreachable();
+                            LetGo(ref client);
+                        }
+                        else
+                        {
+                            if (Merge(confirm, authoritative: false)) SyncSwarmActive(client);
+                            AppLog.Write("headset: the transmitter reported not linked while the headset still answered, so power-off detection stays on the heartbeat");
+                            linkCheckEnabled = false;
+                        }
+                    }
+                    else if (answer == LinkAnswer.None)
+                    {
+                        AppLog.Write("headset: the transmitter did not answer the link check, so power-off detection stays on the heartbeat");
+                        linkCheckEnabled = false;
+                    }
+                    else if (answer == LinkAnswer.Unreadable)
+                    {
+                        AppLog.Write($"headset: the transmitter answered the link check with a reply Neap cannot read ({reply}), so power-off detection stays on the heartbeat");
+                        linkCheckEnabled = false;
+                    }
+                }
+
                 // A headset switched off sends nothing, and so does one
                 // sitting on the desk untouched: silence on its own proves
                 // nothing either way, so ask something cheap now and then.
@@ -940,7 +1005,7 @@ public sealed class HeadsetService : IDisposable
                 // behind a long read — but two in a row is.
                 // Not straight after another request, which it would drop.
                 long now = Stopwatch.GetTimestamp();
-                if (primed && now >= nextBeat
+                if (primed && client is not null && now >= nextBeat
                     && now - lastAsk >= AskGap.TotalSeconds * Stopwatch.Frequency)
                 {
                     // One request per beat, alternating GSI and Inf. The
