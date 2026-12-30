@@ -334,6 +334,7 @@ public partial class SettingsPage : UserControl
             AppVersion.Text = Strings.Format("Settings_AboutVersion", Release.Display(version));
             AppVersion.IsVisible = true;
         }
+        TestBuildNotice.IsOpen = HeadsetModels.IsTestBuild(AppInfo.Version);
 
         _stackedGap = NeapCard.RowSpacing;
         NeapCard.SizeChanged += (_, e) => OnCardSizeChanged(e.NewSize.Width);

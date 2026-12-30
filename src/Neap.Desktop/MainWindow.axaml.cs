@@ -64,12 +64,20 @@ public partial class MainWindow : Window
         };
         NavToggle.Click += (_, _) => Rail.IsPaneOpen = !Rail.IsPaneOpen;
 
+        bool testBuild = HeadsetModels.IsTestBuild(AppInfo.Version);
+        if (testBuild && AppInfo.Version is { } version)
+        {
+            BrandVersion.Text = Core.Updates.Release.Display(version);
+            BrandVersion.IsVisible = Rail.IsPaneOpen;
+        }
+
         // The profile switcher is one icon and the brand only its mark while the rail is icons only; both are in full whenever the rail is open, over the page too.
         Rail.PropertyChanged += (_, e) =>
         {
             if (e.Property != SplitView.IsPaneOpenProperty) return;
             Profile.Compact = !Rail.IsPaneOpen;
             BrandName.IsVisible = Rail.IsPaneOpen;
+            BrandVersion.IsVisible = Rail.IsPaneOpen && testBuild;
         };
         BrandName.Text = AppInfo.Name;
         Body.PageTransition = new EntranceTransition();

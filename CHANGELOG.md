@@ -27,11 +27,19 @@ stays in the commit history.
   ([#25](https://github.com/lykosapps/Neap/issues/25),
   [#27](https://github.com/lykosapps/Neap/issues/27)).
 - **Stealth 700 Gen 3 (test builds).** Added early support for the Stealth
-  700PC Gen 3 in test builds, including volume syncing with Windows, Mode
-  button options for Next equaliser preset, Noise gate on/off, and Chat Boost
-  on/off, lower-dial game and chat mix support without Swarm II's virtual audio
-  device, and the parametric equaliser
-  ([#19](https://github.com/lykosapps/Neap/issues/19)).
+  700PC Gen 3 and Stealth 700X Gen 3 in test builds, including volume syncing
+  with Windows, Mode button options for Next equaliser preset, Noise gate
+  on/off, and Chat Boost on/off, lower-dial game and chat mix support without
+  Swarm II's virtual audio device, and the parametric equaliser
+  ([#19](https://github.com/lykosapps/Neap/issues/19),
+  [#34](https://github.com/lykosapps/Neap/issues/34)).
+- **Test build version, update note, and launching newer copies.** Test builds
+  now show their version number beside "Neap" in the top-left corner and note
+  in **Settings** that test builds do not update automatically through Neap.
+  Opening a newer version of Neap while an older copy is running in the
+  background now replaces the older copy instead of bringing the older window
+  back, and re-checking during guided recording setup no longer crashes
+  ([#34](https://github.com/lykosapps/Neap/issues/34)).
 - **Guided capture power-cycle tracking.** The final power-cycle step now shows
   when Neap sees the headset switch off and reconnect, ignores routine wireless
   signal ticks during step checks, and logs connection changes in the saved

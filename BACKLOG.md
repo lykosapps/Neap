@@ -22,14 +22,6 @@ Needs only the code and the tests. Safe to do in one go.
   without effect: choosing the menu item inside the practice run, and
   waiting for the list to read as closed. Until it is found, run this check
   on the screen for a release.
-- **Launching a newer Neap focuses an older running copy** (issue #34).
-  `OneCopy` hands focus over its named pipe to whichever copy is already
-  running in the tray, so double-clicking a newly downloaded build silently
-  brings up the older version until the user quits or ends it.
-- **Guided recording preflight crash: `Cannot re-show a closed window`**
-  (issue #34, `0.6.1.4`). `RecordingDialogs.RunPreflight` called
-  `NeapDialog.Ask` → `ShowDialog` on a closed window (`NeapDialog.cs:142`,
-  `RecordingDialogs.cs:443`).
 
 ### From the review of 0.5.0's new features (13 November)
 
@@ -279,12 +271,12 @@ Needs tester reports, not the owner's headset.
 - **Firmware edits on Linux.** A Stealth Pro II owner on Linux runs headset
   check 44; once it passes, turn firmware edits on for Linux in a release.
 - **Other Swarm II headsets.** Both the Stealth 600 Gen 3 (600X and 600PC,
-  issues #25 and #27) and the Stealth 700 Gen 3 (`700PC`, `2262`/`2264`, issue
-  19) are behind `TestBuildOnly` in four-number test builds (latest `0.6.1.4`).
-  Stealth 700X Gen 3 (`2251`/`2253`, issue #34) now has a full Windows
-  recording ready to wire up. Still needed: PlayStation (`600P`, `700P`)
-  captures, remaining write confirmations in `docs/headsets/stealth-600-gen-3.md`
-  and `docs/headsets/stealth-700-gen-3.md`, diagnosis of the second `700PC`
+  issues #25 and #27) and the Stealth 700 Gen 3 (`700PC` `2262`/`2264` and
+  `700X` `2251`/`2253`, issues #19 and #34) are behind `TestBuildOnly` in
+  four-number test builds (latest `0.6.1.4`, `700X` wired for `0.6.1.5`).
+  Still needed: PlayStation (`600P`, `700P`) captures, remaining write
+  confirmations in `docs/headsets/stealth-600-gen-3.md` and
+  `docs/headsets/stealth-700-gen-3.md`, diagnosis of the second `700PC`
   unit that stayed `Quiet`, and a Stealth 500 owner capture.
 
 ## 7. Release and distribution
@@ -304,8 +296,6 @@ Needs tester reports, not the owner's headset.
 - Mode button presses that trigger actions on the PC.
 - **Where an imported parametric preset came from,** shown beside the preset
   (Equalizer APO or AutoEq, and the file).
-- **Show the app version next to "Neap" in the top-left header** (issue #34),
-  so the running version is visible at a glance without opening Settings.
 - **Export and import profiles and settings** (issue #34), saving user
   profiles (including each profile's equaliser) and app settings to a file
   for quick backup and restore.

@@ -127,7 +127,8 @@ Windows captures and SP2Tools `6.163.1646.0` firmware notes.
 - [x] Add `Swm` (`SSwm`) read verb, `0x500`–`0x540` registry entries, `SwarmChatWheel` (scoped `0x500 = 1` while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), `Feature.ChatWheel`, and `HasParametricBands = true` for the next test build.
 - [x] Publish test build `0.6.1.3` with `Swm`/`0x500` chat-dial support and `HasParametricBands = true`.
 - [ ] Ask the owner on issue 19 to test `0.6.1.3`: (1) lower dial moves Neap's Game and chat mix without Swarm's virtual audio device, (2) connecting produces no unwanted headset tone, (3) physical Superhuman Hearing button still toggles audibly while Neap runs, (4) quitting Neap leaves the physical Superhuman Hearing button working on its own, and (5) Parametric EQ changes sound as expected.
-- [ ] Add Stealth 700X Gen 3 PIDs (`2251`/`2253`) to `HeadsetModels.Stealth700Gen3` and confirm controls with the owner on issue 34.
+- [x] Add Stealth 700X Gen 3 PIDs (`2251`/`2253`) to `HeadsetModels.Stealth700Gen3`.
+- [ ] Confirm Stealth 700X Gen 3 controls and writes with the owner on issue 34 once the next test build (`0.6.1.5`) is published.
 - [ ] Follow up with the second Windows owner on issue 19 on why their `2262` stayed `Quiet`, and collect `700P` or Linux captures if available.
 
 ## Evidence

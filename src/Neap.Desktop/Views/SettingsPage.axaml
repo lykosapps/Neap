@@ -66,6 +66,13 @@
                 </Grid>
             </Border>
 
+            <c:Notice
+                x:Name="TestBuildNotice"
+                Margin="{StaticResource NeapSectionGap}"
+                loc:Uid.Value="Settings_TestBuildNotice"
+                Severity="Informational"
+                IsOpen="False" />
+
             <StackPanel Margin="{StaticResource NeapSectionGap}" Spacing="{StaticResource NeapSpaceS}">
                 <c:SettingsCard
                     x:Name="CheckForUpdatesCard"

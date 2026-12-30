@@ -15,11 +15,11 @@ internal static class Program
         // Two copies would both open the headset's channel and take each
         // other's replies, which reads as a headset that is "Connecting" for
         // ever.
-        using var one = OneCopy.Take();
+        // A launch at sign-in, or a pretend one kept behind, has nothing to show anyone.
+        bool quiet = Startup.LaunchedAtLogin || Pretend.Behind;
+        using var one = OneCopy.Take() ?? (!quiet ? OneCopy.TryTakeOver(AppInfo.Version) : null);
         if (one is null)
         {
-            // A launch at sign-in, or a pretend one kept behind, has nothing to show anyone.
-            bool quiet = Startup.LaunchedAtLogin || Pretend.Behind;
             if (!quiet) OneCopy.AskToShow();
             AppLog.Write(quiet
                 ? "started while already running: left the running copy alone"

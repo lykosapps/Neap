@@ -43,7 +43,9 @@ public partial class MainWindow : IDisposable
 
         // A second launch asks this copy for its window, and an update
         // restarts it, whether or not there is an icon.
-        OneCopy.Current?.ListenForShow(() => Dispatcher.UIThread.Post(Reveal));
+        OneCopy.Current?.ListenForShow(
+            () => Dispatcher.UIThread.Post(Reveal),
+            () => Dispatcher.UIThread.Post(Quit));
         AppServices.Updates.Installed += OnUpdateInstalled;
 
         // Without an icon to be got back by, the window closing closes the app,

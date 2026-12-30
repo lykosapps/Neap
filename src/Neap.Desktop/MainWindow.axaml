@@ -90,6 +90,11 @@
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource NeapTextBrush}"
                             VerticalAlignment="Center" />
+                        <TextBlock
+                            x:Name="BrandVersion"
+                            Classes="caption secondary"
+                            VerticalAlignment="Center"
+                            IsVisible="False" />
                     </StackPanel>
                 </Border>
                 <!--

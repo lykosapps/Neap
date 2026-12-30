@@ -328,12 +328,13 @@ public static class HeadsetModels
     /// <summary>The Stealth 700 Gen 3, from owners' Windows recordings (issue #19) and Turtle Beach's support pages.</summary>
     /// <remarks>
     /// <para>
-    /// The recorded PC edition (700PC: transmitter 2262, headset 2264) runs
-    /// firmware 6.163.1646.0 (the Atlas Air's) and answers for the same extra
-    /// groups (SHH, Prm, TX, NG, Swm) without SAF, 3DT or Ver. Unlike the Atlas
-    /// Air and 600 Gen 3, turning the upper dial moves 0x2A0 (WindowsVolume) with
-    /// Windows Speakers while 0x260 stays fixed, and 0x290 stays 0 on the
-    /// transmitter with simultaneous Bluetooth (0x310 RSSI and 0x340 live).
+    /// The recorded PC (700PC: transmitter 2262, headset 2264) and Xbox (700X:
+    /// transmitter 2251, headset 2253) editions both run firmware 6.163.1646.0
+    /// (the Atlas Air's) and answer for the same extra groups (SHH, Prm, TX,
+    /// NG, Swm) without SAF, 3DT or Ver. Unlike the Atlas Air and 600 Gen 3,
+    /// turning the upper dial moves 0x2A0 (WindowsVolume) with Windows Speakers
+    /// while 0x260 stays fixed, and 0x290 stays 0 on the transmitter with
+    /// simultaneous Bluetooth (0x310 RSSI and 0x340 live).
     /// </para>
     /// <para>
     /// Its Mode button (0xB20) maps 0 to next game equaliser preset, 1 to noise
@@ -352,6 +353,9 @@ public static class HeadsetModels
             // PC (700PC), issue #19
             ["2262"] = Piece.Transmitter,
             ["2264"] = Piece.Headset,
+            // Xbox (700X), issue #34
+            ["2251"] = Piece.Transmitter,
+            ["2253"] = Piece.Headset,
         },
         new HashSet<Feature>
         {

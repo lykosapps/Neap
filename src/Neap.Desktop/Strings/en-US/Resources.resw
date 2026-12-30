@@ -3020,4 +3020,10 @@
   <data name="Settings_AutoAudioMic.Description" xml:space="preserve">
     <value>Moves the default microphone to the headset and back.</value>
   </data>
+  <data name="Settings_TestBuildNotice.Title" xml:space="preserve">
+    <value>Test build</value>
+  </data>
+  <data name="Settings_TestBuildNotice.Message" xml:space="preserve">
+    <value>Test builds do not update automatically through Neap. Check GitHub for newer test builds or the next release.</value>
+  </data>
 </root>

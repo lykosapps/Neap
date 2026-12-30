@@ -383,83 +383,83 @@ public static partial class RecordingDialogs
 
         if (!accessDenied && !swarmRunning && connected) return PreflightChoice.Full;
 
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var action = new Notice { Severity = Severity.Warning };
-        var body = new StackPanel { Classes = { "dialogflow" }, MinWidth = 380, Children = { message, action } };
-        var dialog = new NeapDialog
-        {
-            Heading = Strings.Get("Guided_Title"),
-            Body = Scrolling(body),
-            CloseButtonText = Strings.Get("Dialog_Cancel"),
-        };
-
-        string mode = "";
-        void Paint()
-        {
-            accessDenied = AppServices.Headset.AccessDenied;
-            swarmRunning = AppServices.Swarm.Running;
-            connected = AppServices.Headset.Status.Link == Link.Connected;
-
-            if (accessDenied)
-            {
-                mode = "access";
-                message.Text = Strings.Get("Guided_PreflightAccess");
-                action.Severity = Severity.Warning;
-                action.Title = Strings.Get("Access_Title");
-                action.Message = Strings.Get(HeadsetAccess.CanAsk ? "Access_Message" : "Access_Manual");
-                action.ActionText = Strings.Get(HeadsetAccess.CanAsk ? "Access_Allow" : "Access_Copy");
-                action.IsOpen = true;
-                dialog.PrimaryButtonText = Strings.Get("Guided_PreflightAnyway");
-                dialog.SecondaryButtonText = Strings.Get("Guided_PreflightCheckAgain");
-            }
-            else if (swarmRunning)
-            {
-                mode = "swarm";
-                message.Text = Strings.Get("Guided_PreflightSwarm");
-                action.Severity = Severity.Warning;
-                action.Title = Strings.Get("Swarm_Title");
-                action.Message = Strings.Get(AppServices.Swarm.CloseFailed ? "Swarm_CloseFailed" : "Swarm_Message");
-                action.ActionText = Strings.Get(AppServices.Swarm.Closing ? "Swarm_Closing" : "Swarm_Close");
-                action.IsOpen = true;
-                dialog.PrimaryButtonText = Strings.Get("Guided_PreflightCheckAgain");
-                dialog.SecondaryButtonText = Strings.Get("Guided_PreflightAnyway");
-            }
-            else if (!connected)
-            {
-                mode = "offline";
-                message.Text = Strings.Get("Guided_PreflightNoConnection");
-                action.IsOpen = false;
-                dialog.PrimaryButtonText = Strings.Get("Guided_PreflightAnyway");
-                dialog.SecondaryButtonText = Strings.Get("Guided_PreflightCheckAgain");
-            }
-            else
-            {
-                mode = "ready";
-                action.IsOpen = false;
-                message.Text = Strings.Get("Guided_VolumeBody");
-                dialog.PrimaryButtonText = Strings.Get("Guided_PreflightStart");
-                dialog.SecondaryButtonText = null;
-            }
-        }
-
-        action.ActionInvoked += async (_, _) =>
-        {
-            if (mode == "access")
-            {
-                if (HeadsetAccess.CanAsk) await HeadsetAccess.Grant();
-                else if (TopLevel.GetTopLevel(dialog)?.Clipboard is { } clipboard)
-                    await clipboard.SetTextAsync(UdevRule.ManualCommand);
-            }
-            else if (mode == "swarm")
-            {
-                await AppServices.Swarm.Close();
-                await AppServices.Swarm.Check();
-            }
-            Paint();
-        };
-
         while (true)
         {
+            var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            var action = new Notice { Severity = Severity.Warning };
+            var body = new StackPanel { Classes = { "dialogflow" }, MinWidth = 380, Children = { message, action } };
+            var dialog = new NeapDialog
+            {
+                Heading = Strings.Get("Guided_Title"),
+                Body = Scrolling(body),
+                CloseButtonText = Strings.Get("Dialog_Cancel"),
+            };
+
+            string mode = "";
+            void Paint()
+            {
+                accessDenied = AppServices.Headset.AccessDenied;
+                swarmRunning = AppServices.Swarm.Running;
+                connected = AppServices.Headset.Status.Link == Link.Connected;
+
+                if (accessDenied)
+                {
+                    mode = "access";
+                    message.Text = Strings.Get("Guided_PreflightAccess");
+                    action.Severity = Severity.Warning;
+                    action.Title = Strings.Get("Access_Title");
+                    action.Message = Strings.Get(HeadsetAccess.CanAsk ? "Access_Message" : "Access_Manual");
+                    action.ActionText = Strings.Get(HeadsetAccess.CanAsk ? "Access_Allow" : "Access_Copy");
+                    action.IsOpen = true;
+                    dialog.PrimaryButtonText = Strings.Get("Guided_PreflightAnyway");
+                    dialog.SecondaryButtonText = Strings.Get("Guided_PreflightCheckAgain");
+                }
+                else if (swarmRunning)
+                {
+                    mode = "swarm";
+                    message.Text = Strings.Get("Guided_PreflightSwarm");
+                    action.Severity = Severity.Warning;
+                    action.Title = Strings.Get("Swarm_Title");
+                    action.Message = Strings.Get(AppServices.Swarm.CloseFailed ? "Swarm_CloseFailed" : "Swarm_Message");
+                    action.ActionText = Strings.Get(AppServices.Swarm.Closing ? "Swarm_Closing" : "Swarm_Close");
+                    action.IsOpen = true;
+                    dialog.PrimaryButtonText = Strings.Get("Guided_PreflightCheckAgain");
+                    dialog.SecondaryButtonText = Strings.Get("Guided_PreflightAnyway");
+                }
+                else if (!connected)
+                {
+                    mode = "offline";
+                    message.Text = Strings.Get("Guided_PreflightNoConnection");
+                    action.IsOpen = false;
+                    dialog.PrimaryButtonText = Strings.Get("Guided_PreflightAnyway");
+                    dialog.SecondaryButtonText = Strings.Get("Guided_PreflightCheckAgain");
+                }
+                else
+                {
+                    mode = "ready";
+                    action.IsOpen = false;
+                    message.Text = Strings.Get("Guided_VolumeBody");
+                    dialog.PrimaryButtonText = Strings.Get("Guided_PreflightStart");
+                    dialog.SecondaryButtonText = null;
+                }
+            }
+
+            action.ActionInvoked += async (_, _) =>
+            {
+                if (mode == "access")
+                {
+                    if (HeadsetAccess.CanAsk) await HeadsetAccess.Grant();
+                    else if (TopLevel.GetTopLevel(dialog)?.Clipboard is { } clipboard)
+                        await clipboard.SetTextAsync(UdevRule.ManualCommand);
+                }
+                else if (mode == "swarm")
+                {
+                    await AppServices.Swarm.Close();
+                    await AppServices.Swarm.Check();
+                }
+                Paint();
+            };
+
             Paint();
             var answer = await dialog.Ask(over);
             if (answer == DialogAnswer.None) return PreflightChoice.Cancel;
