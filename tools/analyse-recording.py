@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import re
 import sys
 from collections import Counter, OrderedDict
@@ -448,12 +449,133 @@ def format_digest(path: Path, data: dict) -> str:
     return "\n".join(lines)
 
 
+def write_tracker(data: dict, tracker_path: Path, model_name: str | None) -> None:
+    header = data["header"]
+    app = header.get("App", "")
+    system = header.get("System", "")
+    start = parse_snapshot(data["sections"].get("At the start", []))
+    plugged = start["plugged"]
+    vals = start["values"]
+    unread = start["unread"]
+    unnamed = [(k, v[1]) for k, v in vals.items() if v[0] == "not yet identified"]
+
+    if not model_name:
+        detected = detect_models(plugged)
+        if detected:
+            model_name = detected[0]
+        else:
+            named = next((re.search(r'"([^"]+)"', line) for line in plugged if '"' in line), None)
+            model_name = named.group(1) if named else "New headset"
+
+    tx_pids: list[str] = []
+    for line in plugged:
+        for m in PID_RE.finditer(line):
+            pid = m.group(1).upper()
+            if pid not in tx_pids:
+                tx_pids.append(pid)
+    tx_list = ", ".join(f"`{p}`" for p in tx_pids) if tx_pids else "unknown"
+    headset_pid = "unknown"
+    firmware = "unknown"
+    date_str = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    is_linux = bool(re.search(r"Linux|Debian|Ubuntu|Fedora|Nobara|Arch|CachyOS", system, re.IGNORECASE))
+    win_col = "Untried" if is_linux else "Seen"
+    lin_col = "Seen" if is_linux else "Untried"
+
+    def row_state(keys: tuple[str, ...], label: str | None = None) -> tuple[str, str, str]:
+        present = [k for k in keys if k in vals]
+        if not present:
+            return ("Untried", "Untried", "—")
+        key_text = label if label is not None else ", ".join(f"`0x{k}`" for k in present)
+        return (win_col, lin_col, key_text)
+
+    battery = row_state(("240",), "`0x240`")
+    volume = row_state(("2a0", "260"))
+    shh = row_state(("720", "730", "740", "800", "810", "820"))
+    mic = row_state(("600", "610"), "`0x600`, `0x610`")
+    eq = row_state(("1210", "1220"), "`0x1210`–`0x12B0`")
+    mic_eq = row_state(("1310", "1320"), "`0x1310`–`0x13B0`")
+    shutoff = row_state(("280",), "`0x280`")
+
+    lines = [
+        f"# {model_name}",
+        "",
+        f"Draft tracker generated from a recording on {date_str}. In test build only until confirmed.",
+        "",
+        f"- **Hardware:** transmitter {tx_list}; headset `{headset_pid}`; firmware {firmware}.",
+        "- **Turtle Beach's feature list:** <link to the Swarm II article>.",
+        f"- **Testers:** <Windows tester, Linux tester ({system})>, on <GitHub issue link>.",
+        "- **Latest test build:** none yet.",
+        "",
+        "## Connection",
+        "",
+        "| System | Neap connects | How sure | Next |",
+        "|---|---|---|---|",
+        "| Windows | Unknown | Untried | Needs a Windows recording. |",
+        f"| Linux | Unknown | {'Seen' if is_linux else 'Untried'} | Confirm reads and writes in a test build. |",
+        "",
+        "## Features",
+        "",
+        "### Audio",
+        "",
+        "| Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |",
+        "|---|---|---|---|---|---|---|---|",
+        f"| Master volume | Unknown | Yes | Hidden | {volume[0]} | {volume[1]} | {volume[2]} | Confirm which key mirrors system volume. |",
+        f"| Superhuman Hearing | Unknown | Unknown | Hidden | {shh[0]} | {shh[1]} | {shh[2]} | Confirm keys and ear test. |",
+        "",
+        "### Microphone",
+        "",
+        "| Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |",
+        "|---|---|---|---|---|---|---|---|",
+        f"| Microphone mute and level | Unknown | Yes | Hidden | {mic[0]} | {mic[1]} | {mic[2]} | Confirm mute switch and level. |",
+        "",
+        "### Equaliser",
+        "",
+        "| Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |",
+        "|---|---|---|---|---|---|---|---|",
+        f"| Game equaliser | Unknown | Yes | Hidden | {eq[0]} | {eq[1]} | {eq[2]} | Confirm presets and bands. |",
+        f"| Mic equaliser | Unknown | Yes | Hidden | {mic_eq[0]} | {mic_eq[1]} | {mic_eq[2]} | Confirm presets and bands. |",
+        "",
+        "### Additional settings",
+        "",
+        "| Feature | Turtle Beach | Neap can | Neap | Windows | Linux | Keys | Next |",
+        "|---|---|---|---|---|---|---|---|",
+        f"| Battery level | Unknown | Yes | Hidden | {battery[0]} | {battery[1]} | {battery[2]} | Confirm battery percentage. |",
+        f"| Auto shut-off | Unknown | Yes | Hidden | {shutoff[0]} | {shutoff[1]} | {shutoff[2]} | Confirm values. |",
+        "",
+        "## Problems",
+        "",
+        "| Problem | Found in | Status | Next |",
+        "|---|---|---|---|",
+        "",
+        "## Next",
+        "",
+        f"- [ ] Confirm the Swarm II feature list for {model_name}.",
+        f"- [ ] Resolve unnamed keys ({len(unnamed)} seen) and unanswered groups ({len(unread)} listed).",
+        "- [ ] Add model behind `TestBuildOnly = true` and publish a four-number test build.",
+        "",
+        "## Evidence",
+        "",
+        f"- {date_str} — Recording from {app} on {system}: {len(vals)} values read ({len(unnamed)} unnamed), {len(unread)} unread items.",
+    ]
+
+    tracker_path.parent.mkdir(parents=True, exist_ok=True)
+    tracker_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\nDraft tracker written to {tracker_path}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", help="One or more Neap recording files")
     parser.add_argument("--grep", metavar="PATTERN", help="Show lines matching regex across sections")
     parser.add_argument("--log-tail", type=int, metavar="N", help="Show the last N lines of == App log ==")
+    parser.add_argument("--write-tracker", type=Path, metavar="PATH", help="Write a draft headset tracker markdown file (single input file only)")
+    parser.add_argument("--model-name", metavar="NAME", help="Optional model name for --write-tracker")
     args = parser.parse_args()
+
+    if args.write_tracker is not None and len(args.files) != 1:
+        print("error: --write-tracker requires exactly one input recording file", file=sys.stderr)
+        return 2
 
     pattern = None
     if args.grep:
@@ -476,23 +598,25 @@ def main() -> int:
             print()
         if pattern is None and args.log_tail is None:
             print(format_digest(path, data))
-            continue
-        print(f"=== {path.name} ===")
-        if pattern is not None:
-            hits = 0
-            for sec_name, sec_lines in data["sections"].items():
-                for lineno, line in sec_lines:
-                    if pattern.search(line):
-                        print(f"[{sec_name}:{lineno}] {line}")
-                        hits += 1
-            print(f"({hits} match(es))")
-        if args.log_tail is not None:
-            log_lines = [line for _, line in data["sections"].get("App log", []) if line.strip()]
-            n = max(0, args.log_tail)
-            tail = log_lines[-n:] if n else []
-            print(f"-- App log tail ({len(tail)} of {len(log_lines)}) --")
-            for line in tail:
-                print(line)
+        else:
+            print(f"=== {path.name} ===")
+            if pattern is not None:
+                hits = 0
+                for sec_name, sec_lines in data["sections"].items():
+                    for lineno, line in sec_lines:
+                        if pattern.search(line):
+                            print(f"[{sec_name}:{lineno}] {line}")
+                            hits += 1
+                print(f"({hits} match(es))")
+            if args.log_tail is not None:
+                log_lines = [line for _, line in data["sections"].get("App log", []) if line.strip()]
+                n = max(0, args.log_tail)
+                tail = log_lines[-n:] if n else []
+                print(f"-- App log tail ({len(tail)} of {len(log_lines)}) --")
+                for line in tail:
+                    print(line)
+        if args.write_tracker is not None:
+            write_tracker(data, args.write_tracker, args.model_name)
     return rc
 
 

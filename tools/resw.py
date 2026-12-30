@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -24,6 +25,42 @@ SOURCE_DIRS = [
 KEY_LITERAL_RE = re.compile(r'"(?!PART_)([A-Z][A-Za-z]*_[A-Za-z]+)"')
 AVALONIA_UID_RE = re.compile(r'Uid\.Value="([^"]+)"')
 CODE_UID_RE = re.compile(r'Uid\.SetValue\([^,]+, "([^"]+)"\)')
+
+
+def read_raw(path: Path) -> tuple[bool, str, str]:
+    raw_bytes = path.read_bytes()
+    has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
+    text = raw_bytes[3:].decode("utf-8") if has_bom else raw_bytes.decode("utf-8")
+    nl = "\r\n" if "\r\n" in text else "\n"
+    return has_bom, text, nl
+
+
+def write_raw(path: Path, has_bom: bool, text: str) -> None:
+    ET.fromstring(text)
+    out_bytes = (b"\xef\xbb\xbf" if has_bom else b"") + text.encode("utf-8")
+    path.write_bytes(out_bytes)
+
+
+def format_entry(key: str, value: str, comment: str | None, nl: str) -> str:
+    escaped_name = escape(key, {'"': "&quot;"})
+    escaped_val = escape(value)
+    block = [
+        f'  <data name="{escaped_name}" xml:space="preserve">',
+        f"    <value>{escaped_val}</value>",
+    ]
+    if comment is not None:
+        block.append(f"    <comment>{escape(comment)}</comment>")
+    block.append("  </data>")
+    return nl.join(block) + nl
+
+
+def find_data_span(text: str, key: str) -> re.Match[str] | None:
+    escaped_name = escape(key, {'"': "&quot;"})
+    pattern = re.compile(
+        rf'^[ \t]*<data\b[^>]*\bname="{re.escape(escaped_name)}"[^>]*>.*?</data>[ \t]*(?:\r?\n)?',
+        re.MULTILINE | re.DOTALL,
+    )
+    return pattern.search(text)
 
 
 def load_entries(path: Path) -> list[tuple[str, str, str | None]]:
@@ -81,42 +118,153 @@ def cmd_get(args: argparse.Namespace) -> int:
     return 1
 
 
-def cmd_add(args: argparse.Namespace) -> int:
-    raw_bytes = args.file.read_bytes()
-    has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")
-    text = raw_bytes[3:].decode("utf-8") if has_bom else raw_bytes.decode("utf-8")
-    existing = {name for name, _, _ in load_entries(args.file)}
-    if args.key in existing:
-        print(f"error: key already exists: {args.key}", file=sys.stderr)
-        return 1
+def insert_entries(path: Path, items: list[tuple[str, str, str | None]]) -> int:
+    has_bom, text, nl = read_raw(path)
+    existing = {name for name, _, _ in load_entries(path)}
+    seen_batch: set[str] = set()
+    for key, _, _ in items:
+        if key in existing:
+            print(f"error: key already exists: {key}", file=sys.stderr)
+            return 1
+        if key in seen_batch:
+            print(f"error: duplicate key in batch: {key}", file=sys.stderr)
+            return 1
+        seen_batch.add(key)
 
-    nl = "\r\n" if "\r\n" in text else "\n"
-    escaped_name = escape(args.key, {'"': "&quot;"})
-    escaped_val = escape(args.value)
-    block = [
-        f'  <data name="{escaped_name}" xml:space="preserve">',
-        f"    <value>{escaped_val}</value>",
-    ]
-    if args.comment is not None:
-        block.append(f"    <comment>{escape(args.comment)}</comment>")
-    block.append("  </data>")
-    insert = nl.join(block) + nl
-
+    insert = "".join(format_entry(k, v, c, nl) for k, v, c in items)
     close_idx = text.rfind("</root>")
     if close_idx < 0:
-        print(f"error: missing </root> in {args.file}", file=sys.stderr)
+        print(f"error: missing </root> in {path}", file=sys.stderr)
         return 1
     prefix = text[:close_idx]
     if prefix and not prefix.endswith(("\n", "\r")):
         prefix += nl
     updated = prefix + insert + text[close_idx:]
+    write_raw(path, has_bom, updated)
+    return 0
 
-    # Validate XML before touching disk.
-    ET.fromstring(updated)
 
-    out_bytes = (b"\xef\xbb\xbf" if has_bom else b"") + updated.encode("utf-8")
-    args.file.write_bytes(out_bytes)
-    print(f"Added {args.key} to {args.file}")
+def cmd_add(args: argparse.Namespace) -> int:
+    rc = insert_entries(args.file, [(args.key, args.value, args.comment)])
+    if rc == 0:
+        print(f"Added {args.key} to {args.file}")
+    return rc
+
+
+def parse_batch_json(source: str) -> list[tuple[str, str, str | None]]:
+    raw = sys.stdin.read() if source == "-" else Path(source).read_text(encoding="utf-8")
+    data = json.loads(raw)
+    items: list[tuple[str, str, str | None]] = []
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if not isinstance(v, str):
+                raise ValueError(f"JSON dict value for {k!r} must be a string")
+            items.append((str(k), v, None))
+    elif isinstance(data, list):
+        for idx, row in enumerate(data):
+            if not isinstance(row, dict) or "key" not in row or "value" not in row:
+                raise ValueError(f"JSON list item #{idx} must be an object with 'key' and 'value'")
+            comment = row.get("comment")
+            if comment is not None and not isinstance(comment, str):
+                raise ValueError(f"JSON list item #{idx} 'comment' must be a string or null")
+            items.append((str(row["key"]), str(row["value"]), comment))
+    else:
+        raise ValueError("JSON input must be a dict of key->value or a list of {key, value, comment?}")
+    return items
+
+
+def cmd_add_batch(args: argparse.Namespace) -> int:
+    items: list[tuple[str, str, str | None]] = []
+    if args.json is not None:
+        try:
+            items.extend(parse_batch_json(args.json))
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+    for pair in args.pairs:
+        if "=" not in pair:
+            print(f"error: expected KEY=VALUE, got {pair!r}", file=sys.stderr)
+            return 2
+        key, value = pair.split("=", 1)
+        if not key:
+            print(f"error: empty key in {pair!r}", file=sys.stderr)
+            return 2
+        items.append((key, value, None))
+    if not items:
+        print("error: provide --json <path|-> and/or one or more KEY=VALUE arguments", file=sys.stderr)
+        return 2
+    rc = insert_entries(args.file, items)
+    if rc == 0:
+        print(f"Added {len(items)} entries to {args.file}")
+    return rc
+
+
+def cmd_set(args: argparse.Namespace) -> int:
+    has_bom, text, nl = read_raw(args.file)
+    match = find_data_span(text, args.key)
+    if match is None:
+        print(f"error: key not found: {args.key}", file=sys.stderr)
+        return 1
+    current_comment: str | None = None
+    if not args.clear_comment:
+        if args.comment is not None:
+            current_comment = args.comment
+        else:
+            existing_elem = ET.fromstring(match.group(0))
+            cmt = existing_elem.find("comment")
+            if cmt is not None:
+                current_comment = cmt.text or ""
+    replacement = format_entry(args.key, args.value, current_comment, nl)
+    updated = text[: match.start()] + replacement + text[match.end() :]
+    write_raw(args.file, has_bom, updated)
+    print(f"Updated {args.key} in {args.file}")
+    return 0
+
+
+def cmd_remove(args: argparse.Namespace) -> int:
+    has_bom, text, _ = read_raw(args.file)
+    missing: list[str] = []
+    for key in args.keys:
+        if find_data_span(text, key) is None:
+            missing.append(key)
+    if missing:
+        print(f"error: key(s) not found: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    updated = text
+    removed = 0
+    seen: set[str] = set()
+    for key in args.keys:
+        if key in seen:
+            continue
+        seen.add(key)
+        match = find_data_span(updated, key)
+        if match is not None:
+            updated = updated[: match.start()] + updated[match.end() :]
+            removed += 1
+    write_raw(args.file, has_bom, updated)
+    print(f"Removed {removed} entry(ies) from {args.file}")
+    return 0
+
+
+def cmd_rename(args: argparse.Namespace) -> int:
+    has_bom, text, _ = read_raw(args.file)
+    if args.old_key == args.new_key:
+        print("error: old and new key are identical", file=sys.stderr)
+        return 2
+    if find_data_span(text, args.new_key) is not None:
+        print(f"error: destination key already exists: {args.new_key}", file=sys.stderr)
+        return 1
+    match = find_data_span(text, args.old_key)
+    if match is None:
+        print(f"error: key not found: {args.old_key}", file=sys.stderr)
+        return 1
+    old_escaped = escape(args.old_key, {'"': "&quot;"})
+    new_escaped = escape(args.new_key, {'"': "&quot;"})
+    block = match.group(0)
+    new_block = block.replace(f'name="{old_escaped}"', f'name="{new_escaped}"', 1)
+    updated = text[: match.start()] + new_block + text[match.end() :]
+    write_raw(args.file, has_bom, updated)
+    print(f"Renamed {args.old_key} -> {args.new_key} in {args.file}")
     return 0
 
 
@@ -181,6 +329,28 @@ def main() -> int:
     p_add.add_argument("value")
     p_add.add_argument("--comment", default=None)
     p_add.set_defaults(func=cmd_add)
+
+    p_batch = sub.add_parser("add-batch", help="Append multiple entries in one validated write")
+    p_batch.add_argument("--json", metavar="PATH_OR_-", help="JSON file or '-' for stdin (list of {key,value,comment?} or dict)")
+    p_batch.add_argument("pairs", nargs="*", metavar="KEY=VALUE", help="Entries as KEY=VALUE arguments")
+    p_batch.set_defaults(func=cmd_add_batch)
+
+    p_set = sub.add_parser("set", help="Update an existing entry's value and optional comment in place")
+    p_set.add_argument("key")
+    p_set.add_argument("value")
+    cmt_group = p_set.add_mutually_exclusive_group()
+    cmt_group.add_argument("--comment", default=None)
+    cmt_group.add_argument("--clear-comment", action="store_true")
+    p_set.set_defaults(func=cmd_set)
+
+    p_rm = sub.add_parser("remove", help="Remove one or more entries in place")
+    p_rm.add_argument("keys", nargs="+")
+    p_rm.set_defaults(func=cmd_remove)
+
+    p_ren = sub.add_parser("rename", help="Rename a key in place")
+    p_ren.add_argument("old_key")
+    p_ren.add_argument("new_key")
+    p_ren.set_defaults(func=cmd_rename)
 
     p_check = sub.add_parser("check", help="Validate duplicates, missing keys/UIDs, and unused entries")
     p_check.set_defaults(func=cmd_check)

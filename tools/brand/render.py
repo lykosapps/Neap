@@ -156,7 +156,7 @@ def svg_files(root):
 
 
 def main():
-    root = Path.cwd()
+    root = Path(__file__).resolve().parent.parent.parent
     svg_files(root / "assets" / "brand")
     assets = root / "src" / "Neap.Desktop" / "Assets"
     app_sizes = (16, 20, 24, 32, 48, 64, 128, 256)

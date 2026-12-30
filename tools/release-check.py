@@ -169,6 +169,11 @@ def main() -> int:
         action="store_true",
         help="Treat uncommitted working-tree files as a note rather than a todo",
     )
+    parser.add_argument(
+        "--no-fetch",
+        action="store_true",
+        help="Skip git fetch and compare against cached origin/main",
+    )
     args = parser.parse_args()
 
     if args.test_build is not None:
@@ -201,9 +206,12 @@ def main() -> int:
             rep.todo(msg)
 
     print("== GitHub")
-    fetch = run_git("fetch", "-q", "origin")
-    if fetch.returncode != 0:
-        rep.todo("could not fetch from GitHub; check which GitHub account is signed in")
+    if args.no_fetch:
+        rep.note("skipped git fetch (--no-fetch); using cached origin/main")
+    else:
+        fetch = run_git("fetch", "-q", "origin")
+        if fetch.returncode != 0:
+            rep.todo("could not fetch from GitHub; check which GitHub account is signed in")
     ahead_raw = run_git("rev-list", "--count", "origin/main..main").stdout.strip()
     ahead = int(ahead_raw) if ahead_raw.isdigit() else 0
     behind = [line for line in run_git("log", "--format=%h %s", "main..origin/main").stdout.splitlines() if line]
