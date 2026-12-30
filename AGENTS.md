@@ -68,12 +68,13 @@ preparing code for experienced reviewers.
   running, from the change that adds the read, with a test. Never add it later
   after a tester reports the symptom. Before adding a headset, check every read
   it uses against this.
-- **Look before building or investigating.** Search `FINDINGS.md`,
-  `DECISIONS.md`, `BACKLOG.md`, and large source files over 30 KB (such as
-  `HeadsetService.cs` and `HeadsetClient.cs`) with `rg -n` plus targeted line
-  slices or a read-only `research` subagent first rather than opening whole
-  files in the main thread. Bugs and things for later go in `BACKLOG.md` when
-  reported; remove the line in the commit that fixes it.
+- **Look before building or investigating.** Slice files over ~12 KB with
+  `rg -n` plus targeted line ranges when only a section is needed. Search
+  `FINDINGS.md`, `DECISIONS.md`, `BACKLOG.md`, and large source files over
+  30 KB (such as `HeadsetService.cs` and `HeadsetClient.cs`) with `rg -n` plus
+  targeted line slices or a read-only `flash` `research` subagent first rather
+  than opening whole files in the main thread. Bugs and things for later go in
+  `BACKLOG.md` when reported; remove the line in the commit that fixes it.
 - **Never round-trip source through `Get-Content` and `Set-Content`.**
   Windows PowerShell re-encodes it and silently mangles non-ASCII text (an em
   dash becomes `â€”`). Edit files with an editor or the Edit tool.
@@ -83,8 +84,12 @@ preparing code for experienced reviewers.
 - **Test the build that ships.** Build in Release, run the tests, publish,
   relaunch the published copy. A Debug build proves nothing about Release.
 - **Check by running, not by reading.** Drive the app through UI Automation
-  (injected clicks do not reach the window's content) and take screenshots. When
-  reporting, say which findings were confirmed by running and which were not.
+  (injected clicks do not reach the window's content) and take screenshots.
+  When inspecting 2 or more screenshots (including Linux `--snapshot` checks,
+  not only Windows `screen-checks`), tile them into one image first with
+  `python3 tools/ui/contact-sheet.py` and open individual PNGs only when
+  zooming in on an issue. When reporting, say which findings were confirmed by
+  running and which were not.
 - **Screen checks follow the `screen-checks` skill:** sized to the change, run
   on a desktop of their own through `tools/pretend-quiet.ps1`, and only the
   parts that need the screen wait for the owner.
