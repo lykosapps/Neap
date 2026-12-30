@@ -143,7 +143,7 @@
                     <c:NavItem
                         x:Name="FirmwareNav"
                         loc:Uid.Value="Main_NavFirmware"
-                        Icon="{StaticResource IconUpdate}"
+                        Icon="{StaticResource IconRefresh}"
                         Page="firmware" />
                 </ListBox>
             </DockPanel>

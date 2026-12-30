@@ -67,7 +67,7 @@ public sealed class UpdateBar : UserControl
             Width = 16,
             Height = 16,
             VerticalAlignment = VerticalAlignment.Center,
-            Data = (Geometry)Application.Current!.FindResource("IconUpdate")!,
+            Data = (Geometry)Application.Current!.FindResource("IconRefresh")!,
             Classes = { "accentmark" },
         };
         AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);

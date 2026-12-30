@@ -628,5 +628,4 @@ public partial class EqualiserPanel : UserControl
         Response.IsHitTestVisible = !flat;
         FlatCaption.IsVisible = flat;
     }
-
 }

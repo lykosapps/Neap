@@ -80,7 +80,13 @@ def capture_one(
     out_file.unlink(missing_ok=True)
     env = dict(os.environ)
     # Pretend.Separate accepts only a plain folder name, never a path.
-    env["NEAP_PRETEND_FOLDER"] = f"{folder_prefix}-{page}-{theme}"
+    folder_name = f"{folder_prefix}-{page}-{theme}"
+    env["NEAP_PRETEND_FOLDER"] = folder_name
+    linux_pretend_dir: Path | None = None
+    if not sys.platform.startswith("win"):
+        xdg_data = os.environ.get("XDG_DATA_HOME")
+        data_root = Path(xdg_data) if xdg_data else (Path.home() / ".local" / "share")
+        linux_pretend_dir = data_root / "Neap" / folder_name
 
     cmd = []
     if xvfb is not None:
@@ -93,25 +99,29 @@ def capture_one(
 
     started = time.monotonic()
     try:
-        proc = subprocess.run(
-            cmd,
-            cwd=ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=max(90, wait_seconds + 60),
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        elapsed = time.monotonic() - started
-        return (page, theme, False, out_file, elapsed, "timed out")
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=max(90, wait_seconds + 60),
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            elapsed = time.monotonic() - started
+            return (page, theme, False, out_file, elapsed, "timed out")
 
-    elapsed = time.monotonic() - started
-    if out_file.is_file() and out_file.stat().st_size > 0:
-        return (page, theme, True, out_file, elapsed, "")
-    detail = (proc.stderr or proc.stdout).strip().splitlines()
-    msg = detail[-1] if detail else f"exit {proc.returncode}, no picture written"
-    return (page, theme, False, out_file, elapsed, msg)
+        elapsed = time.monotonic() - started
+        if out_file.is_file() and out_file.stat().st_size > 0:
+            return (page, theme, True, out_file, elapsed, "")
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        msg = detail[-1] if detail else f"exit {proc.returncode}, no picture written"
+        return (page, theme, False, out_file, elapsed, msg)
+    finally:
+        if linux_pretend_dir is not None and linux_pretend_dir.exists():
+            shutil.rmtree(linux_pretend_dir, ignore_errors=True)
 
 
 def main() -> int:

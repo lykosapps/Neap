@@ -11,6 +11,12 @@ namespace Neap.Services;
 
 public sealed partial class HeadsetService : IDisposable
 {
+    /// <summary>Whether the devices have been asked since the app started.</summary>
+    private bool _askedBefore;
+
+    /// <summary>How long each device is given the first time: longer than later, so a slow answer is not taken for silence.</summary>
+    private static readonly TimeSpan FirstAsk = TimeSpan.FromSeconds(3);
+
     /// <summary>Open the device the headset is actually behind, by asking each one.</summary>
     /// <remarks>
     /// <para>
@@ -31,12 +37,6 @@ public sealed partial class HeadsetService : IDisposable
     /// headset.
     /// </returns>
     /// <exception cref="DeviceNotFoundException">Nothing is plugged in at all.</exception>
-    /// <summary>Whether the devices have been asked since the app started.</summary>
-    private bool _askedBefore;
-
-    /// <summary>How long each device is given the first time: longer than later, so a slow answer is not taken for silence.</summary>
-    private static readonly TimeSpan FirstAsk = TimeSpan.FromSeconds(3);
-
     private HeadsetClient? Open(out int present)
     {
         bool denied = false;

@@ -10,8 +10,6 @@ namespace Neap.Services;
 
 public sealed partial class HeadsetService : IDisposable
 {
-    // -- the owner thread --------------------------------------------------
-
     private void Run()
     {
         HeadsetClient? client = null;

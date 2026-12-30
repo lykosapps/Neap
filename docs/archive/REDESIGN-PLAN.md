@@ -2,7 +2,7 @@
 
 The current position of Neap's redesign: what is being built next and in what
 order. How the screens should look and behave is in the
-[design principles](PRINCIPLES.md). Finished rounds are summarised in the log
+[design principles](../design/PRINCIPLES.md). Finished rounds are summarised in the log
 at the end.
 
 ## This round: a stronger look, and Home, Audio and Equaliser rebuilt
@@ -149,4 +149,4 @@ The orchestrator reviews every branch, merges it and runs the screen checks.
 - **Checked:** the screen checks, the accessibility walk, the pretend Atlas
   Air and pictures in three themes, with no new failures against the app
   before the redesign.
-- **Recorded** in `DECISIONS.md` under 17 October 2026.
+- **Recorded** in `DECISIONS-0.1-0.3.md` under 17 October 2026.

@@ -31,7 +31,7 @@ namespace Neap.Desktop.Controls;
 /// Save and Discard live in the menu, not as buttons sitting permanently in
 /// the bar: the "Edited" mark alone is enough to notice while tuning, and a
 /// person who is only trying things does not need to be asked on every
-/// change whether to keep it. See DECISIONS.md.
+/// change whether to keep it. See docs/archive/DECISIONS-0.1-0.3.md.
 /// </para>
 /// <para>
 /// New profile sits above the list of saved ones, not below: it answers the

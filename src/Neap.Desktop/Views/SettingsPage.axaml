@@ -70,7 +70,7 @@
                 <c:SettingsCard
                     x:Name="CheckForUpdatesCard"
                     loc:Uid.Value="Settings_CheckForUpdates"
-                    Icon="{StaticResource IconUpdate}">
+                    Icon="{StaticResource IconRefresh}">
                     <ToggleSwitch x:Name="CheckForUpdates" />
                 </c:SettingsCard>
                 <!--

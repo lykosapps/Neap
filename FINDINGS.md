@@ -1352,7 +1352,7 @@ transmitter built from Airoha's own reference designs. The earlier reading
 of this as encrypted was wrong; the high randomness was compression.
 
 Reading the firmware explains why the headset behaves as it does. Since
-16 October changing it is no longer ruled out (DECISIONS.md), and SP2Tools
+16 October changing it is no longer ruled out (docs/archive/DECISIONS-0.1-0.3.md), and SP2Tools
 has changed it on the owner's headset: the Mode button stepping through off,
 transparency and noise cancellation with a tone for each (F090), and the
 light going off on a disconnect (F071), both proven on the headset. They are

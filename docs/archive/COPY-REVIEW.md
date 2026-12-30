@@ -1,7 +1,7 @@
 # Copy review: Home, Audio, Microphone and the equaliser
 
 The words on the pages this round rebuilds, checked against the
-[copy principles](COPY.md). The owner has chosen which changes to keep, and
+[copy principles](../design/COPY.md). The owner has chosen which changes to keep, and
 every change below is now decided. Phase 3 applies them. Where a screen
 check looks for the old words, it is updated in the same commit.
 

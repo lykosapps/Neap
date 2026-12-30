@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Fast -Filter AudioAuto
 param(
     [switch]$NoPublish,
     [switch]$Fast,
-    [string]$Filter = '',
+    [Parameter(Position = 0)][string]$Filter = '',
     [switch]$Publish
 )
 $root = Split-Path $PSScriptRoot -Parent

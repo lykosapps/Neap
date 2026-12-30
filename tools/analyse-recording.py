@@ -469,8 +469,9 @@ def write_tracker(data: dict, tracker_path: Path, model_name: str | None) -> Non
 
     tx_pids: list[str] = []
     for line in plugged:
-        for m in PID_RE.finditer(line):
-            pid = m.group(1).upper()
+        vid_pids = [m.group(1).upper() for m in re.finditer(r"\b[0-9A-Fa-f]{4}:([0-9A-Fa-f]{4})\b", line)]
+        candidates = vid_pids if vid_pids else [m.group(1).upper() for m in PID_RE.finditer(line) if m.group(1).upper() != "10F5"]
+        for pid in candidates:
             if pid not in tx_pids:
                 tx_pids.append(pid)
     tx_list = ", ".join(f"`{p}`" for p in tx_pids) if tx_pids else "unknown"

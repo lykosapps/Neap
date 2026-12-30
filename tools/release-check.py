@@ -135,10 +135,14 @@ def check_privacy(rep: Reporter, ahead: int, test_build: bool) -> None:
     combined = "|".join(f"(?:{p})" for p in (GENERIC_PATTERNS + personal))
     ident_re = re.compile(combined, re.IGNORECASE)
     hits: list[str] = []
-    for line in run_git("diff", rng, "-U0").stdout.splitlines():
+    current_sha = ""
+    for line in run_git("log", "-p", "-U0", "--format=COMMIT %h", rng).stdout.splitlines():
+        if line.startswith("COMMIT "):
+            current_sha = line[7:].strip()
+            continue
         if line.startswith("+") and not line.startswith("+++") and ident_re.search(line):
-            hits.append(line.strip()[:120])
-    for line in run_git("log", rng, "--format=%B").stdout.splitlines():
+            hits.append(f"({current_sha}) {line.strip()[:120]}")
+    for line in run_git("log", rng, "--format=%h %B").stdout.splitlines():
         if ident_re.search(line):
             hits.append(line.strip()[:120])
 

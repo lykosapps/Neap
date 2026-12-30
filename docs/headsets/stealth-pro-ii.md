@@ -54,7 +54,7 @@ system tried with a real headset.
 | Active noise cancellation, level | Listed | Yes | Has | Confirmed | Confirmed | `0x760` | — |
 | Chat Boost (Bold, Dynamic, Active) | Listed, Waves driver only | Only with Neap's own sound processing | Missing | — | — | Waves software on the PC | Decide whether Neap should do it. |
 | Waves 3D (Games, Music, Movies) | Listed, Waves driver only | Only with Neap's own sound processing | Missing | — | — | Waves software on the PC | Not planned unless Neap does its own sound processing. |
-| High Bandwidth Audio (24-bit, 96 kHz) | Listed | Yes | Has | Confirmed | Missing | The PC's audio format | The dock's ring turns white once an app opens the microphone and purple again when anything plays at 96 kHz. Neap's switch to put it back at once is out of 0.3.0 (DECISIONS.md, 23 October). Linux has no format choice yet. |
+| High Bandwidth Audio (24-bit, 96 kHz) | Listed | Yes | Has | Confirmed | Missing | The PC's audio format | The dock's ring turns white once an app opens the microphone and purple again when anything plays at 96 kHz. Neap's switch to put it back at once is out of 0.3.0 (docs/archive/DECISIONS-0.1-0.3.md, 23 October). Linux has no format choice yet. |
 | Spatial sound | Not listed | Yes, on Windows | Has | Confirmed | Missing | Windows | Windows only. |
 
 ### Microphone

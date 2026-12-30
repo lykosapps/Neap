@@ -8,7 +8,7 @@ function Get-NeapBuildStamp {
     param([Parameter(Mandatory)][string]$Root)
     $head = (git -C $Root rev-parse HEAD 2>$null)
     if ($LASTEXITCODE -ne 0 -or -not $head) { $head = 'unknown' }
-    $statusLines = @(git -C $Root status --porcelain -- src Directory.Build.props CHANGELOG.md global.json Neap.sln 2>$null)
+    $statusLines = @(git -C $Root status --porcelain -uall -- src Directory.Build.props CHANGELOG.md global.json Neap.sln 2>$null)
     $parts = New-Object System.Collections.Generic.List[string]
     $parts.Add("head=$head")
     foreach ($line in ($statusLines | Sort-Object)) {
@@ -38,9 +38,8 @@ function Get-NeapBuildStamp {
 
 function Test-NeapPublishCurrent {
     param([Parameter(Mandatory)][string]$Root)
-    $pubDir = Join-Path $Root 'src\Neap.Desktop\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish'
-    $dll = Join-Path $pubDir 'Neap.Desktop.dll'
-    $stampFile = Join-Path $pubDir '.neap-publish-stamp'
+    $dll = Join-Path $Root 'src\Neap.Desktop\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\Neap.Desktop.dll'
+    $stampFile = Join-Path $Root 'src\Neap.Desktop\obj\Release\neap-publish.stamp'
     if (-not (Test-Path -LiteralPath $dll) -or -not (Test-Path -LiteralPath $stampFile)) {
         return $false
     }
@@ -54,8 +53,7 @@ function Publish-NeapWin64 {
         [Parameter(Mandatory)][string]$Root,
         [switch]$Force
     )
-    $pubDir = Join-Path $Root 'src\Neap.Desktop\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish'
-    $stampFile = Join-Path $pubDir '.neap-publish-stamp'
+    $stampFile = Join-Path $Root 'src\Neap.Desktop\obj\Release\neap-publish.stamp'
     if (-not $Force -and (Test-NeapPublishCurrent -Root $Root)) {
         Write-Host 'ok    publish 0s (up to date)'
         return $true
@@ -68,6 +66,7 @@ function Publish-NeapWin64 {
         return $false
     }
     $stamp = Get-NeapBuildStamp -Root $Root
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $stampFile)) | Out-Null
     [IO.File]::WriteAllText($stampFile, $stamp + "`n")
     Write-Host ("ok    publish {0:0}s" -f $clock.Elapsed.TotalSeconds)
     return $true

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 #       walk (list[str]), ui (list[str]), resw (bool), note (str).
 RAW_RULES: list[tuple[str, dict]] = [
     (r"^CHANGELOG\.md$", {"check": True, "ui": ["notes"]}),
+    (r"^assets/", {}),
     (r"^(docs/|BACKLOG|DECISIONS|FINDINGS|README|CONTRIBUTING|CLAUDE|AGENTS|LICENSE|THIRD-PARTY|packaging/|\.tenon)|\.md$", {}),
     (r"^(\.editorconfig|global\.json)$", {"check": True}),
     (r"^tests/Neap\.Core\.Tests/(?:.+/)?(?P<cls>\w+Tests)\.cs$", {"check": True, "test": "<cls>"}),
