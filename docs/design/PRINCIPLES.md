@@ -6,7 +6,7 @@ follows Avalonia's own guidance, linked from each rule. Where the two disagree,
 Neap's standards in `AGENTS.md` decide: WCAG 2.2 AA, light, dark and high
 contrast, and text in the resource file.
 
-The plan for getting there is in [REDESIGN-PLAN.md](REDESIGN-PLAN.md).
+The plan for getting there is in [REDESIGN-PLAN.md](../archive/REDESIGN-PLAN.md).
 
 ## The look in one paragraph
 

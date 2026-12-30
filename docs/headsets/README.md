@@ -17,8 +17,10 @@ keeps the evidence in full; these files are the working list.
 - Update it whenever something new arrives: a recording, a tester's reply, a
   finding from Swarm II or Turtle Beach's pages, or a test build.
 - Change the row, then add a line to **Evidence** saying what arrived and when.
+  When **Evidence** grows long, keep the five newest entries in the tracker and
+  move older ones verbatim to `docs/headsets/history/<model>.md`.
 - A public release carries only the features confirmed on that system; the
-  rest stay hidden or read only ([DECISIONS.md](../../DECISIONS.md), 8 October 2026).
+  rest stay hidden or read only ([DECISIONS-0.1-0.3.md](../archive/DECISIONS-0.1-0.3.md), 8 October 2026).
 
 ## What Turtle Beach says
 
