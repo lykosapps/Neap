@@ -13,24 +13,26 @@ for the next test build. The second Windows unit stayed `Quiet` even after
 closing Swarm II.
 
 - **Hardware:** PC edition (`700PC`): USB Transmitter `2262`, headset `2264`;
-  firmware `6.163.1646.0` on both, the same as the Atlas Air. A second
-  CrossPlay transmitter (`10F5:9000` in `0.6.1.2`, `10F5:2262` in `0.6.1.1`)
-  appeared in `Inf` (`0x180`–`0x1b0`) and `TX` (`0x450`–`0x490`). Xbox (`700X`)
-  and PlayStation (`700P`) PIDs not yet recorded. No charging dock seen.
+  Xbox edition (`700X`): USB Transmitter `2251`, headset `2253`; firmware
+  `6.163.1646.0` on both, the same as the Atlas Air. A second CrossPlay
+  transmitter (`10F5:9000` in `0.6.1.2` and `0.6.1.4`, `10F5:2262` in
+  `0.6.1.1`) appeared in `Inf` (`0x180`–`0x1b0`) and `TX` (`0x450`–`0x490`).
+  PlayStation (`700P`) PIDs not yet recorded. No charging dock seen.
 - **Turtle Beach's feature list:** Stealth 700 Gen 3 (Xbox) – Swarm II App
   (Desktop Version), updated 22 June 2026 (summarised in
   [FINDINGS.md](../../FINDINGS.md)). It says the firmware must first be
   updated from the mobile Swarm II before the desktop app can change settings.
-- **Testers:** two on Windows on
-  [issue 19](https://github.com/lykosapps/Neap/issues/19). No Linux tester
-  yet.
+- **Testers:** two on Windows (`700PC`) on
+  [issue 19](https://github.com/lykosapps/Neap/issues/19), one on Windows
+  (`700X`) on [issue 34](https://github.com/lykosapps/Neap/issues/34). No
+  Linux tester yet.
 - **Latest test build:** `0.6.1.4`, published 29 December 2026.
 
 ## Connection
 
 | System | Neap connects | How sure | Next |
 |---|---|---|---|
-| Windows | Yes, through USB Transmitter `2262` on one unit (including CoAP Block2 `Inf` with TX2 and reconnect after power cycle); a second Windows unit stayed Quiet even after closing Swarm II | Confirmed (28 December 2026) | Investigate why the second unit stayed Quiet (powered on, CrossPlay on PC transmitter, replug after Swarm II, or firmware update). |
+| Windows | Yes, through USB Transmitter `2262` (`700PC`, including CoAP Block2 `Inf` with TX2 and reconnect after power cycle) and read-only through `2251` (`700X`, unrecognised until added); a second `700PC` unit stayed Quiet even after closing Swarm II | Confirmed (28–30 December 2026) | Add `700X` (`2251`/`2253`) to `HeadsetModels.Stealth700Gen3`; investigate why the second `700PC` unit stayed Quiet (powered on, CrossPlay on PC transmitter, replug after Swarm II, or firmware update). |
 | Linux | Not yet tried | Untried | Needs a Linux owner. |
 
 ## Features
@@ -125,10 +127,12 @@ Windows captures and SP2Tools `6.163.1646.0` firmware notes.
 - [x] Add `Swm` (`SSwm`) read verb, `0x500`–`0x540` registry entries, `SwarmChatWheel` (scoped `0x500 = 1` while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), `Feature.ChatWheel`, and `HasParametricBands = true` for the next test build.
 - [x] Publish test build `0.6.1.3` with `Swm`/`0x500` chat-dial support and `HasParametricBands = true`.
 - [ ] Ask the owner on issue 19 to test `0.6.1.3`: (1) lower dial moves Neap's Game and chat mix without Swarm's virtual audio device, (2) connecting produces no unwanted headset tone, (3) physical Superhuman Hearing button still toggles audibly while Neap runs, (4) quitting Neap leaves the physical Superhuman Hearing button working on its own, and (5) Parametric EQ changes sound as expected.
-- [ ] Follow up with the second Windows owner on issue 19 on why their `2262` stayed `Quiet`, and collect `700X`/`700P` or Linux captures if available.
+- [ ] Add Stealth 700X Gen 3 PIDs (`2251`/`2253`) to `HeadsetModels.Stealth700Gen3` and confirm controls with the owner on issue 34.
+- [ ] Follow up with the second Windows owner on issue 19 on why their `2262` stayed `Quiet`, and collect `700P` or Linux captures if available.
 
 ## Evidence
 
+- 2026-12-30 — Third Windows owner (`700X`), `0.6.1.4` recording (`Neap recording 2026-12-30 10.05.41.txt`, Windows `10.0.19044`, 4 min 35 s, issue 34): confirmed Xbox edition USB Transmitter `2251` (`"Stealth 700X Gen 3"`, usage pages `000c` and `ff13`), headset `2253` at `0x110`, firmware `6.163.1646.0` on both, TX2 `10F5:9000` (`0x180`/`0x190`), `0x2A0` tracking volume (`72 → 54`, `0x260 = 62`), `0xA20 = 1` with lower dial moving `0x630` (Mic Monitoring level, `100 → 85`, reported as `ai_noise_reduction` while unrecognised), `0x600`/`0x620` boom mute toggling live, `0xB20 = 0` cycling Game EQ presets `1`–`4`, `0x800`/`0x830` SHH toggling live (`0x810` `0 → 2`, `0x820` `60 → 22`), `0x430` transmitter light `20 → 10`, `0x710` noise gate `50 → 65`, `0xC00` voice prompt level `2 → 3`, `0x2B0 = 86` / `0x2C0 = 50`, `Speakers (Stealth 700X Gen 3)` at `24-bit, 48 kHz` / mic `16-bit, 48 kHz`, clean power-cycle reconnect, and `SAF`/`3DT`/`Ver` unanswered; app log also captured a `RecordingDialogs.RunPreflight` crash (`Cannot re-show a closed window`, logged in `BACKLOG.md`).
 - 2026-12-29 — Published test build `0.6.1.3` with `Swm` (`SSwm`), `0x500`–`0x540` registry entries, `SwarmChatWheel` (`0x500 = 1` only while `0xA20 = 2`, cleared on release, `0x530 → 0x800` forwarding), `Feature.ChatWheel` on Stealth 600 and 700 Gen 3, and `HasParametricBands = true` on Stealth 700 Gen 3.
 - 2026-12-29 — First Windows owner, `0.6.1.2` recording (`Neap recording 2026-12-28 19.00.02.txt`, 2 min 3 s, issue 19): Block2 `Inf` read all 12 keys with TX2 `10F5:9000` and cleared live on `UP/Inf` (`0x180`/`0x190`) with no timeouts; `0xB20` persisted at `0` across power cycle and cycled all 4 factory Game EQ presets live; `0x2A0` tracked Windows Speakers (`44%–48%`), `0x600`/`0x620` boom mute and `0x800`/`0x830` SHH toggled live; stock `0x500B` bands logged (`31.5 Hz`, width `1.414`, filter `4`, band 6 `1000 Hz`); sidetone read `-96.0 dB` (`0x630 = 0`); `RACE 0x0000` returned `wheels 44, 1, 0`; sound matched `Speakers`/`Microphone (Stealth 700PC Gen 3)`, mic meter listened, `24-bit, 96 kHz` applied, on-screen mix found apps (`steam`, `VBANReceptor`, `XboxPcApp`, `firefox`); power cycle reconnected cleanly; `0xA20 = 2` emitted no events without `0x500`. Owner reported all controls worked except the chat dial.
 - 2026-12-29 — Published test build `0.6.1.2` with Stealth 700PC Gen 3 (`2262`/`2264`) behind `TestBuildOnly`, `ModeAction.ChatBoost`, and CoAP Block2 multi-block reads; the first Windows owner noted on issue 19 that they actively use CrossPlay switching to a PS5.
