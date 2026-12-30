@@ -4,10 +4,10 @@ Runs one of the screen checks in this folder against the published app in
 pretend mode.
 
 .DESCRIPTION
-Publishes first if any source file is newer than the build. If it is run from
-inside an app package, as the Claude tools are, it starts itself again outside
-it, where the screen is drawn and pictures are not black, and follows the
-log as it grows. Logs and pictures go in TestResults\ui.
+Publishes first when the build stamp is stale. If it is run from inside an
+app package, it starts itself again outside it, where the screen is drawn and
+pictures are not black, and follows the log as it grows. Logs and pictures go
+in TestResults\ui.
 
 Only one practice run of the app can be open at a time, so run one check at a
 time.
@@ -42,15 +42,22 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $root 'tools\publish-stamp.ps1')
 
-# Every check, one after another. Only one practice run of the app can be open
-# at a time, so they never overlap.
+# Publishes when the git-state build stamp differs from the last publish, so a
+# check never runs against stale binaries and never republishes unchanged code.
+function Publish-IfStale {
+    if (-not (Publish-NeapWin64 -Root $root)) { throw 'the publish failed' }
+}
+
+# Every check, one after another. Publish once up front so each child skips it.
 if ($Check -eq 'all') {
+    if (-not $NoPublish) { Publish-IfStale }
     $worst = 0
     foreach ($name in 'banner', 'notes', 'settings', 'profiles', 'lists', 'mini', 'overlay', 'parametric-screen', 'parametric-presets', 'parametric-home', 'parametric-follow', 'parametric-on', 'firmware') {
         Write-Host "### $name"
         # A check that stops on an error fails, and the next one still runs.
-        try { & $PSCommandPath $name -TimeoutSeconds $TimeoutSeconds; $code = $LASTEXITCODE }
+        try { & $PSCommandPath $name -TimeoutSeconds $TimeoutSeconds -NoPublish; $code = $LASTEXITCODE }
         catch { Write-Host "  FAIL  $name stopped: $_" -ForegroundColor Red; $code = 1 }
         $worst = [Math]::Max($worst, $code)
     }
@@ -67,26 +74,6 @@ public static class NeapRun {
 }
 '@
 function Test-InPackage { $length = 0; [NeapRun]::GetCurrentPackageFullName([ref]$length, $null) -ne 15700 }
-
-# Publishes when a source file is newer than the build, so a check is never run
-# against what was built before the last change.
-function Publish-IfStale {
-    $dll = Join-Path $root 'src\Neap.Desktop\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\Neap.Desktop.dll'
-    $newest = Get-ChildItem (Join-Path $root 'src') -Recurse -File -Include *.cs, *.axaml, *.resw, *.csproj |
-        Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    $props = Get-Item (Join-Path $root 'Directory.Build.props')
-    # The changelog is built in, for What's new.
-    $notes = Get-Item (Join-Path $root 'CHANGELOG.md')
-    $changed = [Math]::Max([Math]::Max($newest.LastWriteTime.Ticks, $props.LastWriteTime.Ticks), $notes.LastWriteTime.Ticks)
-    if ((Test-Path $dll) -and (Get-Item $dll).LastWriteTime.Ticks -ge $changed) {
-        Write-Host 'the build is up to date'
-        return
-    }
-    Write-Host 'publishing, since a source file is newer than the build'
-    dotnet publish (Join-Path $root 'src\Neap.Desktop') -c Release -r win-x64 -f net10.0-windows10.0.19041.0 --self-contained --nologo -v:q
-    if ($LASTEXITCODE -ne 0) { throw 'the publish failed' }
-}
 
 # Run through pretend-quiet, a check is -Inside with nothing outside it having
 # published, so it publishes here.

@@ -22,15 +22,20 @@ The try-it folder. projects/neap/RULES.md in antigravity-profile names it.
 .PARAMETER WaitSeconds
 How long to wait for the headset to connect after the restart.
 
+.PARAMETER ForcePublish
+Run dotnet publish even if the existing publish stamp matches HEAD.
+
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File .agents\skills\daily-copy\update.ps1 -Target D:\neap\build
+powershell -ExecutionPolicy Bypass -File .agents\skills\daily-copy\update.ps1 -Target C:\path\to\neap\build
 #>
 param(
     [Parameter(Mandatory)][string]$Target,
-    [int]$WaitSeconds = 60
+    [int]$WaitSeconds = 60,
+    [switch]$ForcePublish
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+. (Join-Path $root 'tools\publish-stamp.ps1')
 $Target = (Resolve-Path $Target).Path
 # A folder unzipped from a release runs Neap.exe, the name the release gives
 # the program, and the Startup shortcut points at it, so it keeps that name.
@@ -41,8 +46,7 @@ git -C $root merge-base --is-ancestor main HEAD
 if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL  this checkout is behind main; the try-it copy would go backwards'; exit 1 }
 $commit = git -C $root log -1 --format='%h %s'
 
-dotnet publish (Join-Path $root 'src\Neap.Desktop') -c Release -r win-x64 -f net10.0-windows10.0.19041.0 --self-contained --nologo -v quiet
-if ($LASTEXITCODE -ne 0) { Write-Host 'FAIL  publish failed'; exit 1 }
+if (-not (Publish-NeapWin64 -Root $root -Force:$ForcePublish)) { exit 1 }
 $publish = Join-Path $root 'src\Neap.Desktop\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish'
 
 # Only the copy in the try-it folder: other sessions' copies and practice runs are left alone.

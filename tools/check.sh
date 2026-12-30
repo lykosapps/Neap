@@ -18,11 +18,13 @@ Usage: tools/check.sh [--fast [filter]]
 Runs build, tests, and whitespace formatting check in Release mode.
   --fast [filter]  Incremental build, optional test class filter, and
                    whitespace check on changed .cs files only.
+  --restore        Force NuGet restore before building.
   -h, --help       Show this help text.
 EOF
 }
 
 fast=0
+force_restore=0
 filter=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -32,6 +34,9 @@ while [ $# -gt 0 ]; do
         filter="$2"
         shift
       fi
+      ;;
+    --restore)
+      force_restore=1
       ;;
     -h|--help)
       usage
@@ -75,7 +80,53 @@ run_step() {
   printf 'ok    %s %ds\n' "$name" "$elapsed"
 }
 
-run_step build dotnet build "$solution" -c Release --nologo -v:q
+can_skip_restore() {
+  [ "$force_restore" -eq 0 ] || return 1
+  local assets=(
+    "$root/src/Neap.Core/obj/project.assets.json"
+    "$root/src/Neap.Services/obj/project.assets.json"
+    "$root/src/Neap.Desktop/obj/project.assets.json"
+    "$root/src/Neap.Probe/obj/project.assets.json"
+    "$root/tests/Neap.Core.Tests/obj/project.assets.json"
+  )
+  local a
+  for a in "${assets[@]}"; do
+    [ -f "$a" ] || return 1
+  done
+  local meta
+  for meta in "$root/Directory.Build.props" "$root/global.json" "$solution" \
+              "$root"/src/*/*.csproj "$root"/tests/*/*.csproj; do
+    [ -f "$meta" ] || continue
+    for a in "${assets[@]}"; do
+      if [ "$meta" -nt "$a" ]; then
+        return 1
+      fi
+    done
+  done
+  return 0
+}
+
+build_step() {
+  if can_skip_restore; then
+    local out rc
+    set +e
+    out="$(dotnet build "$solution" -c Release --no-restore --nologo -v:q 2>&1)"
+    rc=$?
+    set -e
+    if [ "$rc" -eq 0 ]; then
+      return 0
+    fi
+    if printf '%s' "$out" | grep -q 'NETSDK1004'; then
+      dotnet build "$solution" -c Release --nologo -v:q
+      return $?
+    fi
+    printf '%s\n' "$out"
+    return "$rc"
+  fi
+  dotnet build "$solution" -c Release --nologo -v:q
+}
+
+run_step build build_step
 
 if [ "$fast" -eq 1 ] && [ -n "$filter" ]; then
   if [[ "$filter" != *'*'* && "$filter" != *'.'* ]]; then

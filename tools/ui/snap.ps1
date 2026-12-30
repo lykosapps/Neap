@@ -47,13 +47,13 @@ param(
     [string]$Out = '',
     [int]$Wait = 8,
     [string]$Folder = '',
-    [string[]]$More = @()
+    [string[]]$More = @(),
+    [switch]$NoSheet
 )
 if (-not $Exe) { $Exe = Join-Path $PSScriptRoot '..\..\src\Neap.Desktop\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish\Neap.Desktop.exe' }
 if (-not $Out) { $Out = Join-Path $PSScriptRoot '..\..\TestResults\ui\snap' }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
-if ($Folder) { $env:NEAP_PRETEND_FOLDER = $Folder }
 
 # All themes at once, each in a pretend folder of its own, so the settle time is paid once.
 $runs = foreach ($name in $Theme -split ',' | ForEach-Object { $_.Trim() }) {
@@ -71,9 +71,20 @@ $runs = foreach ($name in $Theme -split ',' | ForEach-Object { $_.Trim() }) {
 }
 
 $failed = 0
+$made = @()
 foreach ($run in $runs) {
     if (-not $run.Process.WaitForExit(90000)) { $run.Process.Kill(); Write-Host "FAIL  $Page in $($run.Name) did not finish its picture"; $failed++ }
-    elseif (Test-Path $run.File) { Write-Host "ok    $($run.File)" }
+    elseif (Test-Path $run.File) { Write-Host "ok    $($run.File)"; $made += $run.File }
     else { Write-Host "FAIL  $Page in $($run.Name) made no picture"; $failed++ }
+}
+if (-not $NoSheet -and $made.Count -ge 2) {
+    $py = Get-Command python3 -ErrorAction SilentlyContinue
+    if (-not $py) { $py = Get-Command python -ErrorAction SilentlyContinue }
+    if ($py) {
+        $sheet = Join-Path $Out 'contact-sheet.png'
+        $helper = Join-Path $PSScriptRoot 'contact-sheet.py'
+        & $py.Source $helper @made --out $sheet
+        if ($LASTEXITCODE -eq 0) { Write-Host "sheet $sheet" }
+    }
 }
 exit $(if ($failed) { 1 } else { 0 })
