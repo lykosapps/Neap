@@ -14,7 +14,6 @@ evidence/
 
 # Local tool settings
 .claude/*
-!.claude/skills/
 
 # Machine-specific notes for Claude
 CLAUDE.local.md

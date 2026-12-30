@@ -5,16 +5,17 @@ description: Get Neap ready to release and find what stands between main and a t
 
 # Release
 
-The owner tags, pushes and publishes. This skill gets main ready and says what
-is left. Never push, tag, publish or merge into `main` without being asked for
-that step.
+This skill gets `main` ready, reports what is left, and carries out the push
+and tag once the owner approves. Never push, tag, publish or merge into `main`
+without being asked for that step. For four-number test builds, use the
+`test-build` skill.
 
 ## 1. Where it stands
 
 - **Run the read-only check first** (in the main checkout, on `main`):
 
   ```
-  powershell -ExecutionPolicy Bypass -File tools\release-check.ps1
+  python3 tools/release-check.py
   ```
 
   It changes nothing. Each line is `ok`, `todo` or `note`. A failed fetch means
@@ -26,7 +27,7 @@ that step.
 - **Version and changelog:** `<Version>` in `Directory.Build.props` matches the
   newest heading in `CHANGELOG.md`, dated today in UTC, with nothing left under
   Unreleased. These go in one commit.
-- **Backlog:** the items `release-check.ps1` lists for before the tag are done,
+- **Backlog:** the items `release-check.py` lists for before the tag are done,
   or the owner moves them.
 
 ## 3. The checks a release needs
@@ -44,15 +45,20 @@ the time before starting: together they take about half an hour.
 
 A failed part is fixed and rerun alone, never the whole batch.
 
-## 4. Hand over
+## 4. Approval and ship
 
-- **Rerun `release-check.ps1`.** It should end with nothing to do.
-- **Give the owner the steps they run,** each in its own block: merge into
-  `main` if the work is on a branch, push `main`, then push the tag
-  `v<version>`. Pushing the tag starts `.github/workflows/release.yml`, which
-  builds and publishes the release.
-- **Test builds** carry a fourth number (`0.4.1.1`) and are published as
-  pre-releases.
-- **Windows PowerShell has no `&&`:** chain steps with `; if ($?) { ... }`.
+- **Rerun `python3 tools/release-check.py`.** It should end with nothing to do.
+- **Ask once for approval** to push `main`, tag `v<version>`, push the tag, and
+  watch `.github/workflows/release.yml` build and publish the release.
+- **Once approved, carry it through:**
+
+  ```bash
+  git push origin main && git tag v<version> && git push origin v<version>
+  ```
+
+  Then locate and watch the triggered `Release` workflow with `gh run list` and
+  `gh run watch <id> --exit-status`.
+- **Test builds** carry a fourth number (`0.6.1.5`) and are published as
+  pre-releases using `tools/ship-test-build.py` (see the `test-build` skill).
 - **Editing a published release** needs the project's GitHub account signed in
   (`gh auth status`, then `gh auth switch`); switch back afterwards.

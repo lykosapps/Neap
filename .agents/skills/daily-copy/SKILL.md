@@ -11,14 +11,14 @@ away, without asking. Changes to docs, tests or tools alone don't need it.
 
 ## Steps
 
-1. **Find the folder.** `CLAUDE.local.md` in the main checkout names the try-it
-   folder. If none is named, ask; never guess one.
+1. **Find the folder.** `projects/neap/RULES.md` in `antigravity-profile` names
+   the try-it folder. If none is named, ask; never guess one.
 2. **Commit first.** The script refuses uncommitted work, and refuses a
    checkout behind `main`, so the copy never goes backwards.
 3. **Run it**, in the background (publishing takes a minute or two):
 
    ```
-   powershell -ExecutionPolicy Bypass -File .claude\skills\daily-copy\update.ps1 -Target <try-it folder>
+   powershell -ExecutionPolicy Bypass -File .agents\skills\daily-copy\update.ps1 -Target <try-it folder>
    ```
 
    It publishes Release, stops only the copy running from that folder, copies

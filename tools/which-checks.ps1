@@ -90,7 +90,7 @@ $rules = @(
     @{ Like = '^tools/ui/(snap|looks|prepare-headset-check|headset-sequence|hardware)\.ps1$'; Needs = @{ Note = 'a tool or a check for the real headset: run it only as its own skill says' } }
     @{ Like = '^tools/ui/(?<check>[a-z-]+)\.ps1$'; Needs = @{ Ui = '<check>' } }
     @{ Like = '^tools/pretend\.ps1$'; Needs = @{ Note = 'the walk changed: run the sections you changed with -Only' } }
-    @{ Like = '^(tools/|\.claude/|\.github/|\.git|TestResults/)'; Needs = @{} }
+    @{ Like = '^(tools/|\.agents/|\.claude/|\.github/|\.git|TestResults/)'; Needs = @{} }
 )
 
 $check = @(); $snaps = [ordered]@{}; $walk = [ordered]@{}; $ui = [ordered]@{}; $notes = [ordered]@{}; $unmapped = @()

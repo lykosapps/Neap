@@ -17,13 +17,13 @@ Exits 0 when healthy, 2 when the copy started but the headset reads as off or
 quiet, and 1 on any failure.
 
 .PARAMETER Target
-The try-it folder. CLAUDE.local.md names it.
+The try-it folder. projects/neap/RULES.md in antigravity-profile names it.
 
 .PARAMETER WaitSeconds
 How long to wait for the headset to connect after the restart.
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File .claude\skills\daily-copy\update.ps1 -Target D:\neap\build
+powershell -ExecutionPolicy Bypass -File .agents\skills\daily-copy\update.ps1 -Target D:\neap\build
 #>
 param(
     [Parameter(Mandatory)][string]$Target,

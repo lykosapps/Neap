@@ -69,8 +69,10 @@ preparing code for experienced reviewers.
   after a tester reports the symptom. Before adding a headset, check every read
   it uses against this.
 - **Look before building or investigating.** Search `FINDINGS.md`,
-  `DECISIONS.md` and `BACKLOG.md` first. Bugs and things for later go in
-  `BACKLOG.md` when reported; a line is removed in the commit that does it.
+  `DECISIONS.md` and `BACKLOG.md` with `rg` or a read-only `research` subagent
+  first rather than reading whole files in the main thread. Bugs and things for
+  later go in `BACKLOG.md` when reported; remove the line in the commit that
+  fixes it.
 - **Never round-trip source through `Get-Content` and `Set-Content`.**
   Windows PowerShell re-encodes it and silently mangles non-ASCII text (an em
   dash becomes `â€”`). Edit files with an editor or the Edit tool.
@@ -85,29 +87,22 @@ preparing code for experienced reviewers.
 - **Screen checks follow the `screen-checks` skill:** sized to the change, run
   on a desktop of their own through `tools/pretend-quiet.ps1`, and only the
   parts that need the screen wait for the owner.
-- **Before tagging, run `tools\release-check.ps1`.** It reads, and changes
-  nothing: main checked out and clean, in step with GitHub both ways, the
-  unpushed commits scanned for anything identifying, the version, changelog
-  date and Unreleased section agreeing, no tag yet, and the backlog's items
-  for before the tag.
+- **Before tagging, run `python3 tools/release-check.py`** (add
+  `--test-build X.Y.Z.N` for four-number test builds). It is read-only and
+  checks branch state, GitHub sync, privacy/author/UTC rules on unpushed
+  commits, version/changelog agreement, tag absence, and backlog items.
 - **Sample, do not snapshot.** One reading after the fact shows where a value
   settled, not whether it moved.
-- **Read the app's folder from outside Claude.** The desktop app runs
-  Claude's tools in a package, and Windows gives a package its own copy of
-  `%LOCALAPPDATA%`. Reading the log from a tool shows that copy, and a Neap
-  started from a tool writes to it, so a copy started any other way seems to
-  log nothing. Read the real folder through a process Windows starts outside
-  the package, such as `Win32_Process.Create`.
-- **The headset is the last word.** Anything that changes how the app behaves
-  with the hardware goes on a list of checks to run with the owner (the
-  `headset-checks` skill). It is not done until those pass. A transmitter
-  answers from memory for a headset it can no longer reach, so prove which
-  device answered.
+- **The headset is the last word.** Changes to hardware behaviour need checks
+  with the owner (`headset-checks` skill). A transmitter answers from memory
+  for a headset it can no longer reach, so prove which device answered.
 
 ## Commits
 
 - Small commits, each building and passing its tests, each message saying
-  what changed and why.
+  what changed and why. Use `bash tools/check.sh --fast [filter]` on
+  intermediate commits in a local batch, and run one full `bash tools/check.sh`
+  (or `tools\check.ps1` on Windows) before pushing or handing off.
 - Anything a person could notice gets a line in `CHANGELOG.md` under
   Unreleased, in plain non-technical words (no hex keys, USB IDs or
   protocol jargon), in the same commit.
@@ -121,12 +116,14 @@ preparing code for experienced reviewers.
 ## Commands
 
 ```
+bash tools/check.sh                       # Full Linux/cross-platform Release build, tests, whitespace format
+bash tools/check.sh --fast [filter]       # Incremental build, optional test class filter, changed .cs format
 powershell -ExecutionPolicy Bypass -File tools\check.ps1
-dotnet build Neap.sln -c Release
-dotnet test --project tests/Neap.Core.Tests -c Release
-dotnet format Neap.sln --verify-no-changes
+python3 tools/analyse-recording.py <file> # Compact digest of a Neap recording (--grep, --log-tail)
+python3 tools/resw.py check               # Also: search, get, add for Resources.resw
+python3 tools/release-check.py            # Also: --test-build X.Y.Z.N
 dotnet publish src/Neap.Desktop -c Release -r win-x64 -f net10.0-windows10.0.19041.0 --self-contained
 ```
 
 ## Working notes
-The owner keeps private working notes outside this repository; they load on their own where available. Never add them here.
+Private working notes live outside this repository and load separately where available. Never add them here.
