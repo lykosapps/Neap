@@ -69,10 +69,11 @@ preparing code for experienced reviewers.
   after a tester reports the symptom. Before adding a headset, check every read
   it uses against this.
 - **Look before building or investigating.** Search `FINDINGS.md`,
-  `DECISIONS.md` and `BACKLOG.md` with `rg` or a read-only `research` subagent
-  first rather than reading whole files in the main thread. Bugs and things for
-  later go in `BACKLOG.md` when reported; remove the line in the commit that
-  fixes it.
+  `DECISIONS.md`, `BACKLOG.md`, and large source files over 30 KB (such as
+  `HeadsetService.cs` and `HeadsetClient.cs`) with `rg -n` plus targeted line
+  slices or a read-only `research` subagent first rather than opening whole
+  files in the main thread. Bugs and things for later go in `BACKLOG.md` when
+  reported; remove the line in the commit that fixes it.
 - **Never round-trip source through `Get-Content` and `Set-Content`.**
   Windows PowerShell re-encodes it and silently mangles non-ASCII text (an em
   dash becomes `â€”`). Edit files with an editor or the Edit tool.

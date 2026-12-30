@@ -22,6 +22,11 @@ Needs only the code and the tests. Safe to do in one go.
   without effect: choosing the menu item inside the practice run, and
   waiting for the list to read as closed. Until it is found, run this check
   on the screen for a release.
+- **Split oversized source files when next refactored.** When next refactoring
+  `src/Neap.Services/HeadsetService.cs` (78 KB, 1,670 lines), consider
+  splitting it into cohesive partial files or smaller services, and apply the
+  same approach to 40+ KB files such as `EqualiserPanel.axaml.cs` or
+  `PretendHeadset.cs` when next touched.
 
 ### From the review of 0.5.0's new features (13 November)
 

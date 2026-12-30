@@ -78,3 +78,12 @@ Its Windows steps still change the PC's volume, mute and audio format for a mome
 - **Stale compiler server:** if a clean build reports errors that make no sense, run `dotnet build-server shutdown`.
 - **Watchers print, they don't write a file:** on Windows a reader following a log holds the file, later writes fail
   and the run goes unrecorded. Make the watcher print each event, and read one event before asking the owner to start.
+
+## 6. Screenshot hygiene
+
+- **Open only changed screens:** view the PNGs for directly affected screens rather than every capture from a run.
+- **Stitch multi-screen sweeps:** combine a folder or list of captures into one tiled sheet with
+  `python tools/ui/contact-sheet.py <dir-or-pngs> --out <sheet.png>` (uses Pillow; defaults to 3 columns and 640 px
+  tiles) and inspect that single image first, opening full-resolution PNGs only where something looks off.
+- **Reset after a heavy visual pass:** start a fresh chat once a large visual sweep finishes so old screenshots drop
+  out of context.
