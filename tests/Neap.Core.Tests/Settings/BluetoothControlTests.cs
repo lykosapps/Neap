@@ -102,7 +102,7 @@ public sealed class BluetoothControlTests
     }
 
     [Fact]
-    public void DecideRevealsPairingOnlyWhenBluetoothIsOnAndKeepsStopPairingWhileConnected()
+    public void DecideRevealsPairingOnlyWhenBluetoothIsOnAndShowsConnectedPairingStatus()
     {
         var off = BluetoothControl.Decide(HeadsetModels.StealthProII, LiveBluetoothState.Off, true, false, 2, false, false, false);
         Assert.Equal(BluetoothDisplayStatus.Off, off.Status);
@@ -112,7 +112,7 @@ public sealed class BluetoothControlTests
         Assert.False(off.IsPairingActive);
 
         var connected = BluetoothControl.Decide(HeadsetModels.StealthProII, LiveBluetoothState.Connected, true, true, 3, false, false, false);
-        Assert.Equal(BluetoothDisplayStatus.Connected, connected.Status);
+        Assert.Equal(BluetoothDisplayStatus.ConnectedPairing, connected.Status);
         Assert.True(connected.ShowControls);
         Assert.True(connected.IsBluetoothOn);
         Assert.True(connected.ShowPairingButton);
@@ -122,6 +122,16 @@ public sealed class BluetoothControlTests
         Assert.Equal(BluetoothDisplayStatus.InUse, atlas.Status);
         Assert.False(atlas.ShowControls);
         Assert.False(atlas.ShowPairingButton);
+    }
+
+    [Fact]
+    public void ShouldClearPairingStopsOnConnectionExitOffOrTimeout()
+    {
+        Assert.True(BluetoothControl.ShouldClearPairing(LiveBluetoothState.Pairing, LiveBluetoothState.Connected, TimeSpan.FromSeconds(5)));
+        Assert.True(BluetoothControl.ShouldClearPairing(LiveBluetoothState.Pairing, LiveBluetoothState.On, TimeSpan.FromSeconds(5)));
+        Assert.True(BluetoothControl.ShouldClearPairing(LiveBluetoothState.Connected, LiveBluetoothState.Off, TimeSpan.FromSeconds(5)));
+        Assert.False(BluetoothControl.ShouldClearPairing(LiveBluetoothState.Connected, LiveBluetoothState.Connected, TimeSpan.FromSeconds(30)));
+        Assert.True(BluetoothControl.ShouldClearPairing(LiveBluetoothState.Connected, LiveBluetoothState.Connected, BluetoothControl.PairingTimeout));
     }
 
     [Fact]

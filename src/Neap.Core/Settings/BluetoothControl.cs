@@ -41,6 +41,7 @@ public enum BluetoothDisplayStatus
     On,
     Pairing,
     Connected,
+    ConnectedPairing,
     NotConnected,
     InUse,
     NotInUse,
@@ -205,6 +206,20 @@ public static class BluetoothControl
     public static byte[] CommandReply(byte status = 0x00) =>
         [Frames.RaceStart, Frames.RaceReply, 0x03, 0x00, 0x01, 0x0D, status];
 
+    /// <summary>How long the headset stays discoverable before exiting pairing mode on its own.</summary>
+    public static readonly TimeSpan PairingTimeout = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Whether Neap should clear its active pairing indicator after a live
+    /// Bluetooth state refresh or timeout.
+    /// </summary>
+    public static bool ShouldClearPairing(LiveBluetoothState previous, LiveBluetoothState current, TimeSpan elapsed)
+    {
+        if (current == LiveBluetoothState.Off) return true;
+        if (previous == LiveBluetoothState.Pairing && current is LiveBluetoothState.Connected or LiveBluetoothState.On) return true;
+        return elapsed >= PairingTimeout;
+    }
+
     /// <summary>Decides what the Device page's Bluetooth card displays.</summary>
     public static BluetoothCardState Decide(
         HeadsetModel? model,
@@ -225,15 +240,16 @@ public static class BluetoothControl
         {
             bool isOn = live != LiveBluetoothState.Off;
             bool isPairing = live == LiveBluetoothState.Pairing || (pairingRequested && isOn);
-            var status = live switch
+            var status = (live, isPairing) switch
             {
-                LiveBluetoothState.Off => BluetoothDisplayStatus.Off,
-                LiveBluetoothState.On => BluetoothDisplayStatus.On,
-                LiveBluetoothState.Pairing => BluetoothDisplayStatus.Pairing,
-                LiveBluetoothState.Connected => BluetoothDisplayStatus.Connected,
+                (LiveBluetoothState.Off, _) => BluetoothDisplayStatus.Off,
+                (LiveBluetoothState.Connected, true) => BluetoothDisplayStatus.ConnectedPairing,
+                (LiveBluetoothState.Connected, false) => BluetoothDisplayStatus.Connected,
+                (_, true) => BluetoothDisplayStatus.Pairing,
+                (LiveBluetoothState.On, false) => BluetoothDisplayStatus.On,
                 _ => BluetoothDisplayStatus.Unknown,
             };
-            bool highlight = live is LiveBluetoothState.Connected or LiveBluetoothState.Pairing;
+            bool highlight = live == LiveBluetoothState.Connected || isPairing;
             return new BluetoothCardState(
                 Status: status,
                 HighlightStatus: highlight,

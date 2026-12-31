@@ -208,22 +208,28 @@ public sealed partial class HeadsetService : IDisposable
         _ui.Post(() => LoudnessChanged?.Invoke());
     }
 
+    private long _pairingStartedAt;
+
     /// <summary>Reads the live Bluetooth state and partner reachability on connect for models that support Bluetooth control.</summary>
     private void ProbeBluetooth(HeadsetClient client)
     {
+        _pairingStartedAt = 0;
         if (Model is not { HasBluetoothControl: true })
         {
             FileBluetooth(null);
             return;
         }
 
-        (LiveBluetoothState State, byte Raw)? read;
-        try { read = client.ReadBluetoothState(TimeSpan.FromMilliseconds(500)); }
-        catch (Exception ex)
+        (LiveBluetoothState State, byte Raw)? read = null;
+        for (int attempt = 0; attempt < 2 && read is null; attempt++)
         {
-            AppLog.Write($"bluetooth: failed reading live state at 0x{BluetoothControl.StateAddress:x8}: {ex.Message}");
-            FileBluetooth(null);
-            return;
+            try { read = client.ReadBluetoothState(TimeSpan.FromMilliseconds(700)); }
+            catch (Exception ex)
+            {
+                AppLog.Write($"bluetooth: failed reading live state at 0x{BluetoothControl.StateAddress:x8}: {ex.Message}");
+                FileBluetooth(null);
+                return;
+            }
         }
 
         if (read is not { } stateRead)
@@ -240,12 +246,16 @@ public sealed partial class HeadsetService : IDisposable
             return;
         }
 
-        bool? partner;
-        try { partner = client.CheckBluetoothPartner(TimeSpan.FromMilliseconds(500)); }
-        catch (Exception ex)
+        bool? partner = null;
+        for (int attempt = 0; attempt < 2 && partner is null; attempt++)
         {
-            AppLog.Write($"bluetooth: partner check (0x0D00) failed: {ex.Message}");
-            partner = null;
+            try { partner = client.CheckBluetoothPartner(TimeSpan.FromMilliseconds(700)); }
+            catch (Exception ex)
+            {
+                AppLog.Write($"bluetooth: partner check (0x0D00) failed: {ex.Message}");
+                partner = null;
+                break;
+            }
         }
 
         if (partner != true)
@@ -256,7 +266,7 @@ public sealed partial class HeadsetService : IDisposable
         FileBluetooth(new BluetoothReading(stateRead.State, partner == true, PairingRequested: false, Busy: false, Failed: false));
     }
 
-    /// <summary>Refreshes the live Bluetooth state byte after a 0x290 change.</summary>
+    /// <summary>Refreshes the live Bluetooth state byte after a 0x290 change or while pairing is active.</summary>
     private void RefreshBluetooth(HeadsetClient client)
     {
         if (Model is not { HasBluetoothControl: true } || _bluetooth is not { } current || current.Busy) return;
@@ -277,7 +287,17 @@ public sealed partial class HeadsetService : IDisposable
             return;
         }
 
-        bool pairing = stateRead.State == LiveBluetoothState.Off ? false : current.PairingRequested;
+        bool pairing = current.PairingRequested;
+        if (pairing)
+        {
+            var elapsed = _pairingStartedAt == 0 ? TimeSpan.Zero : System.Diagnostics.Stopwatch.GetElapsedTime(_pairingStartedAt);
+            if (BluetoothControl.ShouldClearPairing(current.State, stateRead.State, elapsed))
+            {
+                pairing = false;
+                _pairingStartedAt = 0;
+            }
+        }
+
         FileBluetooth(current with { State = stateRead.State, PairingRequested = pairing, Failed = false });
     }
 
@@ -285,6 +305,7 @@ public sealed partial class HeadsetService : IDisposable
     public void SetBluetoothEnabled(bool enabled)
     {
         if (_bluetooth is not { PartnerReachable: true, Busy: false } current || _readOnly) return;
+        _pairingStartedAt = 0;
         FileBluetooth(current with { Busy = true, Failed = false });
 
         var command = enabled ? BluetoothCommand.On : BluetoothCommand.Off;
@@ -347,6 +368,7 @@ public sealed partial class HeadsetService : IDisposable
             if (client.ReadBluetoothState(TimeSpan.FromMilliseconds(500)) is { } read && read.State != LiveBluetoothState.Unknown)
                 settled = read.State;
 
+            _pairingStartedAt = start ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             FileBluetooth(new BluetoothReading(settled, PartnerReachable: true, PairingRequested: start, Busy: false, Failed: false));
             return true;
         });
@@ -363,7 +385,8 @@ public sealed partial class HeadsetService : IDisposable
     {
         if (_bluetooth == reading) return;
         _bluetooth = reading;
-        if (reading is not null)
+        if (reading is null) _pairingStartedAt = 0;
+        else
             AppLog.Write($"bluetooth: state {reading.State}, partner {(reading.PartnerReachable ? "reachable" : "unreachable")}, pairing {(reading.PairingRequested ? "requested" : "idle")}");
         _ui.Post(() => BluetoothChanged?.Invoke());
     }

@@ -227,6 +227,13 @@ first and say how sure each finding is.
   `0x0A`. The other groups are out of reach: "too quiet even at maximum" is
   the hardware ceiling (both apps use the system volume; only pre-gain helps),
   and call volume and phone spikes are on the Bluetooth path to the phone.
+- **Connected Bluetooth device name & already-connected pairing completion**
+  (Stealth Pro II, follow-up to #28/#29). The slave chip (AB1571) owns the
+  Bluetooth stack and only mirrors a 1-byte state (`0x1423ebf0`) to master RAM,
+  which stays `0x03`/`0x18` while phone 1 is connected. Investigate in SP2Tools
+  whether `RACE 0x0D01` returns slave replies (e.g. slave `0x1680` RAM reads or
+  `bt_cm`/`bt_dm` queries) to read the connected Bluetooth device's name and
+  detect when a second device finishes pairing while phone 1 stays connected.
 
 ## 5. A Linux sitting
 

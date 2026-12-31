@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -37,8 +38,10 @@ public partial class TransmittersPanel : UserControl
 {
     private PluggedWatch? _plugged;
     private TextBlock? _bluetooth;
+    private Ellipse? _bluetoothPairingDot;
     private StackPanel? _bluetoothControls;
     private ToggleSwitch? _bluetoothToggle;
+    private Border? _bluetoothPairingBanner;
     private Button? _bluetoothPair;
     private TextBlock? _bluetoothError;
     private bool _syncingBluetooth;
@@ -113,8 +116,10 @@ public partial class TransmittersPanel : UserControl
         Others.Children.Clear();
         Others.RowDefinitions.Clear();
         _bluetooth = null;
+        _bluetoothPairingDot = null;
         _bluetoothControls = null;
         _bluetoothToggle = null;
+        _bluetoothPairingBanner = null;
         _bluetoothPair = null;
         _bluetoothError = null;
         if (rows is null) return;
@@ -254,14 +259,29 @@ public partial class TransmittersPanel : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             Classes = { "bodystrong" },
         });
+        _bluetoothPairingDot = new Ellipse
+        {
+            Width = 8,
+            Height = 8,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsVisible = false,
+            Classes = { "accent" },
+        };
         _bluetooth = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center,
             Classes = { "secondary" },
         };
         AutomationProperties.SetAutomationId(_bluetooth, "BluetoothState");
-        Grid.SetColumn(_bluetooth, 1);
-        top.Children.Add(_bluetooth);
+        var statusRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = Space.XS,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { _bluetoothPairingDot, _bluetooth },
+        };
+        Grid.SetColumn(statusRow, 1);
+        top.Children.Add(statusRow);
 
         var toggleRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Space.M };
         var restartNote = new TextBlock
@@ -285,6 +305,34 @@ public partial class TransmittersPanel : UserControl
         Grid.SetColumn(_bluetoothToggle, 1);
         toggleRow.Children.Add(_bluetoothToggle);
 
+        var bannerDot = new Ellipse
+        {
+            Width = 8,
+            Height = 8,
+            VerticalAlignment = VerticalAlignment.Center,
+            Classes = { "accent" },
+        };
+        var bannerText = new TextBlock
+        {
+            Text = Strings.Get("Transmitters_BluetoothPairingBanner"),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+            Classes = { "inuse" },
+        };
+        var bannerRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = Space.S };
+        bannerRow.Children.Add(bannerDot);
+        Grid.SetColumn(bannerText, 1);
+        bannerRow.Children.Add(bannerText);
+        _bluetoothPairingBanner = new Border
+        {
+            Classes = { "update" },
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(Space.M, Space.S),
+            IsVisible = false,
+            Child = bannerRow,
+        };
+        AutomationProperties.SetAutomationId(_bluetoothPairingBanner, "BluetoothPairingBanner");
+
         _bluetoothPair = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -306,7 +354,7 @@ public partial class TransmittersPanel : UserControl
             Spacing = Space.S,
             Margin = new Thickness(0, Space.S, 0, 0),
             IsVisible = false,
-            Children = { toggleRow, _bluetoothPair, _bluetoothError },
+            Children = { toggleRow, _bluetoothPairingBanner, _bluetoothPair, _bluetoothError },
         };
 
         var body = new StackPanel { Spacing = Space.S, Children = { top, _bluetoothControls } };
@@ -336,6 +384,7 @@ public partial class TransmittersPanel : UserControl
             BluetoothDisplayStatus.On => "Transmitters_BluetoothStateOn",
             BluetoothDisplayStatus.Pairing => "Transmitters_BluetoothStatePairing",
             BluetoothDisplayStatus.Connected => "Transmitters_BluetoothOn",
+            BluetoothDisplayStatus.ConnectedPairing => "Transmitters_BluetoothStateConnectedPairing",
             BluetoothDisplayStatus.NotConnected => "Transmitters_BluetoothOff",
             BluetoothDisplayStatus.InUse => "Transmitters_BluetoothInUse",
             BluetoothDisplayStatus.NotInUse => "Transmitters_BluetoothNotInUse",
@@ -343,8 +392,11 @@ public partial class TransmittersPanel : UserControl
         });
         _bluetooth.Classes.Set("inuse", state.HighlightStatus);
         _bluetooth.Classes.Set("secondary", !state.HighlightStatus);
+        if (_bluetoothPairingDot is not null) _bluetoothPairingDot.IsVisible = state.IsPairingActive;
 
-        if (_bluetoothControls is null || _bluetoothToggle is null || _bluetoothPair is null || _bluetoothError is null) return;
+        if (_bluetoothControls is null || _bluetoothToggle is null
+            || _bluetoothPairingBanner is null || _bluetoothPair is null || _bluetoothError is null)
+            return;
 
         _bluetoothControls.IsVisible = state.ShowControls;
         _bluetoothToggle.IsEnabled = state.ControlsEnabled;
@@ -353,6 +405,7 @@ public partial class TransmittersPanel : UserControl
         finally { _syncingBluetooth = false; }
 
         _bluetoothPairingActive = state.IsPairingActive;
+        _bluetoothPairingBanner.IsVisible = state.ShowPairingButton && state.IsPairingActive;
         _bluetoothPair.IsVisible = state.ShowPairingButton;
         _bluetoothPair.IsEnabled = state.ControlsEnabled;
         string pairLabel = Strings.Get(state.IsPairingActive ? "Transmitters_BluetoothStopPairing" : "Transmitters_BluetoothStartPairing");

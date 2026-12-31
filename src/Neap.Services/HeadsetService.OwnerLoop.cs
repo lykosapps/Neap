@@ -19,7 +19,7 @@ public sealed partial class HeadsetService : IDisposable
         bool linkCheckEnabled = false;
         int unanswered = 0;
         int beats = 0;
-        long nextWatch = 0, lastAsk = 0;
+        long nextWatch = 0, lastAsk = 0, nextPairingPoll = 0;
         int watches = 0;
         string[] watched = Watched;
         string carrying = "";
@@ -201,6 +201,19 @@ public sealed partial class HeadsetService : IDisposable
                         AppLog.Write($"headset: the transmitter answered the link check with a reply Neap cannot read ({reply}), so power-off detection stays on the heartbeat");
                         linkCheckEnabled = false;
                     }
+                }
+
+                // While pairing mode is active, check live Bluetooth state every
+                // couple of seconds so pairing clears automatically when a device
+                // connects or the headset's discoverable window expires.
+                long pairAt = Stopwatch.GetTimestamp();
+                if (primed && client is not null && _bluetooth is { PairingRequested: true, Busy: false }
+                    && pairAt >= nextPairingPoll
+                    && pairAt - lastAsk >= AskGap.TotalSeconds * Stopwatch.Frequency)
+                {
+                    RefreshBluetooth(client);
+                    lastAsk = Stopwatch.GetTimestamp();
+                    nextPairingPoll = lastAsk + LinkCheckTicks;
                 }
 
                 // A headset switched off sends nothing, and so does one

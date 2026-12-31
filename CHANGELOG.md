@@ -13,10 +13,12 @@ stays in the commit history.
 ## Unreleased
 
 - **Stealth Pro II Bluetooth controls.** The Bluetooth card on the **Device**
-  page now shows live Bluetooth status (Off, On, Pairing, or Connected), adds a
+  page now shows live Bluetooth status (Off, On, Pairing…, or Connected), adds a
   switch to turn Bluetooth off and back on without dropping the 2.4 GHz link
   (Bluetooth turns back on when the headset restarts), and reveals a button to
-  start or stop Bluetooth pairing while already connected
+  start or stop Bluetooth pairing while already connected with a clearer
+  pairing indicator that clears automatically once a device connects or pairing
+  times out
   ([#28](https://github.com/lykosapps/Neap/issues/28),
   [#29](https://github.com/lykosapps/Neap/issues/29)).
 - **Stability and safety fixes.** Tightened firmware backup checks before

@@ -3033,7 +3033,7 @@
     <value>On</value>
   </data>
   <data name="Transmitters_BluetoothStatePairing" xml:space="preserve">
-    <value>Pairing</value>
+    <value>Pairing…</value>
   </data>
   <data name="Transmitters_BluetoothToggleName" xml:space="preserve">
     <value>Bluetooth</value>
@@ -3049,5 +3049,11 @@
   </data>
   <data name="Transmitters_BluetoothError" xml:space="preserve">
     <value>The headset didn't answer that change.</value>
+  </data>
+  <data name="Transmitters_BluetoothStateConnectedPairing" xml:space="preserve">
+    <value>Connected · Pairing…</value>
+  </data>
+  <data name="Transmitters_BluetoothPairingBanner" xml:space="preserve">
+    <value>Pairing… Select your headset on the other device.</value>
   </data>
 </root>
