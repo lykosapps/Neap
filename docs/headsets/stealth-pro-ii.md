@@ -93,6 +93,7 @@ system tried with a real headset.
 | Spare battery charging in the dock | Not listed | Yes | Has | Confirmed | Confirmed | `0x250` | Shown with a bolt while it charges, since the level isn't reliable then. |
 | Drivers status | Listed | — | Not planned | — | — | — | Swarm II's own drivers. |
 | Connection, transmitter status, platform | Listed | Yes | Has | Confirmed | Confirmed | `0x290`, `0x400`–`0x460` | — |
+| Bluetooth on/off and pairing | Not listed | Yes (volatile until restart) | Has | Hardware protocol proven; Neap UI check pending | Untried | RACE `0x1680` (`0x1423ebf0`), `0x0D00`, `0x0D01` -> `0x0F92` | Turn Bluetooth off/on independently of 2.4 GHz (`BT_STANDBY` / `BT_ACTIVE`) and start/stop pairing while already connected (`DSC` / `EXIT-DSC`), SP2Tools F338–F348. Reverts to Bluetooth on when the headset restarts. Confirm final tap-to-pair on a second device and repeated off/on toggles from the Neap UI. |
 | Headset name | Not listed | Shown; changing it is unknown | Has | Confirmed on the dock | Untried; the reading passes a test laid out as sysfs is, on Linux | The USB product string of the piece Neap talks through: "Stealth Pro II Xbox" from the white Xbox dock (Seen, and read by Neap on the headset); "Stealth Pro II Xbox Headset" from the headset on its cable (Seen in Windows' device list). Shown as the firmware gives it, so the cable alone shows the longer name. With the dock answering too, Neap goes on talking through the dock and shows its name. `0x220`, "My Headset" from the factory, is no longer shown | Check the name on the USB Transmitter and the PC edition, and on Linux. A rename of the Bluetooth name (SP2Tools: NVKey `0xF202`) is not offered. |
 | Pop-up battery warnings | Listed | Yes, on the PC | Missing | — | — | Done on the PC | Decide whether Neap should warn. |
 | Battery in the notification area | Listed | Yes | Has | Confirmed | Confirmed | — | Shown in the icon's tooltip, and from 0.6.0 optionally as a battery icon or percentage in place of Neap's tray icon (always or at/below a chosen level). |
@@ -148,6 +149,19 @@ system tried with a real headset.
 Newest first. [FINDINGS.md](../../FINDINGS.md) has every key and how each
 was confirmed.
 
+- 2026-12-31 — Owner, Charging Dock (`229B`), GitHub issues 28 and 29
+  (`SP2Tools` `F338`–`F348`): live slave Bluetooth state read reliably from
+  master RAM `0x1423ebf0` via RACE `0x1680` (`0x00` off, `0x01` on/idle,
+  `0x02` pairing, `0x03` connected, `0x18` A2DP streaming; CoAP `0x290` reads
+  `2` for both off and on/idle). Partner check `0x0D00` (`05 5A`, HID relay
+  bit `0x80`) returned `00 02`, and `0x0D01 -> 0x0F92` relayed allowlisted
+  volatile ATCI commands (`status=0x00`): `AT+BTCMIT=BT_STANDBY` /
+  `AT+BTCMIT=BT_ACTIVE` toggled Bluetooth off and back on cleanly across two
+  consecutive cycles without dropping 2.4 GHz or CoAP settings, and
+  `AT+BTCMIT=DSC` / `EXIT-DSC` started and stopped discoverable pairing (blue
+  LED flashing, visible to a second device) while phone 1 stayed connected.
+  Neap UI check pending: tap-to-pair completion on a second device, phone 1
+  bond survival, and repeated off/on toggles from the Device page.
 - 2026-12-27 — Owner, Charging Dock (`229B`), GitHub issue 20: dock BootROM
   sector write and revert proven end to end on empty sector `0x08252000`
   using the same `WriteProgram` stub as the headset (`SP2Tools` `F336`),

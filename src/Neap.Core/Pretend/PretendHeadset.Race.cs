@@ -1,10 +1,12 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Text;
 using Neap.Core.Audio;
 using Neap.Core.Firmware;
 using Neap.Core.Hid;
 using Neap.Core.Presets;
 using Neap.Core.Protocol;
+using Neap.Core.Settings;
 
 namespace Neap.Core.Pretend;
 
@@ -152,11 +154,16 @@ public sealed partial class PretendHeadset : IDeviceSource
         && frame[3] == Frames.RaceStart && frame[4] == Frames.RaceCommand
         && (frame[7] | (frame[8] << 8)) == FlashRead.CommandId;
 
-    /// <summary>Queues the headset's answer to a flash read, from <see cref="Flash"/>.</summary>
+    /// <summary>Queues the headset's answer to a flash or RAM read, from <see cref="Flash"/> or the live Bluetooth state byte.</summary>
     private void ReplyFlash(byte[] frame)
     {
         if (_atlas || !_on) return;
         int address = BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(11, 4));
+        if (address == BluetoothControl.StateAddress)
+        {
+            Fragment(FlashRead.Reply(address, [_bluetoothState, 0, 0, 0]));
+            return;
+        }
         Fragment(FlashRead.Reply(address, Flash.Word(address)));
     }
 
@@ -174,6 +181,97 @@ public sealed partial class PretendHeadset : IDeviceSource
         if (_atlas || _product != DockProduct) return;
         int address = BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(10, 4));
         Fragment(FlashRead.TransmitterReply(address, Flash.Word(address)));
+    }
+
+    // -- Bluetooth partner relay (RACE 0x0D00 and 0x0D01 -> slave 0x0F92) ----
+
+    private static bool IsBluetoothPartnerCheck(byte[] frame) =>
+        frame.Length >= 9 && frame[0] == Frames.OutReportId
+        && frame[3] == Frames.RaceStart && frame[4] == Frames.RaceCommand
+        && (frame[7] | (frame[8] << 8)) == BluetoothControl.PartnerCheckCommandId;
+
+    private void ReplyBluetoothPartner()
+    {
+        if (_atlas || _unknown || !_on) return;
+        Fragment(BluetoothPartnerReachable
+            ? BluetoothControl.PartnerCheckReply()
+            : BluetoothControl.PartnerCheckReply(status: 0x01, destination: 0x00));
+    }
+
+    private static bool IsBluetoothPartnerRelay(byte[] frame) =>
+        frame.Length >= 9 && frame[0] == Frames.OutReportId
+        && frame[3] == Frames.RaceStart && frame[4] == Frames.RaceCommand
+        && (frame[7] | (frame[8] << 8)) == BluetoothControl.PartnerRelayCommandId;
+
+    private void ReplyBluetoothRelay(byte[] frame)
+    {
+        if (_atlas || _unknown || !_on) return;
+        int outerLen = BinaryPrimitives.ReadUInt16LittleEndian(frame.AsSpan(5, 2));
+        int payloadLen = outerLen - 2;
+        if (payloadLen < 8 || 9 + payloadLen > frame.Length)
+        {
+            Refuse(frame, "malformed partner relay frame");
+            return;
+        }
+
+        var payload = frame.AsSpan(9, payloadLen);
+        if (payload[0] != 0x00 || payload[1] != 0x00)
+        {
+            Refuse(frame, "unexpected partner relay destination prefix");
+            return;
+        }
+
+        var inner = payload[2..];
+        if (inner.Length < 6 || inner[0] != Frames.RaceStart || inner[1] != Frames.RaceCommand)
+        {
+            Refuse(frame, "malformed inner RACE frame in partner relay");
+            return;
+        }
+
+        int innerLen = BinaryPrimitives.ReadUInt16LittleEndian(inner[2..4]);
+        ushort innerCmd = BinaryPrimitives.ReadUInt16LittleEndian(inner[4..6]);
+        if (innerLen + 4 != inner.Length || innerCmd != BluetoothControl.SlaveAtciCommandId)
+        {
+            Refuse(frame, $"unexpected inner RACE command 0x{innerCmd:X4} in partner relay");
+            return;
+        }
+
+        string at = Encoding.ASCII.GetString(inner[6..]);
+        if (at.Contains('\r') || at.Contains('\n') || !BluetoothControl.TryParseAtCommand(at, out var command))
+        {
+            Refuse(frame, $"not an allowlisted Bluetooth AT command: {at}");
+            return;
+        }
+
+        if (!BluetoothPartnerReachable)
+        {
+            Fragment(BluetoothControl.CommandReply(0x01));
+            return;
+        }
+
+        switch (command)
+        {
+            case BluetoothCommand.Off:
+                _bluetoothState = 0x00;
+                _bluetoothDiscoverable = false;
+                if (_values.TryGetValue(LinkState.Key, out string? rawLink) && int.TryParse(rawLink, CultureInfo.InvariantCulture, out int link))
+                    _values[LinkState.Key] = (link & ~1).ToString(CultureInfo.InvariantCulture);
+                break;
+            case BluetoothCommand.On:
+                _bluetoothState = 0x01;
+                _bluetoothDiscoverable = false;
+                break;
+            case BluetoothCommand.StartPairing:
+                _bluetoothDiscoverable = true;
+                if (_bluetoothState == 0x01) _bluetoothState = 0x02;
+                break;
+            case BluetoothCommand.StopPairing:
+                _bluetoothDiscoverable = false;
+                if (_bluetoothState == 0x02) _bluetoothState = 0x01;
+                break;
+        }
+
+        Fragment(BluetoothControl.CommandReply(0x00));
     }
 
     // -- the transmitter's light (a RACE command the transmitter answers) -----

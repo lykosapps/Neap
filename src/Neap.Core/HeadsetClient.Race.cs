@@ -5,6 +5,7 @@ using Neap.Core.Firmware;
 using Neap.Core.Hid;
 using Neap.Core.Presets;
 using Neap.Core.Protocol;
+using Neap.Core.Settings;
 
 namespace Neap.Core;
 
@@ -259,6 +260,63 @@ public sealed partial class HeadsetClient : IDisposable
     /// <summary>How many times a four-byte flash read is asked before it is taken as unanswered.</summary>
     /// <remarks>Reads through the dock go unanswered now and then (SP2Tools: about one in a thousand).</remarks>
     private const int FlashTries = 3;
+
+    /// <summary>How long to wait for a Bluetooth RACE reply before giving up.</summary>
+    private static readonly TimeSpan BluetoothWait = TimeSpan.FromMilliseconds(700);
+
+    /// <summary>
+    /// Reads the live slave Bluetooth state byte from master RAM via RACE 0x1680,
+    /// or null when the headset gives no valid reply; see <see cref="Settings.BluetoothControl"/>.
+    /// </summary>
+    public (LiveBluetoothState State, byte Raw)? ReadBluetoothState(TimeSpan? wait = null) =>
+        Exchange(BluetoothControl.StateReadFrame(RelayThroughBase),
+            report => BluetoothControl.StateInReply(report), wait ?? BluetoothWait);
+
+    /// <summary>
+    /// Checks whether the slave partner chip is reachable over RACE 0x0D00,
+    /// returning null when the headset gives no reply.
+    /// </summary>
+    public bool? CheckBluetoothPartner(TimeSpan? wait = null) =>
+        Exchange(BluetoothControl.PartnerCheckFrame(RelayThroughBase),
+            report => BluetoothControl.PartnerReachableInReply(report), wait ?? BluetoothWait);
+
+    /// <summary>
+    /// Relays an allowlisted volatile Bluetooth command to the slave chip via
+    /// RACE 0x0D01 -> 0x0F92 and returns the 0x0D01 status byte (0x00 = queued),
+    /// or null when the headset gives no reply.
+    /// </summary>
+    /// <exception cref="WritesDisabledException">The client is read-only.</exception>
+    /// <exception cref="InvalidOperationException">The headset is not one the command is known for.</exception>
+    public byte? SendBluetoothCommand(BluetoothCommand command, TimeSpan? wait = null)
+    {
+        string value = BluetoothControl.AtCommand(command);
+        byte? status;
+        try
+        {
+            if (!AllowWrites)
+                throw new WritesDisabledException("refusing to send a Bluetooth command: this client is read-only");
+            if (HeadsetModels.Of(ProductId) is not { HasBluetoothControl: true })
+                throw new InvalidOperationException("refusing to send a Bluetooth command: this headset is not known to take it");
+
+            status = Exchange(BluetoothControl.CommandFrame(command, RelayThroughBase),
+                report => BluetoothControl.CommandStatusInReply(report), wait ?? BluetoothWait);
+            _lastSet = Stopwatch.GetTimestamp();
+        }
+        catch (Exception ex)
+        {
+            Wrote?.Invoke(new WriteAttempt(0, value, ex.Message, Name: BluetoothControl.WriteName));
+            throw;
+        }
+
+        string? error = status switch
+        {
+            0x00 => null,
+            null => "no reply to partner relay",
+            byte code => $"partner relay returned status 0x{code:x2}",
+        };
+        Wrote?.Invoke(new WriteAttempt(0, value, error, Name: BluetoothControl.WriteName));
+        return status;
+    }
 
     /// <summary>
     /// Sends one request and watches the input report for a reply the matcher

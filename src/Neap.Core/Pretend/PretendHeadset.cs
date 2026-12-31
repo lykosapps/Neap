@@ -120,6 +120,28 @@ public sealed partial class PretendHeadset : IDeviceSource
     /// <summary>The frame of a stored-record write that has begun and is waiting for its later reports.</summary>
     private List<byte>? _recordFrame;
 
+    /// <summary>The live slave Bluetooth state byte mirrored at master RAM 0x1423ebf0.</summary>
+    private byte _bluetoothState = 0x03;
+
+    /// <summary>Whether the slave is currently discoverable (pairing mode requested).</summary>
+    private bool _bluetoothDiscoverable;
+
+    /// <summary>The live slave Bluetooth state byte mirrored at master RAM 0x1423ebf0.</summary>
+    public byte BluetoothState
+    {
+        get { lock (_gate) return _bluetoothState; }
+        set { lock (_gate) _bluetoothState = value; }
+    }
+
+    /// <summary>Whether the slave partner chip reports reachable on RACE 0x0D00.</summary>
+    public bool BluetoothPartnerReachable { get; set; } = true;
+
+    /// <summary>Whether pairing mode is currently active on the pretend headset.</summary>
+    public bool BluetoothDiscoverable
+    {
+        get { lock (_gate) return _bluetoothDiscoverable; }
+    }
+
     /// <summary>The product id of the device it is opened through: the Charging Dock, or the Atlas Air's transmitter.</summary>
     private readonly ushort _product;
 
@@ -400,6 +422,10 @@ public sealed partial class PretendHeadset : IDeviceSource
                 ReplyFlash(frame);
             else if (IsTransmitterFlashRead(frame))
                 ReplyTransmitterFlash(frame);
+            else if (IsBluetoothPartnerCheck(frame))
+                ReplyBluetoothPartner();
+            else if (IsBluetoothPartnerRelay(frame))
+                ReplyBluetoothRelay(frame);
             else if (_atlas && IsLightRead(frame))
                 ReplyLight();
             else if (_atlas && IsInputsRead(frame))

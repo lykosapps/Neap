@@ -3026,4 +3026,28 @@
   <data name="Settings_TestBuildNotice.Message" xml:space="preserve">
     <value>Test builds do not update automatically through Neap. Check GitHub for newer test builds or the next release.</value>
   </data>
+  <data name="Transmitters_BluetoothStateOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Transmitters_BluetoothStateOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Transmitters_BluetoothStatePairing" xml:space="preserve">
+    <value>Pairing</value>
+  </data>
+  <data name="Transmitters_BluetoothToggleName" xml:space="preserve">
+    <value>Bluetooth</value>
+  </data>
+  <data name="Transmitters_BluetoothRestartNote" xml:space="preserve">
+    <value>Turns back on when the headset restarts.</value>
+  </data>
+  <data name="Transmitters_BluetoothStartPairing" xml:space="preserve">
+    <value>Start pairing</value>
+  </data>
+  <data name="Transmitters_BluetoothStopPairing" xml:space="preserve">
+    <value>Stop pairing</value>
+  </data>
+  <data name="Transmitters_BluetoothError" xml:space="preserve">
+    <value>The headset didn't answer that change.</value>
+  </data>
 </root>

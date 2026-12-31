@@ -116,6 +116,9 @@ public sealed record HeadsetModel(
     /// <summary>Whether this headset is recognised only in test builds (four-number versions) and pretend runs.</summary>
     public bool TestBuildOnly { get; init; }
 
+    /// <summary>Whether Neap can read live Bluetooth state and send volatile on/off and pairing commands over RACE; see <see cref="Settings.BluetoothControl"/>.</summary>
+    public bool HasBluetoothControl { get; init; }
+
     /// <summary>Whether a key is one of the equalisers', game, microphone or Bluetooth: presets, bands and saving.</summary>
     public static bool IsEqualiserKey(int key) => key is >= 0x1200 and < 0x1500;
 }
@@ -165,6 +168,7 @@ public static class HeadsetModels
     {
         HasLoudnessBoost = true,
         HasParametricBands = true,
+        HasBluetoothControl = true,
     };
 
     /// <summary>The Atlas Air, from its testers' recordings and Turtle Beach's support pages for it.</summary>

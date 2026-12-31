@@ -106,6 +106,7 @@ public sealed partial class HeadsetService : IDisposable
                     linkCheckEnabled = route is Route.ChargingDock or Route.UsbTransmitter;
                     nextLinkCheck = Stopwatch.GetTimestamp() + LinkCheckTicks;
                     ProbeLoudness(client);
+                    ProbeBluetooth(client);
                     ProbeLight(client);
                     ReadMonitoringBack(client);
                     LogParametricBands(client);
@@ -146,6 +147,7 @@ public sealed partial class HeadsetService : IDisposable
                     {
                         Heard?.Invoke(evt);
                         if (Merge(evt.Values, authoritative: false)) SyncSwarmActive(client);
+                        if (evt.Values.ContainsKey("290")) RefreshBluetooth(client);
                         TakeSlot(evt);
                     }
                     unanswered = 0;
@@ -229,7 +231,11 @@ public sealed partial class HeadsetService : IDisposable
 
                     // Whatever it said on the way past is worth keeping —
                     // battery and volume live in the GSI block, 0x150 in Inf.
-                    if (beat.Count > 0 && Merge(beat, authoritative: false)) SyncSwarmActive(client);
+                    if (beat.Count > 0)
+                    {
+                        if (Merge(beat, authoritative: false)) SyncSwarmActive(client);
+                        if (beat.ContainsKey("290")) RefreshBluetooth(client);
+                    }
 
                     // Silence is counted on its own. Any answer resets the
                     // counter, even one with nothing new in it; otherwise one
@@ -457,6 +463,7 @@ public sealed partial class HeadsetService : IDisposable
         TestBuildModel = null;
         _batteryTrend.Reset();
         FileLoudness(null);
+        FileBluetooth(null);
         if (_values.IsEmpty && _owned.IsEmpty) return;
         _values.Clear();
         _owned.Clear();

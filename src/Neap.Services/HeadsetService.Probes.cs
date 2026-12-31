@@ -207,4 +207,172 @@ public sealed partial class HeadsetService : IDisposable
             AppLog.Write("loudness: not available on this headset");
         _ui.Post(() => LoudnessChanged?.Invoke());
     }
+
+    /// <summary>Reads the live Bluetooth state and partner reachability on connect for models that support Bluetooth control.</summary>
+    private void ProbeBluetooth(HeadsetClient client)
+    {
+        if (Model is not { HasBluetoothControl: true })
+        {
+            FileBluetooth(null);
+            return;
+        }
+
+        (LiveBluetoothState State, byte Raw)? read;
+        try { read = client.ReadBluetoothState(TimeSpan.FromMilliseconds(500)); }
+        catch (Exception ex)
+        {
+            AppLog.Write($"bluetooth: failed reading live state at 0x{BluetoothControl.StateAddress:x8}: {ex.Message}");
+            FileBluetooth(null);
+            return;
+        }
+
+        if (read is not { } stateRead)
+        {
+            AppLog.Write($"bluetooth: no reply reading live state at 0x{BluetoothControl.StateAddress:x8}");
+            FileBluetooth(null);
+            return;
+        }
+
+        if (stateRead.State == LiveBluetoothState.Unknown)
+        {
+            AppLog.Write($"bluetooth: unparsed live state byte 0x{stateRead.Raw:x2} at 0x{BluetoothControl.StateAddress:x8}");
+            FileBluetooth(new BluetoothReading(LiveBluetoothState.Unknown, false, false, false, false));
+            return;
+        }
+
+        bool? partner;
+        try { partner = client.CheckBluetoothPartner(TimeSpan.FromMilliseconds(500)); }
+        catch (Exception ex)
+        {
+            AppLog.Write($"bluetooth: partner check (0x0D00) failed: {ex.Message}");
+            partner = null;
+        }
+
+        if (partner != true)
+            AppLog.Write(partner is null
+                ? "bluetooth: no reply to partner check (0x0D00); Bluetooth controls hidden"
+                : "bluetooth: partner chip reported unreachable (0x0D00); Bluetooth controls hidden");
+
+        FileBluetooth(new BluetoothReading(stateRead.State, partner == true, PairingRequested: false, Busy: false, Failed: false));
+    }
+
+    /// <summary>Refreshes the live Bluetooth state byte after a 0x290 change.</summary>
+    private void RefreshBluetooth(HeadsetClient client)
+    {
+        if (Model is not { HasBluetoothControl: true } || _bluetooth is not { } current || current.Busy) return;
+
+        (LiveBluetoothState State, byte Raw)? read;
+        try { read = client.ReadBluetoothState(TimeSpan.FromMilliseconds(500)); }
+        catch (Exception) { return; }
+
+        if (read is not { } stateRead)
+        {
+            AppLog.Write($"bluetooth: no reply refreshing live state at 0x{BluetoothControl.StateAddress:x8}");
+            return;
+        }
+
+        if (stateRead.State == LiveBluetoothState.Unknown)
+        {
+            AppLog.Write($"bluetooth: unparsed live state byte 0x{stateRead.Raw:x2} at 0x{BluetoothControl.StateAddress:x8}");
+            return;
+        }
+
+        bool pairing = stateRead.State == LiveBluetoothState.Off ? false : current.PairingRequested;
+        FileBluetooth(current with { State = stateRead.State, PairingRequested = pairing, Failed = false });
+    }
+
+    /// <summary>Turns Bluetooth on or off on Stealth Pro II (volatile; turns back on when the headset restarts).</summary>
+    public void SetBluetoothEnabled(bool enabled)
+    {
+        if (_bluetooth is not { PartnerReachable: true, Busy: false } current || _readOnly) return;
+        FileBluetooth(current with { Busy = true, Failed = false });
+
+        var command = enabled ? BluetoothCommand.On : BluetoothCommand.Off;
+        var job = Post(client =>
+        {
+            byte? status = client.SendBluetoothCommand(command);
+            if (status != 0x00)
+            {
+                AppLog.Write(status is null
+                    ? $"bluetooth: {BluetoothControl.AtCommand(command)} received no reply"
+                    : $"bluetooth: {BluetoothControl.AtCommand(command)} rejected with status 0x{status.Value:x2}");
+                FileBluetooth(current with { Busy = false, Failed = true });
+                return false;
+            }
+
+            // Poll briefly so the slave finishes transitioning before we settle the UI state.
+            var settled = current.State;
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                if (client.ReadBluetoothState(TimeSpan.FromMilliseconds(500)) is { } read && read.State != LiveBluetoothState.Unknown)
+                {
+                    settled = read.State;
+                    bool reached = enabled ? settled != LiveBluetoothState.Off : settled == LiveBluetoothState.Off;
+                    if (reached) break;
+                }
+                Thread.Sleep(400);
+            }
+
+            FileBluetooth(new BluetoothReading(settled, PartnerReachable: true, PairingRequested: false, Busy: false, Failed: false));
+            return true;
+        });
+
+        job.ContinueWith(failed =>
+        {
+            if (failed.Exception?.GetBaseException() is { } ex) NoteFault("set bluetooth", ex);
+            if (_bluetooth is { Busy: true } stuck) FileBluetooth(stuck with { Busy = false, Failed = true });
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+    }
+
+    /// <summary>Starts or stops Bluetooth pairing mode on Stealth Pro II without dropping an existing connection.</summary>
+    public void SetBluetoothPairing(bool start)
+    {
+        if (_bluetooth is not { PartnerReachable: true, Busy: false } current || _readOnly) return;
+        FileBluetooth(current with { Busy = true, Failed = false });
+
+        var command = start ? BluetoothCommand.StartPairing : BluetoothCommand.StopPairing;
+        var job = Post(client =>
+        {
+            byte? status = client.SendBluetoothCommand(command);
+            if (status != 0x00)
+            {
+                AppLog.Write(status is null
+                    ? $"bluetooth: {BluetoothControl.AtCommand(command)} received no reply"
+                    : $"bluetooth: {BluetoothControl.AtCommand(command)} rejected with status 0x{status.Value:x2}");
+                FileBluetooth(current with { Busy = false, Failed = true });
+                return false;
+            }
+
+            var settled = current.State;
+            if (client.ReadBluetoothState(TimeSpan.FromMilliseconds(500)) is { } read && read.State != LiveBluetoothState.Unknown)
+                settled = read.State;
+
+            FileBluetooth(new BluetoothReading(settled, PartnerReachable: true, PairingRequested: start, Busy: false, Failed: false));
+            return true;
+        });
+
+        job.ContinueWith(failed =>
+        {
+            if (failed.Exception?.GetBaseException() is { } ex) NoteFault("set bluetooth pairing", ex);
+            if (_bluetooth is { Busy: true } stuck) FileBluetooth(stuck with { Busy = false, Failed = true });
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+    }
+
+    /// <summary>Files a Bluetooth reading and tells the UI, only when it changed.</summary>
+    private void FileBluetooth(BluetoothReading? reading)
+    {
+        if (_bluetooth == reading) return;
+        _bluetooth = reading;
+        if (reading is not null)
+            AppLog.Write($"bluetooth: state {reading.State}, partner {(reading.PartnerReachable ? "reachable" : "unreachable")}, pairing {(reading.PairingRequested ? "requested" : "idle")}");
+        _ui.Post(() => BluetoothChanged?.Invoke());
+    }
 }
+
+/// <summary>Live Bluetooth state and control availability for the connected headset.</summary>
+public sealed record BluetoothReading(
+    LiveBluetoothState State,
+    bool PartnerReachable,
+    bool PairingRequested,
+    bool Busy,
+    bool Failed);

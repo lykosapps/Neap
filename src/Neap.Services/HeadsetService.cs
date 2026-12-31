@@ -321,6 +321,14 @@ public sealed partial class HeadsetService : IDisposable
     /// <summary><see cref="Loudness"/> changed. Raised on the UI thread.</summary>
     public event Action? LoudnessChanged;
 
+    /// <summary>Live Bluetooth state and control availability on Stealth Pro II, or null when unavailable.</summary>
+    public BluetoothReading? Bluetooth => _bluetooth;
+
+    private volatile BluetoothReading? _bluetooth;
+
+    /// <summary><see cref="Bluetooth"/> changed. Raised on the UI thread.</summary>
+    public event Action? BluetoothChanged;
+
     /// <summary>The keys whose refused change has been logged since the headset connected, so each is said once.</summary>
     private readonly ConcurrentDictionary<int, bool> _refused = new();
 

@@ -621,10 +621,41 @@ in, `0x250` at 0 while `0x290` still says USB, read at the same moment.
 reads. It keeps reporting with the phone's Bluetooth off, so it most likely
 measures the 2.4 GHz link *(inferred)*. `0x300` accepts a write and keeps it
 across a power cycle, but is not a Bluetooth switch: Bluetooth connects
-either way. Once, during early probing, a write to `0x300` left every
-physical button on the headset unresponsive until the battery was pulled; the
-cause was never found and it has not happened again *(seen once)*. Treat
-writes there as high risk until it is explained.
+either way (its callback entry is null on both chips, SP2Tools F338–F348).
+Once, during early probing, a write to `0x300` left every physical button on
+the headset unresponsive until the battery was pulled; the cause was never
+found and it has not happened again *(seen once)*. Treat writes there as high
+risk until it is explained.
+
+Live Bluetooth state and volatile control work without a CoAP key or flash
+write on the Stealth Pro II *(proven on the headset over the 2.4 GHz dock,
+SP2Tools F343–F348)*:
+
+- **Live state (`0x1423ebf0` via RACE `0x1680`):** master RAM mirrors the
+  slave chip's Bluetooth state byte: `0x00` off, `0x01` on/idle, `0x02`
+  pairing, `0x03` connected, `0x18` A2DP streaming (connected). CoAP `0x290`
+  reports `2` for both off (`0x00`) and on/idle (`0x01`), so reading
+  `0x1423ebf0` is required to distinguish them.
+- **Partner relay check (RACE `0x0D00`):** standard header `05 5A` (not
+  `15 5A`, which times out over the dock) with HID relay bit `0x80` when
+  going through a dock or transmitter replies `05 5B 04 00 00 0D 00 02` when
+  the slave chip is reachable.
+- **Volatile slave commands (RACE `0x0D01` -> inner `0x0F92` ATCI):** payload
+  `00 00` plus an inner `05 5A <len> 92 0F <ascii>` frame with no trailing CR
+  or LF (the slave appends CRLF + NUL). Reply `05 5B 03 00 01 0D 00` means
+  queued to the slave. Proven allowlisted commands (volatile; Bluetooth turns
+  back on when the headset restarts):
+  - `AT+BTCMIT=BT_STANDBY` — turns Bluetooth off while keeping 2.4 GHz audio
+    and CoAP settings alive.
+  - `AT+BTCMIT=BT_ACTIVE` — turns Bluetooth back on; repeatable with
+    `BT_STANDBY` across consecutive off/on cycles (do not mix
+    `AT+APPKEYACTION=0016` with `BT_ACTIVE`, which leaves the slave power state
+    machine out of sync).
+  - `AT+BTCMIT=DSC` — enters Bluetooth pairing mode (flashes the blue LED)
+    without dropping an already-connected phone; `0x1423ebf0` stays `0x03` or
+    `0x18` while connected.
+  - `AT+BTCMIT=EXIT-DSC` — leaves Bluetooth pairing mode without dropping an
+    already-connected phone.
 
 ### Mix, microphone and noise
 
@@ -1324,9 +1355,12 @@ finding above proves nothing either way.
 - **Remapping the Bluetooth button.** See above.
 - **Hiding the Windows volume overlay** from the headset's wheel, at any
   reasonable cost.
-- **Switching Bluetooth from software.** No writable key found. Swarm II's
-  table of one-press commands has a Bluetooth off, `0x16`, never tried
-  *(research, Swarm II's code)*.
+- **Keeping Bluetooth off across headset restarts (without a firmware edit).**
+  No writable CoAP key turns Bluetooth off persistently (`0x300` is unwired).
+  Volatile on/off (`AT+BTCMIT=BT_STANDBY` / `BT_ACTIVE`) and pairing
+  (`AT+BTCMIT=DSC` / `EXIT-DSC`) work on the Stealth Pro II via RACE
+  `0x0D01 -> 0x0F92` *(proven on the headset, SP2Tools F343–F348)*, and
+  Bluetooth turns back on when the headset restarts.
 - **Muting the boom microphone on the headset, with its tone and red ring.**
   With the boom in, the arm is its only mute. Writing the arm's `0x600`
   changes nothing, a write to the built-in microphones' `0x650` is undone,

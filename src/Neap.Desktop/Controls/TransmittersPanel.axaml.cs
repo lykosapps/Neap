@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Neap.Core;
 using Neap.Core.Connection;
 using Neap.Core.Diagnostics;
@@ -36,6 +37,12 @@ public partial class TransmittersPanel : UserControl
 {
     private PluggedWatch? _plugged;
     private TextBlock? _bluetooth;
+    private StackPanel? _bluetoothControls;
+    private ToggleSwitch? _bluetoothToggle;
+    private Button? _bluetoothPair;
+    private TextBlock? _bluetoothError;
+    private bool _syncingBluetooth;
+    private bool _bluetoothPairingActive;
     private (IReadOnlyList<TransmitterRow>? Rows, LightSet Lights, bool Bluetooth)? _painted;
 
     public TransmittersPanel() => InitializeComponent();
@@ -46,6 +53,7 @@ public partial class TransmittersPanel : UserControl
         AppServices.Headset.StatusChanged += OnStatus;
         AppServices.Headset.TransmittersChanged += Paint;
         AppServices.Headset.Changed += PaintBluetooth;
+        AppServices.Headset.BluetoothChanged += PaintBluetooth;
         AppServices.AudioRoute.Changed += Paint;
         // A move can load the control again before unloading it.
         _plugged?.Stop();
@@ -59,6 +67,7 @@ public partial class TransmittersPanel : UserControl
         AppServices.Headset.StatusChanged -= OnStatus;
         AppServices.Headset.TransmittersChanged -= Paint;
         AppServices.Headset.Changed -= PaintBluetooth;
+        AppServices.Headset.BluetoothChanged -= PaintBluetooth;
         AppServices.AudioRoute.Changed -= Paint;
         _plugged?.Stop();
         _plugged = null;
@@ -104,6 +113,10 @@ public partial class TransmittersPanel : UserControl
         Others.Children.Clear();
         Others.RowDefinitions.Clear();
         _bluetooth = null;
+        _bluetoothControls = null;
+        _bluetoothToggle = null;
+        _bluetoothPair = null;
+        _bluetoothError = null;
         if (rows is null) return;
 
         var others = new List<Control>();
@@ -235,26 +248,118 @@ public partial class TransmittersPanel : UserControl
     private Border BluetoothPanel()
     {
         var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Space.M };
-        top.Children.Add(new TextBlock { Text = Strings.Get("Transmitters_Bluetooth"), Classes = { "bodystrong" } });
-        _bluetooth = new TextBlock { Classes = { "secondary" } };
+        top.Children.Add(new TextBlock
+        {
+            Text = Strings.Get("Transmitters_Bluetooth"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Classes = { "bodystrong" },
+        });
+        _bluetooth = new TextBlock
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Classes = { "secondary" },
+        };
+        AutomationProperties.SetAutomationId(_bluetooth, "BluetoothState");
         Grid.SetColumn(_bluetooth, 1);
         top.Children.Add(_bluetooth);
-        return new Border { Classes = { "card", "compact" }, Child = top };
+
+        var toggleRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Space.M };
+        var restartNote = new TextBlock
+        {
+            Text = Strings.Get("Transmitters_BluetoothRestartNote"),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+            Classes = { "caption", "secondary" },
+        };
+        toggleRow.Children.Add(restartNote);
+
+        _bluetoothToggle = NeapControls.Switch();
+        _bluetoothToggle.VerticalAlignment = VerticalAlignment.Center;
+        AutomationProperties.SetName(_bluetoothToggle, Strings.Get("Transmitters_BluetoothToggleName"));
+        AutomationProperties.SetAutomationId(_bluetoothToggle, "BluetoothToggle");
+        _bluetoothToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_syncingBluetooth || _bluetoothToggle.IsChecked is not bool enabled) return;
+            AppServices.Headset.SetBluetoothEnabled(enabled);
+        };
+        Grid.SetColumn(_bluetoothToggle, 1);
+        toggleRow.Children.Add(_bluetoothToggle);
+
+        _bluetoothPair = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            IsVisible = false,
+        };
+        AutomationProperties.SetAutomationId(_bluetoothPair, "BluetoothPairing");
+        _bluetoothPair.Click += (_, _) => AppServices.Headset.SetBluetoothPairing(!_bluetoothPairingActive);
+
+        _bluetoothError = new TextBlock
+        {
+            Text = Strings.Get("Transmitters_BluetoothError"),
+            TextWrapping = TextWrapping.Wrap,
+            Classes = { "caption", "secondary" },
+            IsVisible = false,
+        };
+
+        _bluetoothControls = new StackPanel
+        {
+            Spacing = Space.S,
+            Margin = new Thickness(0, Space.S, 0, 0),
+            IsVisible = false,
+            Children = { toggleRow, _bluetoothPair, _bluetoothError },
+        };
+
+        var body = new StackPanel { Spacing = Space.S, Children = { top, _bluetoothControls } };
+        return new Border { Classes = { "card", "compact" }, Child = body };
     }
 
-    /// <summary>Says whether Bluetooth is connected, while the headset is answering to say so.</summary>
+    /// <summary>Shows live Bluetooth state and, on Stealth Pro II, volatile on/off and pairing controls.</summary>
     private void PaintBluetooth()
     {
         if (_bluetooth is null) return;
-        _bluetooth.Text = AppServices.Headset.TryGetNumberByKey(LinkState.Key, out int link)
-            ? Strings.Get(LinkState.BluetoothOf(AppServices.Headset.Model, link) switch
-            {
-                BluetoothState.Connected => "Transmitters_BluetoothOn",
-                BluetoothState.InUse => "Transmitters_BluetoothInUse",
-                BluetoothState.NotInUse => "Transmitters_BluetoothNotInUse",
-                _ => "Transmitters_BluetoothOff",
-            })
-            : Strings.Get("Reading_None");
+
+        var live = AppServices.Headset.Bluetooth;
+        int? link = AppServices.Headset.TryGetNumberByKey(LinkState.Key, out int rawLink) ? rawLink : null;
+        var state = BluetoothControl.Decide(
+            AppServices.Headset.Model,
+            live?.State,
+            live?.PartnerReachable == true,
+            live?.PairingRequested == true,
+            link,
+            AppServices.Headset.ReadOnly,
+            live?.Busy == true,
+            live?.Failed == true);
+
+        _bluetooth.Text = Strings.Get(state.Status switch
+        {
+            BluetoothDisplayStatus.Off => "Transmitters_BluetoothStateOff",
+            BluetoothDisplayStatus.On => "Transmitters_BluetoothStateOn",
+            BluetoothDisplayStatus.Pairing => "Transmitters_BluetoothStatePairing",
+            BluetoothDisplayStatus.Connected => "Transmitters_BluetoothOn",
+            BluetoothDisplayStatus.NotConnected => "Transmitters_BluetoothOff",
+            BluetoothDisplayStatus.InUse => "Transmitters_BluetoothInUse",
+            BluetoothDisplayStatus.NotInUse => "Transmitters_BluetoothNotInUse",
+            _ => "Reading_None",
+        });
+        _bluetooth.Classes.Set("inuse", state.HighlightStatus);
+        _bluetooth.Classes.Set("secondary", !state.HighlightStatus);
+
+        if (_bluetoothControls is null || _bluetoothToggle is null || _bluetoothPair is null || _bluetoothError is null) return;
+
+        _bluetoothControls.IsVisible = state.ShowControls;
+        _bluetoothToggle.IsEnabled = state.ControlsEnabled;
+        _syncingBluetooth = true;
+        try { _bluetoothToggle.IsChecked = state.IsBluetoothOn; }
+        finally { _syncingBluetooth = false; }
+
+        _bluetoothPairingActive = state.IsPairingActive;
+        _bluetoothPair.IsVisible = state.ShowPairingButton;
+        _bluetoothPair.IsEnabled = state.ControlsEnabled;
+        string pairLabel = Strings.Get(state.IsPairingActive ? "Transmitters_BluetoothStopPairing" : "Transmitters_BluetoothStartPairing");
+        _bluetoothPair.Content = pairLabel;
+        AutomationProperties.SetName(_bluetoothPair, pairLabel);
+
+        _bluetoothError.IsVisible = state.ShowError;
     }
 
     private static TextBlock Note(string text) => new() { Text = text, Classes = { "caption", "secondary" } };
