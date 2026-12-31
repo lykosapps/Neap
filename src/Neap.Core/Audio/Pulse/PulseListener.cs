@@ -32,6 +32,7 @@ public sealed class PulseListener : IMicrophoneListener
     private readonly IntPtr _stream;
     private readonly Thread _reader;
     private float _peak;
+    private int _closed;
 
     private PulseListener(IntPtr stream)
     {
@@ -96,6 +97,7 @@ public sealed class PulseListener : IMicrophoneListener
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _closed, 1) == 1) return;
         _stopping.Cancel();
 
         // The reader returns within a fragment, and the stream is freed after it

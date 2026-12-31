@@ -386,6 +386,12 @@ public sealed class FirmwareEditService(HeadsetService headset, IFirmwareWriter?
             _target = target;
             byte[] saved = await File.ReadAllBytesAsync(backup.File, cancel);
             if (saved.Length != FirmwareEdit.SectorSize) return Stop(ApplyResult.Refused, $"{Path.GetFileName(backup.File)} is not a whole section");
+            if (!writer.FactorySections.ContainsKey(backup.Sector))
+                return Stop(ApplyResult.Refused, Hex($"section {backup.Sector:X8} is not a section Neap writes"));
+            if (Build is { } build && backup.FirmwareBuild != build)
+                return Stop(ApplyResult.Refused, $"{Path.GetFileName(backup.File)} is from firmware {backup.FirmwareBuild}, not {build}");
+            if (!FirmwareEdit.IsKnownSection(backup.Sector, saved, writer.FactorySections))
+                return Stop(ApplyResult.Refused, $"{Path.GetFileName(backup.File)} holds something other than the factory firmware and Neap's edits");
             if (SwarmRunning()) return Stop(ApplyResult.FailedBeforeWrite, "not ready: SwarmRunning");
             await PlugIn(target, say, 1, cancel);
             say(EditStep.Backup, 1);

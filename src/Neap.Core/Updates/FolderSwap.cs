@@ -37,16 +37,27 @@ public static class FolderSwap
         if (Directory.Exists(replaced) && Directory.EnumerateFiles(replaced, "*", SearchOption.AllDirectories).Any())
             throw new IOException($"{replaced} still holds files a failed update could not put back.");
 
+        string targetRoot = Path.GetFullPath(target);
+        string incomingRoot = Path.GetFullPath(incoming);
+        string replacedRoot = Path.GetFullPath(replaced);
+
         var done = new Stack<(string From, string To)>();
         try
         {
-            var files = Directory.EnumerateFiles(incoming, "*", SearchOption.AllDirectories)
+            var files = Directory.EnumerateFiles(incomingRoot, "*", SearchOption.AllDirectories)
                 .Order(StringComparer.Ordinal).ToList();
             foreach (string file in files)
             {
-                string relative = Path.GetRelativePath(incoming, file);
-                string into = Path.Combine(target, relative);
-                if (File.Exists(into)) Move(into, Path.Combine(replaced, relative), done);
+                string relative = Path.GetRelativePath(incomingRoot, file);
+                string into = Path.GetFullPath(Path.Combine(targetRoot, relative));
+                if (!IsInside(into, targetRoot) || IsInside(into, incomingRoot) || IsInside(into, replacedRoot))
+                    throw new IOException($"an incoming file would land inside the staging folder or outside the app folder ({relative}).");
+            }
+            foreach (string file in files)
+            {
+                string relative = Path.GetRelativePath(incomingRoot, file);
+                string into = Path.Combine(targetRoot, relative);
+                if (File.Exists(into)) Move(into, Path.Combine(replacedRoot, relative), done);
                 Move(file, into, done);
             }
         }
@@ -57,6 +68,14 @@ public static class FolderSwap
             throw new IOException(
                 $"{ex.Message} Putting the folder back then failed for {stuck.Count} files, first {stuck[0]}.", ex);
         }
+    }
+
+    private static bool IsInside(string path, string folder)
+    {
+        string trimmed = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return path.Equals(trimmed, comparison)
+            || path.StartsWith(trimmed + Path.DirectorySeparatorChar, comparison);
     }
 
     private static void Move(string from, string to, Stack<(string, string)> done)

@@ -115,4 +115,17 @@ public sealed class FolderSwapTests : IDisposable
 
         Assert.Equal("new", Read("Neap.exe"));
     }
+
+    [Fact]
+    public void IncomingFilesTargetingStagingFolderAreRefused()
+    {
+        string incomingInside = Path.Combine(Target, ".update", "new");
+        string replacedInside = Path.Combine(Target, ".update", "old");
+        Put(Target, "Neap.exe", "old");
+        Put(incomingInside, "Neap.exe", "verified");
+        Put(incomingInside, Path.Combine(".update", "new", "Neap.exe"), "tampered");
+
+        Assert.Throws<IOException>(() => FolderSwap.Swap(Target, incomingInside, replacedInside));
+        Assert.Equal("old", Read("Neap.exe"));
+    }
 }

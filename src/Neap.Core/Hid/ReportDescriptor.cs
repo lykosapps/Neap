@@ -39,7 +39,7 @@ public static class ReportDescriptor
         int depth = 0;
         ushort topPage = 0;
         // Bits per report id and kind, for the top-level collection being read.
-        var bits = new Dictionary<(byte Id, int Tag), int>();
+        var bits = new Dictionary<(byte Id, int Tag), long>();
 
         int at = 0;
         while (at < descriptor.Length)
@@ -66,9 +66,9 @@ public static class ReportDescriptor
                 switch (tag)
                 {
                     case UsagePageTag: globals.UsagePage = (ushort)data; break;
-                    case ReportSizeTag: globals.ReportSize = (int)data; break;
+                    case ReportSizeTag: globals.ReportSize = data; break;
                     case ReportIdTag: globals.ReportId = (byte)data; break;
-                    case ReportCountTag: globals.ReportCount = (int)data; break;
+                    case ReportCountTag: globals.ReportCount = data; break;
                     case PushTag: saved.Push(globals); break;
                     case PopTag:
                         if (saved.Count == 0) throw new FormatException("the descriptor pops more than it pushed");
@@ -96,7 +96,11 @@ public static class ReportDescriptor
                         break;
                     case InputTag or OutputTag or FeatureTag:
                         var key = (globals.ReportId, tag);
-                        bits[key] = bits.GetValueOrDefault(key) + globals.ReportSize * globals.ReportCount;
+                        ulong add = (ulong)globals.ReportSize * globals.ReportCount;
+                        ulong total = (ulong)bits.GetValueOrDefault(key) + add;
+                        if (total > MaxReportBits)
+                            throw new FormatException("the descriptor declares a report longer than HID allows");
+                        bits[key] = (long)total;
                         break;
                 }
             }
@@ -106,11 +110,15 @@ public static class ReportDescriptor
         return found;
     }
 
-    private static int Longest(Dictionary<(byte Id, int Tag), int> bits, int tag)
+    /// <summary>The largest report Linux hidraw can pass through its 14-bit ioctl size field.</summary>
+    internal const int MaxReportLength = 16383;
+    private const ulong MaxReportBits = (MaxReportLength - 1) * 8UL;
+
+    private static int Longest(Dictionary<(byte Id, int Tag), long> bits, int tag)
     {
         int longest = 0;
         foreach (var ((_, kind), count) in bits)
-            if (kind == tag) longest = Math.Max(longest, (count + 7) / 8 + 1);
+            if (kind == tag) longest = Math.Max(longest, (int)((count + 7) / 8 + 1));
         return longest;
     }
 
@@ -119,8 +127,8 @@ public static class ReportDescriptor
     private struct Globals
     {
         public ushort UsagePage;
-        public int ReportSize;
-        public int ReportCount;
+        public uint ReportSize;
+        public uint ReportCount;
         public byte ReportId;
     }
 }

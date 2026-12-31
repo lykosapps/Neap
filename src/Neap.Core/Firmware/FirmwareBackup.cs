@@ -73,7 +73,7 @@ public sealed record FirmwareBackup(string File, DateTime Taken, int Sector, str
         if (named is null || bytes.Length != FirmwareEdit.SectorSize) return BackupFit.NotABackup;
         if (headsetBuild is null) return BackupFit.NoHeadset;
         if (named.FirmwareBuild != headsetBuild) return BackupFit.OtherFirmware;
-        if (FirmwareEdit.Compose(named.Sector, bytes, new HashSet<FirmwareEdit>(), factory) is null) return BackupFit.Unknown;
+        if (!FirmwareEdit.IsKnownSection(named.Sector, bytes, factory)) return BackupFit.Unknown;
         return FirmwareEdit.LeftHalfOn(new Dictionary<int, byte[]> { [named.Sector] = bytes.ToArray() }, flash) is null
             ? BackupFit.Fits
             : BackupFit.LeavesHalfOn;

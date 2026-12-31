@@ -254,6 +254,19 @@ public class FirmwareEditTests
     }
 
     [Fact]
+    public void ASectionHoldingUnknownBytesInAnEditSlotIsNotAKnownBackup()
+    {
+        byte[] held = Empty();
+        held[0] = 0xDE;
+        held[1] = 0xAD;
+        held[2] = 0xBE;
+        held[3] = 0xEF;
+        Assert.False(FirmwareEdit.IsKnownSection(CodeSector, held, FirmwareEdit.FactorySections));
+        Assert.True(FirmwareEdit.IsKnownSection(CodeSector, Empty(), FirmwareEdit.FactorySections));
+        Assert.True(FirmwareEdit.IsKnownSection(CodeSector, WithCode(), FirmwareEdit.FactorySections));
+    }
+
+    [Fact]
     public void APartSectionIsNotWritten() => Assert.Null(FirmwareEdit.Compose(CodeSector, Empty().AsSpan(0, 16), Set(Cycle), FirmwareEdit.FactorySections));
 
     [Fact]

@@ -129,4 +129,17 @@ public class AutoEqTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => AutoEq.Fit(StealthProII, BandWrites.Bands + 1));
     }
+
+    [Fact]
+    public void ExtremeFiniteInputsFinishCleanlyWithoutHanging()
+    {
+        var extremeHertz = new (double, double)[] { (1e-308, 0), (500, 10), (1000, 0), (10000, -4) };
+        var extremeDb = new (double, double)[] { (20, 1e308), (25, -1e308), (50, 1e308), (1000, 0) };
+
+        var bandsA = AutoEq.Fit(extremeHertz);
+        var bandsB = AutoEq.Fit(extremeDb);
+
+        Assert.All(bandsA, b => Assert.True(double.IsFinite(b.Hertz) && double.IsFinite(b.Gain) && double.IsFinite(b.Q)));
+        Assert.All(bandsB, b => Assert.True(double.IsFinite(b.Hertz) && double.IsFinite(b.Gain) && double.IsFinite(b.Q)));
+    }
 }

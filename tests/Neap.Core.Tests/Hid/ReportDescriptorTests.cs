@@ -108,6 +108,8 @@ public class ReportDescriptorTests
     [InlineData(new byte[] { 0x06, 0x13, 0xFF, 0xA1, 0x01 })] // a collection left open
     [InlineData(new byte[] { 0xC0 })]                        // a collection ended that never began
     [InlineData(new byte[] { 0xB4 })]                        // a pop with nothing pushed
+    [InlineData(new byte[] { 0x06, 0x00, 0xFF, 0xA1, 0x01, 0x77, 0x00, 0x00, 0x00, 0x80, 0x95, 0x02, 0x81, 0x02, 0xC0 })] // 32-bit overflow
+    [InlineData(new byte[] { 0x06, 0x00, 0xFF, 0xA1, 0x01, 0x75, 0x08, 0x96, 0x00, 0x40, 0x81, 0x02, 0xC0 })]             // 16385 bytes (> 16383)
     public void ADescriptorThatDoesNotParseIsRefusedWhole(byte[] descriptor) =>
         Assert.Throws<FormatException>(() => ReportDescriptor.Collections(descriptor));
 }

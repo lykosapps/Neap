@@ -104,7 +104,11 @@ public static class AutoEq
     /// <summary>The wanted change on the grid: interpolated on log frequency, smoothed, and held to the gains allowed.</summary>
     private static double[] Target(IReadOnlyList<(double Hertz, double Db)> wanted, double[] grid)
     {
-        var points = wanted.Where(p => p.Hertz > 0 && double.IsFinite(p.Hertz) && double.IsFinite(p.Db)).OrderBy(p => p.Hertz).ToArray();
+        var points = wanted
+            .Where(p => p.Hertz > 0 && double.IsFinite(p.Hertz) && double.IsFinite(p.Db))
+            .Select(p => (p.Hertz, Db: Math.Clamp(p.Db, -1_000_000, 1_000_000)))
+            .OrderBy(p => p.Hertz)
+            .ToArray();
         if (points.Length == 0) return new double[grid.Length];
 
         double[] raw = [.. grid.Select(hertz => Interpolate(points, hertz))];
@@ -114,7 +118,8 @@ public static class AutoEq
             int from = Math.Max(0, i - SmoothingPoints), to = Math.Min(grid.Length - 1, i + SmoothingPoints);
             double sum = 0;
             for (int j = from; j <= to; j++) sum += raw[j];
-            target[i] = Math.Clamp(sum / (to - from + 1), -ParametricBand.MostGain, MostBoost);
+            double average = sum / (to - from + 1);
+            target[i] = double.IsFinite(average) ? Math.Clamp(average, -ParametricBand.MostGain, MostBoost) : 0;
         }
 
         return target;
@@ -130,7 +135,10 @@ public static class AutoEq
         while (points[above].Hertz < hertz) above++;
         var (low, high) = (points[above - 1], points[above]);
         if (high.Hertz == low.Hertz) return high.Db;
-        double t = Math.Log(hertz / low.Hertz) / Math.Log(high.Hertz / low.Hertz);
+        double logLow = Math.Log(low.Hertz);
+        double span = Math.Log(high.Hertz) - logLow;
+        if (span <= 0 || !double.IsFinite(span)) return high.Db;
+        double t = (Math.Log(hertz) - logLow) / span;
         return low.Db + (t * (high.Db - low.Db));
     }
 
@@ -275,7 +283,7 @@ public static class AutoEq
                 double[] response = Response(moved);
                 var total = (double[])_total.Clone();
                 for (int i = 0; i < Grid.Length; i++) total[i] += response[i] - _responses[band][i];
-                if (Rms(total) >= now) continue;
+                if (!(Rms(total) < now)) continue;
 
                 Bands[band] = moved;
                 _responses[band] = response;

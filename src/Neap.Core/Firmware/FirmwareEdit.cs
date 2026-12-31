@@ -446,6 +446,22 @@ public sealed record FirmwareEdit(string Id, HeadsetModel Model, string Firmware
         return section;
     }
 
+    /// <summary>Whether a section holds only the factory firmware and Neap's known edits or choices, with no unknown bytes anywhere.</summary>
+    /// <remarks>
+    /// Unlike <see cref="Compose"/>, which overwrites edit slots so an older edit can be upgraded,
+    /// restoring a backup writes its bytes verbatim, so every edit slot must also be accounted for.
+    /// </remarks>
+    public static bool IsKnownSection(int sector, ReadOnlySpan<byte> held, IReadOnlyDictionary<int, string> factory)
+    {
+        if (Compose(sector, held, new HashSet<FirmwareEdit>(), factory) is null) return false;
+        foreach (var edit in All)
+            foreach (var change in edit.Changes)
+                if (change.Address - sector is >= 0 and < SectorSize
+                    && !edit.Accounts(change, held.Slice(change.Address - sector, change.Factory.Count)))
+                    return false;
+        return true;
+    }
+
     private static void Put(byte[] section, int sector, int address, IReadOnlyList<byte> bytes)
     {
         for (int i = 0; i < bytes.Count; i++) section[address - sector + i] = bytes[i];

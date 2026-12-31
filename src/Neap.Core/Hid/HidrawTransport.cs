@@ -58,8 +58,8 @@ public sealed class HidrawTransport : IHidTransport
         VendorId = device.VendorId;
         ProductId = device.ProductId;
         UsagePage = device.UsagePage;
-        OutputLength = device.OutputLength;
-        InputLength = device.InputLength;
+        OutputLength = device.OutputLength is > 0 and <= ReportDescriptor.MaxReportLength ? device.OutputLength : 62;
+        InputLength = device.InputLength is > 0 and <= ReportDescriptor.MaxReportLength ? device.InputLength : 62;
         Name = Hidraw.ProductName(System.IO.Path.Combine(Devices, System.IO.Path.GetFileName(Path)));
 
         try
@@ -142,6 +142,8 @@ public sealed class HidrawTransport : IHidTransport
     /// <exception cref="TransportException">The request failed.</exception>
     private void Control(int number, byte[] buffer, string name)
     {
+        if (buffer.Length is 0 or > ReportDescriptor.MaxReportLength)
+            throw new TransportException($"{name} report length {buffer.Length} is outside Linux hidraw's range");
         nuint request = (3u << 30) | ((uint)buffer.Length << 16) | ('H' << 8) | (uint)number;
         bool added = false;
         try

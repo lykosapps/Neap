@@ -12,6 +12,10 @@ stays in the commit history.
 
 ## Unreleased
 
+- **Stability and safety fixes.** Tightened firmware backup checks before
+  restoring, stopped Auto-EQ from hanging on extreme imported frequency files,
+  and fixed crash and leak paths when Linux audio services fail or close while
+  the microphone meter is active.
 - **Automatic audio switching.** Added an optional setting in **Settings** to
   switch your system's sound to the headset when it connects and back to your
   previous output (or a chosen one, such as PC speakers) when it switches off,

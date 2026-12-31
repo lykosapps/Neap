@@ -293,19 +293,28 @@ internal sealed class PulseClient : IDisposable
         if (_context != IntPtr.Zero && ContextGetState(_context) == ContextReady) return;
         Disconnect();
 
-        _mainloop = MainloopNew();
-        _context = ContextNew(MainloopGetApi(_mainloop), Utf8("Neap"));
-        if (_context == IntPtr.Zero || ContextConnect(_context, IntPtr.Zero, NoAutospawn, IntPtr.Zero) < 0)
-            throw Failure("could not reach the sound server");
-
-        var clock = Stopwatch.StartNew();
-        while (true)
+        try
         {
-            int state = ContextGetState(_context);
-            if (state == ContextReady) return;
-            if (state is ContextFailed or ContextTerminated) throw Failure("the sound server turned the connection down");
-            if (clock.Elapsed > Patience) throw new PulseException("the sound server did not answer");
-            Iterate();
+            _mainloop = MainloopNew();
+            if (_mainloop == IntPtr.Zero) throw new PulseException("could not start the sound server's main loop");
+            _context = ContextNew(MainloopGetApi(_mainloop), Utf8("Neap"));
+            if (_context == IntPtr.Zero || ContextConnect(_context, IntPtr.Zero, NoAutospawn, IntPtr.Zero) < 0)
+                throw Failure("could not reach the sound server");
+
+            var clock = Stopwatch.StartNew();
+            while (true)
+            {
+                int state = ContextGetState(_context);
+                if (state == ContextReady) return;
+                if (state is ContextFailed or ContextTerminated) throw Failure("the sound server turned the connection down");
+                if (clock.Elapsed > Patience) throw new PulseException("the sound server did not answer");
+                Iterate();
+            }
+        }
+        catch
+        {
+            Disconnect();
+            throw;
         }
     }
 
